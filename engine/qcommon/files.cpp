@@ -187,20 +187,6 @@ or configs will never get loaded from disk!
 
 // every time a new demo pk3 file is built, this checksum must be updated.
 // the easiest way to get it is to just run the game and see what it spits out
-#ifndef STANDALONE
-#define	DEMO_PAK0_CHECKSUM	2985612116u
-static const unsigned pak_checksums[] = {
-	301277748u,
-	450555014u,
-	3689002325u,
-	755737592u,
-	1893706666u,
-	2666463710u
-	//3864678703,
-	//908855077u,
-	//977125798u
-};
-#endif
 
 // if this is defined, the executable positively won't work with any paks other
 // than the demo pak, even if productid is present.  This is only used for our
@@ -3481,10 +3467,6 @@ void FS_Shutdown( qboolean closemfp ) {
 #endif
 }
 
-#ifndef STANDALONE
-extern "C" void Com_AppendCDKey( const char *filename );
-extern "C" void Com_ReadCDKey( const char *filename );
-#endif
 
 /*
 ================
@@ -3649,14 +3631,6 @@ static void FS_Startup(const char* gameName)
 		FS_AddGameDirectories(fs_gamedirvar->string);
 	}
 
-#ifndef STANDALONE
-	if (!com_standalone->integer) {
-		Com_ReadCDKey(com_basegame->string);
-		if (fs_gamedirvar->string[0]) {
-			Com_AppendCDKey(fs_gamedirvar->string);
-		}
-	}
-#endif
 
 	fs_mapdir = Cvar_Get( "mapdir", "", 0 );
 	fs_filedir = Cvar_Get( "fs_filedir", FS_BuildOSPath( fs_basepath->string, fs_gamedir, "/maps/" ), 0 );
@@ -3691,27 +3665,6 @@ static void FS_Startup(const char* gameName)
 	SaveRegistryInfo( qtrue, "basepath", fs_basepath->string, 128 );
 }
 
-#ifndef STANDALONE
-/*
-===================
-FS_CheckPak0
-
-Check whether any of the original id pak files is present,
-and start up in standalone mode, if there are none and a
-different com_basegame was set.
-Note: If you're building a game that doesn't depend on the
-Q3 media pak0.pk3, you'll want to remove this by defining
-STANDALONE in q_shared.h
-===================
-*/
-static void FS_CheckPak0( void )
-{
-	// Not implemented anymore.
-	// There are so many different version of pak files (depending on MOH:AA language)
-	// That it would be time-consuming to track all the different versions
-	// So, STUB function from now
-}
-#endif
 
 /*
 =====================
@@ -4098,9 +4051,6 @@ void FS_InitFilesystem( void ) {
 	FS_Startup(com_basegame->string);
 	FS_SetRestrictions();
 
-#ifndef STANDALONE
-	FS_CheckPak0( );
-#endif
 
 	// if we can't find default.cfg, assume that the paths are
 	// busted and error out now, rather than getting an unreadable
@@ -4134,9 +4084,6 @@ void FS_Restart( int checksumFeed ) {
 	// try to start up normally
 	FS_Startup(com_basegame->string);
 
-#ifndef STANDALONE
-	FS_CheckPak0( );
-#endif
 
 	// if we can't find default.cfg, assume that the paths are
 	// busted and error out now, rather than getting an unreadable

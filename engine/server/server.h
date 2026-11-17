@@ -220,7 +220,6 @@ typedef struct client_s {
 	int XOffset;
     int YOffset;
     qboolean isPure;
-    int gamespyId;
     char stringToPrint[256];
 	int radarInfo;
     int lastRadarTime[MAX_CLIENTS];
@@ -243,14 +242,8 @@ typedef struct client_s {
 // while not allowing a single ip to grab all challenge resources
 #define MAX_CHALLENGES_MULTI (MAX_CHALLENGES / 2)
 
-#define	AUTHORIZE_TIMEOUT	5000
 
-typedef enum {
-    CDKS_NONE,
-    CDKS_AUTHENTICATING,
-    CDKS_AUTHENTICATED,
-    CDKS_FAILED
-} cdKeyState_e;
+
 
 typedef enum {
 	NETO_NONE,
@@ -267,13 +260,6 @@ typedef struct {
 	int			firstTime;			// time the adr was first used, for authorize timeout checks
 	qboolean	wasrefused;
 	qboolean	connected;
-
-    //
-    // gamespy stuff
-    //
-	unsigned int	gamespyId;
-	char			gsChallenge[12];
-	cdKeyState_e	cdkeyState;
 } challenge_t;
 
 // Added in OPM
@@ -301,12 +287,9 @@ typedef struct {
 	int			numSnapshotEntities;		// sv_maxclients->integer*PACKET_BACKUP*MAX_SNAPSHOT_ENTITIES
 	int			nextSnapshotEntities;		// next snapshotEntities to use
 	entityState_t	*snapshotEntities;		// [numSnapshotEntities]
-	int			nextHeartbeatTime;
+
 	challenge_t	challenges[MAX_CHALLENGES];	// to prevent invalid IPs from connecting
 	netadr_t	redirectAddress;			// for rcon return messages
-#ifndef STANDALONE
-	netadr_t	authorizeAddress;			// authorize server address
-#endif
 	char			gameName[ MAX_QPATH ];
 	char			mapName[ MAX_QPATH ];
 	char			rawServerName[ MAX_QPATH ];
@@ -353,7 +336,7 @@ extern	cvar_t	*sv_maxclients;
 
 extern	cvar_t	*sv_privateClients;
 extern	cvar_t	*sv_hostname;
-extern	cvar_t	*sv_master[MAX_MASTER_SERVERS];
+
 extern	cvar_t	*sv_reconnectlimit;
 extern	cvar_t	*sv_showloss;
 extern	cvar_t	*sv_padPackets;
@@ -382,11 +365,7 @@ extern	cvar_t	*g_netoptimize;
 extern	cvar_t	*sv_chatter;
 extern	cvar_t	*sv_gamename;
 extern	cvar_t	*sv_location;
-extern	cvar_t	*sv_debug_gamespy;
-extern	cvar_t	*sv_gamespy;
-#ifndef STANDALONE
-extern	cvar_t	*sv_strictAuth;
-#endif
+
 extern	cvar_t	*sv_banFile;
 
 extern  cvar_t  *sv_logContext;
@@ -435,8 +414,7 @@ void SV_AddOperatorCommands (void);
 void SV_RemoveOperatorCommands (void);
 
 
-void SV_MasterHeartbeat (void);
-void SV_MasterShutdown (void);
+
 int SV_RateMsec(client_t *client);
 
 void SV_PrintfClient(int clientNum, const char *fmt, ...);
@@ -532,7 +510,7 @@ unsigned int SV_Client_GetMaxPendingCommands(client_t *cl);
 //
 // sv_ccmds.c
 //
-void SV_Heartbeat_f( void );
+
 
 //
 // sv_snapshot.c

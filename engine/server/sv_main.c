@@ -21,8 +21,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 */
 
 #include "server.h"
-#include "../gamespy/sv_gamespy.h"
-#include "../gamespy/sv_gqueryreporting.h"
+
 
 #ifdef USE_VOIP
 cvar_t *sv_voip;
@@ -44,7 +43,7 @@ cvar_t	*sv_maxclients;
 
 cvar_t	*sv_privateClients;		// number of clients reserved for password
 cvar_t	*sv_hostname;
-cvar_t	*sv_master[ MAX_MASTER_SERVERS ];		// master server ip address
+
 cvar_t	*sv_reconnectlimit;		// minimum seconds between connect messages
 cvar_t	*sv_showloss;			// report when usercmds are lost
 cvar_t	*sv_padPackets;			// add nop bytes to messages
@@ -72,12 +71,8 @@ cvar_t	*g_gametypestring;
 cvar_t	*sv_chatter;
 cvar_t	*sv_gamename;
 cvar_t	*sv_location;
-cvar_t	*sv_debug_gamespy;
-cvar_t	*sv_gamespy;
+
 cvar_t	*sv_lanForceRate; // dedicated 1 (LAN) server forces local client rates to 99999 (bug #491)
-#ifndef STANDALONE
-cvar_t	*sv_strictAuth;
-#endif
 cvar_t	*sv_banFile;
 
 cvar_t  *sv_logContext;
@@ -266,48 +261,7 @@ MASTER SERVER FUNCTIONS
 ==============================================================================
 */
 
-/*
-================
-SV_MasterHeartbeat
 
-Send a message to the masters every few minutes to
-let it know we are alive, and log information.
-We will also have a heartbeat sent when a server
-changes from empty to non-empty, and full to non-full,
-but not on every player enter or exit.
-================
-*/
-void SV_MasterHeartbeat( void ) {
-	if (!sv_gamespy->integer) {
-		return;
-	}
-
-	if (svs.time >= svs.nextHeartbeatTime)
-	{
-		svs.nextHeartbeatTime = svs.time + HB_TIME;
-		SV_GamespyHeartbeat();
-	}
-}
-
-/*
-=================
-SV_MasterShutdown
-
-Informs all masters that this server is going down
-=================
-*/
-void SV_MasterShutdown( void ) {
-	// send a hearbeat right now
-	svs.nextHeartbeatTime = -9999;
-	SV_MasterHeartbeat();
-
-	// send it again to minimize chance of drops
-	svs.nextHeartbeatTime = -9999;
-	SV_MasterHeartbeat();
-
-	// when the master tries to poll the server, it won't respond, so
-	// it will be removed from the list
-}
 
 
 /*
@@ -779,8 +733,6 @@ void SV_ConnectionlessPacket( netadr_t from, msg_t *msg ) {
 		SV_GetChallenge(from);
 	} else if (!Q_stricmp(c, "connect")) {
 		SV_DirectConnect( from );
-	} else if (!Q_stricmp(c, "authorizeThis")) {
-		SV_GamespyAuthorize( from, Cmd_Argv(1) );
 	} else if (!Q_stricmp(c, "rcon")) {
 		SVC_RemoteCommand( from, msg );
 	} else if (!Q_stricmp(c, "disconnect")) {
@@ -1153,11 +1105,6 @@ void SV_Frame( int msec ) {
 	// send messages back to the clients
 	SV_SendClientMessages();
 
-	// send a heartbeat to the master if needed
-	SV_MasterHeartbeat();
-
-	// process all gamespy queries
-	SV_ProcessGamespyQueries();
 
 	// Added in OPM
 	//  Handle non-pvs sounds

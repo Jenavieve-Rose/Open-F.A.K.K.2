@@ -1780,9 +1780,6 @@ void Cvar_Init (void)
 	Cmd_AddCommand ("bitset", Cvar_Bitset_f);
 }
 
-#ifndef STANDALONE
-#include "../server/server.h"
-#endif
 
 static void Cvar_FlagsCheck(int flags) {
     if ((flags & CVAR_ARCHIVE) && (flags & CVAR_SAVEGAME)) {
@@ -1834,9 +1831,6 @@ void Cvar_SaveGameRestart_f( void ) {
 		prev = &var->next;
 	}
 
-#ifndef STANDALONE
-	SV_ClearSvsTimeFixups();
-#endif
 }
 
 /*

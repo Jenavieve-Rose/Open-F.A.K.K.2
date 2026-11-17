@@ -24,7 +24,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include "../client/client.h"
 #include "../corepp/tiki.h"
 #include "../qcommon/bg_compat.h"
-#include "../gamespy/sv_gamespy.h"
+
 
 static char last_mapname[ MAX_QPATH ];
 static int g_iSvsTimeFixupCount;
@@ -461,7 +461,7 @@ void SV_Startup( void ) {
 	svs.initialized = qtrue;
 	memset( last_mapname, 0, sizeof( last_mapname ) );
 
-	SV_InitGamespy();
+
 	Cvar_Set( "sv_running", "1" );
 	
 	// Join the ipv6 multicast group now that a map is running so clients can scan for us on the local network.
@@ -924,8 +924,6 @@ void SV_SpawnServer( const char *server, qboolean loadgame, qboolean restart, qb
 		sv.state = SS_LOADING2;
 		sv.restarting = qfalse;
 
-		// send a heartbeat now so the master will get up to date info
-		SV_Heartbeat_f();
 
 		Hunk_SetMark();
 
@@ -1101,9 +1099,7 @@ void SV_Init (void)
 
 	sv_allowDownload = Cvar_Get ("sv_allowDownload", "0", CVAR_SERVERINFO);
 	Cvar_Get ("sv_dlURL", "", CVAR_SERVERINFO | CVAR_ARCHIVE);
-	sv_master[ 0 ] = Cvar_Get( "sv_master1", MASTER_SERVER_NAME, 0 );
-	for(index = 1; index < MAX_MASTER_SERVERS; index++)
-		sv_master[index] = Cvar_Get(va("sv_master%d", index + 1), "", CVAR_ARCHIVE);
+
 
 	sv_reconnectlimit = Cvar_Get ("sv_reconnectlimit", "3", 0);
 	sv_showloss = Cvar_Get ("sv_showloss", "0", 0);
@@ -1119,9 +1115,6 @@ void SV_Init (void)
     g_netoptimize = Cvar_Get("g_netoptimize", "1", 0);
 	sv_chatter = Cvar_Get( "sv_chatter", "0", 0 );
 	sv_lanForceRate = Cvar_Get ("sv_lanForceRate", "1", CVAR_ARCHIVE );
-#ifndef STANDALONE
-	sv_strictAuth = Cvar_Get ("sv_strictAuth", "1", CVAR_ARCHIVE );
-#endif
 	sv_banFile = Cvar_Get("sv_banFile", "serverbans.dat", CVAR_ARCHIVE);
 
     // Added in OPM
@@ -1205,8 +1198,7 @@ void SV_Shutdown( const char *finalmsg ) {
 	}
 
 	SV_RemoveOperatorCommands();
-	SV_ShutdownGamespy();
-	SV_MasterShutdown();
+
 	SV_ShutdownGameProgs();
 
 	// free current level
