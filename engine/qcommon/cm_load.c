@@ -22,7 +22,6 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 // cmodel.c -- model loading
 
 #include "cm_local.h"
-#include "../client/client.h"
 
 #ifdef BSPC
 
@@ -617,7 +616,6 @@ void CMod_LoadPatches( gamelump_t *surfs, gamelump_t *verts, int *shaderSubdivis
 	vec3_t		points[MAX_PATCH_VERTS];
 	int			width, height;
 	int			shaderNum;
-	char		tempName[MAX_QPATH + 1];
 
 	in = ( dsurface_t * )surfs->buffer;
 	if( surfs->length % sizeof( *in ) )
@@ -640,7 +638,7 @@ void CMod_LoadPatches( gamelump_t *surfs, gamelump_t *verts, int *shaderSubdivis
 
 		shaderNum = LittleLong( in->shaderNum );
 		if( !( cm.shaders[ shaderNum ].contentFlags & CONTENTS_SOLID ) &&
-			!( cm.shaders[ shaderNum ].contentFlags & MASK_CLICK ) )
+			!( cm.shaders[ shaderNum ].contentFlags & MASK_CLIP ) )
 		{
 			cm.surfaces[ i ] = NULL;
 			continue;
@@ -678,8 +676,6 @@ void CMod_LoadPatches( gamelump_t *surfs, gamelump_t *verts, int *shaderSubdivis
 		// create the internal facet structure
 		patch->pc = CM_GeneratePatchCollide( width, height, points, patch->subdivisions );
 
-		Com_sprintf(tempName, sizeof(tempName), "s%d", i);
-		UI_LoadResource(tempName);
 	}
 
 	Hunk_FreeTempMemory( shaderSubdivisions );
@@ -816,7 +812,6 @@ void CM_FreeLump( gamelump_t *lump )
 	}
 }
 
-#define _R( id ) UI_LoadResource( "*" #id )
 
 /*
 ==================
@@ -899,118 +894,66 @@ void CM_LoadMap( const char *name, qboolean clientload, int *checksum ) {
 	cmod_base = ( byte * )&header;
 
 	// load into heap
-	_R( 0 );
 	CM_LoadLump( h, Q_GetLumpByVersion( &header, LUMP_SHADERS ), &lump, 0);
-	_R( 1 );
 	CMod_LoadShaders( &lump, &shaderSubdivisions );
-	_R( 2 );
 	CM_FreeLump( &lump );
-	_R( 3 );
 	CM_LoadLump( h, Q_GetLumpByVersion( &header, LUMP_PLANES ), &lump, 0 );
-	_R( 4 );
 	CMod_LoadPlanes( &lump );
-	_R( 5 );
 	CM_FreeLump( &lump );
-	_R( 6 );
 	CM_LoadLump( h, Q_GetLumpByVersion( &header, LUMP_SURFACES ), &lump, 0 );
-	_R( 7 );
 	CM_LoadLump( h, Q_GetLumpByVersion( &header, LUMP_DRAWVERTS ), &lump2, 0 );
-	_R( 8 );
 	CMod_LoadPatches( &lump, &lump2, shaderSubdivisions );
-	_R( 9 );
 	CM_FreeLump( &lump2 );
-	_R( 10 );
 	CM_FreeLump( &lump );
-	_R( 11 );
 	cm.numLeafBrushes = CM_LoadLump( h, Q_GetLumpByVersion( &header, LUMP_LEAFBRUSHES ), &lump, sizeof( int ) );
-	_R( 12 );
 	CMod_LoadLeafBrushes( &lump );
-	_R( 13 );
 	CM_FreeLump( &lump );
-	_R( 14 );
 	CM_LoadLump( h, Q_GetLumpByVersion( &header, LUMP_LEAFSURFACES ), &lump, 0 );
-	_R( 15 );
 	CMod_LoadLeafSurfaces( &lump );
-	_R( 16 );
 	CM_FreeLump( &lump );
-	_R( 17 );
 	CM_LoadLump( h, Q_GetLumpByVersion( &header, LUMP_LEAFS ), &lump, 0 );
-	_R( 18 );
 	if( header.version >= 18 ) {
 		CMod_LoadLeafs( &lump );
 	} else {
 		CMod_LoadLeafsOld( &lump );
 	}
-	_R( 19 );
 	CM_FreeLump( &lump );
-	_R( 20 );
 	CM_LoadLump( h, Q_GetLumpByVersion( &header, LUMP_NODES ), &lump, 0 );
-	_R( 21 );
 	CMod_LoadNodes( &lump );
-	_R( 22 );
 	CM_FreeLump( &lump );
-	_R( 23 );
 	g_iNumSideEquations = CM_LoadLump( h, Q_GetLumpByVersion( &header, LUMP_SIDEEQUATIONS ), &lump, 32 );
-	_R( 24 );
 	CMod_LoadSideEquations( &lump );
-	_R( 25 );
 	CM_FreeLump( &lump );
-	_R( 26 );
 	CM_LoadLump( h, Q_GetLumpByVersion( &header, LUMP_BRUSHSIDES ), &lump, 0 );
-	_R( 27 );
 	CMod_LoadBrushSides( &lump );
-	_R( 28 );
 	CM_FreeLump( &lump );
-	_R( 29 );
 	CM_LoadLump( h, Q_GetLumpByVersion( &header, LUMP_BRUSHES ), &lump, 0 );
-	_R( 30 );
 	CMod_LoadBrushes( &lump );
-	_R( 31 );
 	CM_FreeLump( &lump );
-	_R( 32 );
 	CM_LoadLump( h, Q_GetLumpByVersion( &header, LUMP_MODELS ), &lump, 0 );
-	_R( 33 );
 	CMod_LoadSubmodels( &lump );
-	_R( 34 );
 	CM_FreeLump( &lump );
-	_R( 35 );
 	CM_LoadLump( h, Q_GetLumpByVersion( &header, LUMP_ENTITIES ), &lump, 0 );
-	_R( 36 );
 	CMod_LoadEntityString( &lump );
-	_R( 37 );
 	CM_FreeLump( &lump );
-	_R( 38 );
 	CM_LoadLump( h, Q_GetLumpByVersion( &header, LUMP_VISIBILITY ), &lump, 0 );
-	_R( 39 );
 	CMod_LoadVisibility( &lump );
-	_R( 40 );
 	CM_FreeLump( &lump );
-	_R( 41 );
 	CM_LoadLump( h, Q_GetLumpByVersion( &header, LUMP_TERRAIN ), &lump, 0 );
-	_R( 42 );
 	CMod_LoadTerrain( &lump );
-	_R( 43 );
 	CM_FreeLump( &lump );
-	_R( 44 );
 	CM_LoadLump( h, Q_GetLumpByVersion( &header, LUMP_TERRAININDEXES ), &lump, 0 );
-	_R( 45 );
 	CMod_LoadTerrainIndexes( &lump );
-	_R( 46 );
 	CM_FreeLump( &lump );
-	_R( 47 );
 	FS_FCloseFile( h );
-	_R( 48 );
 	CM_InitBoxHull();
-	_R( 49 );
 	CM_FloodAreaConnections();
-	_R( 50 );
 
 	// allow this to be cached if it is loaded by the server
 	if ( !clientload ) {
 		Q_strncpyz( cm.name, name, sizeof( cm.name ) );
 	}
 
-	_R( 51 );
 }
 
 /*

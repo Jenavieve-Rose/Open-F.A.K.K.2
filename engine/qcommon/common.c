@@ -39,7 +39,6 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 
 #include <time.h>
 
-#include "../corepp/tiki.h"
 
 #ifndef DEDICATED
 #  include "../uilib/ui_public.h"
@@ -1777,10 +1776,7 @@ void Com_Init( char *commandLine ) {
 	// init commands and vars
 	//
 	console_spam_filter = Cvar_Get("spam", "1", 0); // why is this in Com_Printf in mohaas/mohaab??
-	dumploadedanims = Cvar_Get( "dumploadedanims", "0", 0 );
-	low_anim_memory = Cvar_Get( "low_anim_memory", "0", 0 );
-	showLoad = Cvar_Get( "showLoad", "0", 0 );
-	convertAnims = Cvar_Get( "convertAnim", "0", 0 );
+
 	com_altivec = Cvar_Get ("com_altivec", "1", CVAR_ARCHIVE);
 	com_maxfps = Cvar_Get( "com_maxfps", "85", CVAR_ARCHIVE );
 	deathmatch = Cvar_Get( "deathmatch", "0", 0 );
@@ -2383,8 +2379,6 @@ void Com_Frame( void ) {
 	}
 
 	Com_ReadFromPipe();
-
-    Sys_ProcessBackgroundTasks();
 
 	com_frameNumber++;
 }

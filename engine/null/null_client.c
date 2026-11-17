@@ -20,25 +20,13 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 ===========================================================================
 */
 
-#include "../client/client.h"
-
-cvar_t *cl_shownet;
-clientStatic_t cls;
-clientActive_t cl;
-clientGameExport_t *cge;
+#include "../qcommon/q_shared.h"
+#include "../qcommon/qcommon.h"
 
 void CL_Shutdown(const char* finalmsg, qboolean disconnect, qboolean quit) {
 }
 
 void CL_Init( void ) {
-	cl_shownet = Cvar_Get ("cl_shownet", "0", CVAR_TEMP );
-
-	memset( &cls, 0, sizeof( clientStatic_t ) );
-	memset( &cl, 0, sizeof( clientActive_t ) );
-	cge = NULL;
-}
-
-void CL_InitClientSavedData( void ) {
 }
 
 void CL_MouseEvent( int dx, int dy, int time ) {
@@ -104,12 +92,6 @@ void CL_ShutdownAll(qboolean shutdownRef) {
 }
 
 qboolean CL_CDKeyValidate( const char *key, const char *checksum ) { return qtrue; }
-
-void UI_ClearResource( void ) {
-}
-
-void UI_LoadResource( const char *name ) {
-}
 
 const char *Key_KeynumToString( int keynum ) {
 	return NULL;

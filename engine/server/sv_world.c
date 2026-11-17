@@ -22,7 +22,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 // world.c -- world query functions
 
 #include "server.h"
-#include "../corepp/tiki.h"
+
 
 /*
 ================
@@ -483,7 +483,6 @@ typedef struct {
 	int			passEntityNum;
 	int			contentmask;
 	qboolean	cylinder;
-	qboolean	traceDeep;
 } moveclip_t;
 
 
@@ -579,25 +578,12 @@ static void SV_ClipMoveToEntities( moveclip_t *clip ) {
 			continue;
 		}
 
-		if( clip->traceDeep && touch->tiki != NULL && touch->tiki->a->bIsCharacter )
-		{
-			// do an extended trace with an output location
-			SV_TraceDeep(
-				&trace,
-				clip->start,
-				clip->end,
-				clip->contentmask,
-				touch );
-		}
-		else
-		{
-			// might intersect, so do an exact clip
-			clipHandle = SV_ClipHandleForEntity( touch );
+		// might intersect, so do an exact clip
+		clipHandle = SV_ClipHandleForEntity( touch );
 
-			CM_TransformedBoxTrace( &trace, clip->start, clip->end,
-				clip->mins, clip->maxs, clipHandle, clip->contentmask,
-				touch->s.origin, touch->r.currentAngles, clip->cylinder );
-		}
+		CM_TransformedBoxTrace( &trace, clip->start, clip->end,
+			clip->mins, clip->maxs, clipHandle, clip->contentmask,
+			touch->s.origin, touch->r.currentAngles, clip->cylinder );
 
 		if ( trace.allsolid ) {
 			clip->trace.allsolid = qtrue;
@@ -796,7 +782,7 @@ Moves the given mins/maxs volume through the world from start to end.
 passEntityNum and entities owned by passEntityNum are explicitly not checked.
 ==================
 */
-void SV_Trace( trace_t *results, const vec3_t start, const vec3_t mins, const vec3_t maxs, const vec3_t end, int passEntityNum, int contentmask, qboolean cylinder, qboolean traceDeep ) {
+void SV_Trace( trace_t *results, const vec3_t start, const vec3_t mins, const vec3_t maxs, const vec3_t end, int passEntityNum, int contentmask, qboolean cylinder ) {
 	moveclip_t	clip;
 	int			i;
 
@@ -818,7 +804,6 @@ void SV_Trace( trace_t *results, const vec3_t start, const vec3_t mins, const ve
 	clip.maxs = maxs;
 	clip.passEntityNum = passEntityNum;
 	clip.cylinder = cylinder;
-	clip.traceDeep = traceDeep;
 
 	// create the bounding box of the entire move
 	// we can limit it to the part of the move not

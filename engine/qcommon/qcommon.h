@@ -116,57 +116,25 @@ void MSG_ReadDeltaUsercmd( msg_t *msg, struct usercmd_s *from, struct usercmd_s 
 void MSG_WriteDeltaUsercmdKey( msg_t *msg, int key, usercmd_t *from, usercmd_t *to );
 void MSG_ReadDeltaUsercmdKey( msg_t *msg, int key, usercmd_t *from, usercmd_t *to );
 
-void MSG_WriteDeltaEntity( msg_t *msg, struct entityState_s *from, struct entityState_s *to
-						   , qboolean force, float frameTime);
+void MSG_WriteDeltaEntity( msg_t *msg, struct entityState_s *from, struct entityState_s *to, qboolean force );
 
 void MSG_ReadSounds (msg_t *msg, server_sound_t *sounds, int *snapshot_number_of_sounds);
 void MSG_WriteSounds (msg_t *msg, server_sound_t *sounds, int snapshot_number_of_sounds);
 
 void MSG_ReadDeltaEyeInfo(msg_t *msg, usereyes_t *from, usereyes_t *to);
 
-void MSG_ReadDeltaEntity(msg_t* msg, entityState_t* from, entityState_t* to,
-	int number, float frameTime);
+void MSG_ReadDeltaEntity( msg_t *msg, entityState_t *from, entityState_t *to, int number );
 
 void MSG_WriteDeltaEyeInfo (msg_t  *msg, usereyes_t *from, usereyes_t *to);
 
-void MSG_WriteDeltaPlayerstate(msg_t* msg, struct playerState_s* from, struct playerState_s* to, float frameTime);
-void MSG_ReadDeltaPlayerstate(msg_t* msg, struct playerState_s* from, struct playerState_s* to, float frameTime);
+void MSG_WriteDeltaPlayerstate( msg_t *msg, struct playerState_s *from, struct playerState_s *to );
+void MSG_ReadDeltaPlayerstate( msg_t *msg, struct playerState_s *from, struct playerState_s *to );
 
 float MSG_ReadServerFrameTime(msg_t* msg, gameState_t* gameState);
 void MSG_WriteServerFrameTime(msg_t* msg, float value);
 
 void MSG_ReportChangeVectors_f( void );
 
-//====================
-// TA features
-//====================
-
-int MSG_PackAngle(float angle, int bits);
-int MSG_PackAnimTime(float time, int bits);
-int MSG_PackAnimWeight(float weight, int bits);
-int MSG_PackScale(float scale, int bits);
-int MSG_PackAlpha(float alpha, int bits);
-int MSG_PackCoord(float coord);
-int MSG_PackCoordExtra(float coord);
-qboolean MSG_DeltaNeeded(const void* fromField, const void* toField, int fieldType, int bits, int size);
-
-void MSG_WritePackedAngle(msg_t* msg, float value, int bits);
-void MSG_WritePackedAnimTime(msg_t* msg, float fromValue, float toValue, float frameTime, int bits);
-void MSG_WritePackedAnimWeight(msg_t* msg, float value, int bits);
-void MSG_WritePackedScale(msg_t* msg, float value, int bits);
-void MSG_WritePackedAlpha(msg_t* msg, float value, int bits);
-void MSG_WritePackedCoord(msg_t* msg, float fromValue, float toValue, int bits);
-void MSG_WritePackedCoordExtra(msg_t* msg, float fromValue, float toValue, int bits);
-void MSG_WritePackedVelocity(msg_t* msg, float value, int bits);
-void MSG_WritePackedSimple(msg_t* msg, int value, int bits);
-
-float MSG_UnpackAngle(int value, int bits);
-float MSG_UnpackAnimTime(int packed);
-float MSG_UnpackAnimWeight(int result, int bits);
-float MSG_UnpackScale(int packed);
-float MSG_UnpackAlpha(int packed, int bits);
-float MSG_UnpackCoord(int packed, int bits);
-float MSG_UnpackCoordExtra(int packed, int bits);
 
 //============================================================================
 
@@ -1153,6 +1121,22 @@ void Hunk_Log( void);
 
 void Com_TouchMemory( void );
 
+/*
+==============================================================
+
+TIKI model cache lifecycle
+
+The FAKK2 TIKI loaders arrive in phase 2 and the server queries in phase 4.
+Until then null/null_tiki.c provides these with an empty cache.
+
+==============================================================
+*/
+
+void TIKI_Begin( void );
+void TIKI_End( void );
+void TIKI_FinishLoad( void );
+void TIKI_FreeAll( void );
+
 const char* Z_EmptyStringPointer(void);
 const char* Z_NumberStringPointer(int iNum);
 
@@ -1473,7 +1457,7 @@ qboolean Sys_OpenFolderInFileManager( const char *path, qboolean create );
 void Sys_RemovePIDFile( const char *gamedir );
 void Sys_InitPIDFile( const char *gamedir );
 
-void Sys_ProcessBackgroundTasks();
+
 
 /* This is based on the Adaptive Huffman algorithm described in Sayood's Data
  * Compression book.  The ranks are not actually stored, but implicitly defined

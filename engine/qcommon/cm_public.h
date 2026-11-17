@@ -102,8 +102,7 @@ int	CM_MarkFragments( int numPoints, const vec3_t *points, const vec3_t projecti
 void CM_DrawDebugSurface( void (*drawPoly)(int color, int numPoints, float *points) );
 
 // cm_trace_ldb.cpp
-const char *CM_GetHitLocationInfo( int i_iLocation, float *o_fRadius, vec3_t o_vOffset );
-const char *CM_GetHitLocationInfoSecondary( int i_iLocation, float *o_fRadius, vec3_t o_vOffset );
+
 
 // cm_trace_obfuscation.cpp
 float CM_VisualObfuscation(const vec3_t start, const vec3_t end);

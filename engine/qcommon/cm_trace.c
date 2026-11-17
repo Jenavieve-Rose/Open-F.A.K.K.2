@@ -474,7 +474,6 @@ void CM_TraceThroughPatch( traceWork_t *tw, cPatch_t *patch ) {
 
 	if ( tw->trace.fraction < oldFrac ) {
 		tw->trace.surfaceFlags = patch->surfaceFlags;
-		tw->trace.shaderNum = patch->shaderNum;
 		tw->trace.contents = patch->contents;
 	}
 }
@@ -494,7 +493,6 @@ void CM_TraceThroughTerrain( traceWork_t *tw, cTerrain_t *terrain ) {
 
 	if( tw->trace.fraction < oldFrac ) {
 		tw->trace.surfaceFlags = terrain->surfaceFlags;
-		tw->trace.shaderNum = terrain->shaderNum;
 		tw->trace.contents = terrain->contents;
 	}
 }
@@ -669,7 +667,6 @@ void CM_TraceThroughBrush( traceWork_t *tw, cbrush_t *brush ) {
 				tw->trace.fraction = enterFrac;
 				tw->trace.plane = *clipplane;
 				tw->trace.surfaceFlags = leadside->surfaceFlags;
-				tw->trace.shaderNum = leadside->shaderNum;
 				tw->trace.contents = brush->contents;
 			}
 		}
@@ -748,7 +745,6 @@ void CM_TraceThroughBrush( traceWork_t *tw, cbrush_t *brush ) {
 					tw->trace.fraction = enterFrac;
 					tw->trace.plane = *clipplane;
 					tw->trace.surfaceFlags = leadside->surfaceFlags;
-					tw->trace.shaderNum = leadside->shaderNum;
 					tw->trace.contents = brush->contents;
 					return;
 				}
@@ -760,7 +756,6 @@ void CM_TraceThroughBrush( traceWork_t *tw, cbrush_t *brush ) {
 						tw->trace.fraction = leaveFrac2;
 						tw->trace.plane = *clipplane2;
 						tw->trace.surfaceFlags = leadside2->surfaceFlags;
-						tw->trace.shaderNum = leadside2->shaderNum;
 						tw->trace.contents = brush->contents;
 						return;
 					}
@@ -1276,7 +1271,6 @@ void CM_BoxTrace( trace_t *results, const vec3_t start, const vec3_t end,
 	tw.trace.fraction = 1;	// assume it goes the entire distance until shown otherwise
 
 	// set basic parms
-	tw.trace.location = -1; // clear out unneeded location
 	tw.contents = brushmask;
 
 	// adjust so that mins and maxs are always symetric, which

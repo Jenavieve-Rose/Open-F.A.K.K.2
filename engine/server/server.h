@@ -25,8 +25,8 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 
 #include "../qcommon/q_shared.h"
 #include "../qcommon/qcommon.h"
-#include "../fgame/bg_public.h"
-#include "../fgame/g_public.h"
+#include "bg_public.h"
+#include "g_public.h"
 #ifndef DEDICATED
 #  include "../client/snd_local.h"
 #endif
@@ -221,8 +221,7 @@ typedef struct client_s {
     int YOffset;
     qboolean isPure;
     char stringToPrint[256];
-	int radarInfo;
-    int lastRadarTime[MAX_CLIENTS];
+
     int lastVisCheckTime[MAX_CLIENTS];
 
 #ifdef LEGACY_PROTOCOL
@@ -515,7 +514,7 @@ unsigned int SV_Client_GetMaxPendingCommands(client_t *cl);
 //
 // sv_snapshot.c
 //
-void SV_InitRadar();
+
 void SV_AddServerCommand( client_t *client, const char *cmd );
 void SV_UpdateServerCommandsToClient( client_t *client, msg_t *msg );
 void SV_WriteFrameToClient (client_t *client, msg_t *msg);
@@ -532,7 +531,6 @@ extern int numDebugLines;
 extern debugstring_t* DebugStrings;
 extern int numDebugStrings;
 
-void SV_ClearModelUserCounts( void );
 int	SV_NumForGentity( gentity_t *ent );
 gentity_t *SV_GentityNum( int num );
 playerState_t *SV_GameClientNum( int num );
@@ -594,8 +592,8 @@ int SV_PointContents( const vec3_t p, int passEntityNum );
 qboolean SV_SightTraceEntity( gentity_t *touch, const vec3_t start, const vec3_t mins, const vec3_t maxs, const vec3_t end, int contentmask, qboolean cylinder );
 qboolean SV_SightTrace( const vec3_t start, const vec3_t mins, const vec3_t maxs, const vec3_t end, int passEntityNum, int passEntityNum2, int contentmask, qboolean cylinder );
 qboolean SV_HitEntity(gentity_t* pEnt, gentity_t* pOther);
-void SV_Trace( trace_t *results, const vec3_t start, const vec3_t mins, const vec3_t maxs, const vec3_t end, int passEntityNum, int contentmask, qboolean cylinder, qboolean traceDeep );
-void SV_TraceDeep( trace_t *results, const vec3_t vStart, const vec3_t vEnd, int iBrushMask, gentity_t *touch );
+void SV_Trace( trace_t *results, const vec3_t start, const vec3_t mins, const vec3_t maxs, const vec3_t end, int passEntityNum, int contentmask, qboolean cylinder );
+
 // mins and maxs are relative
 
 // if the entire move stays in a solid volume, trace.allsolid will be set,

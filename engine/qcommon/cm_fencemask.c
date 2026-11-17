@@ -21,7 +21,6 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 */
 
 #include "cm_local.h"
-#include "../client/client.h"
 
 byte         cmf_dummy_trans_data;
 cfencemask_t cmf_dummy_trans;
@@ -321,8 +320,6 @@ qboolean CM_LoadFCM(const char *szName, cfencemask_t **pMask)
     FS_Read(m->pData, iDataSize, h);
     FS_FCloseFile(h);
 
-    Com_sprintf(tempName, sizeof(tempName), "f%s", szName);
-    UI_LoadResource(tempName);
 
     return qtrue;
 }

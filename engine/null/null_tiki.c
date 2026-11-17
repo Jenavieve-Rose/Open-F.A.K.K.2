@@ -20,13 +20,20 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 ===========================================================================
 */
 
+// null_tiki.c -- TIKI model cache with nothing in it. Used until the FAKK2
+// TIKI loaders (phase 2) and server queries (phase 4) are in place.
+
 #include "../qcommon/q_shared.h"
 #include "../qcommon/qcommon.h"
 
-cvar_t		*dumploadedanims;
-cvar_t		*low_anim_memory;
-cvar_t		*showLoad;
-cvar_t		*convertAnims;
-
 void TIKI_Begin( void ) {
+}
+
+void TIKI_End( void ) {
+}
+
+void TIKI_FinishLoad( void ) {
+}
+
+void TIKI_FreeAll( void ) {
 }

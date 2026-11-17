@@ -1457,13 +1457,10 @@ typedef struct {
 	vec3_t		endpos;		// final position
 	cplane_t	plane;		// surface normal at impact, transformed to world space
 	int			surfaceFlags;	// surface hit
-	int			shaderNum;
 	int			contents;	// contents on other side of surface hit
 	int			entityNum;	// entity the contacted surface is a part of
-
-	int			location;
-	struct gentity_s *ent;
-} trace_t;
+	struct gentity_s *ent;	// Pointer to entity hit
+} trace_t;	// FAKK2 layout (Ritual q_shared.h): it is embedded in playerState_t
 
 // trace->entityNum can also be 0 to (MAX_GENTITIES-1)
 // or ENTITYNUM_NONE, ENTITYNUM_WORLD
@@ -1718,11 +1715,12 @@ typedef struct usereyes_s {
 	float angles[ 2 ];
 } usereyes_t;
 
-// bit field limits
+// bit field limits (FAKK2 values, Ritual q_shared.h)
 #define	MAX_STATS				32
-#define	MAX_ACTIVE_ITEMS		8
-#define	MAX_AMMO				16
-#define	MAX_AMMOCOUNT			16
+#define	MAX_ACTIVE_ITEMS		32
+#define	MAX_INVENTORY			32
+#define	MAX_AMMO				32
+#define	MAX_AMMOCOUNT			32
 
 #define	MAX_PERSISTANT			16
 #define	MAX_POWERUPS			16
@@ -1742,28 +1740,28 @@ typedef struct usereyes_s {
 // so if a playerState_t is transmitted, the entityState_t can be fully derived
 // from it.
 
+// FAKK2 layout, from Ritual's q_shared.h (game API v4). The game modules
+// are compiled against this exact structure; do not add or reorder fields.
 typedef struct playerState_s {
 	int			commandTime;	// cmd->serverTime of last executed command
 	int			pm_type;
 	int			bobCycle;		// for view bobbing and footstep generation
-	int			net_pm_flags;	// ducked, jump_held, etc
 	int			pm_flags;		// ducked, jump_held, etc
 	int			pm_time;
+	int			pm_runtime;		// used to keep track of how long player has been running
 
 	vec3_t		origin;
 	vec3_t		velocity;
-
 	int			gravity;
 	int			speed;
 	int			delta_angles[3];	// add to command angles to get view direction
 									// changed by spawns, rotating objects, and teleporters
 
 	int			groundEntityNum;	// ENTITYNUM_NONE = in air
-
 	qboolean	walking;
 	qboolean	groundPlane;
 	int			feetfalling;
-	float		falldir[3];
+	vec3_t		falldir;
 	trace_t		groundTrace;
 
 	int			clientNum;		// ranges from 0 to MAX_CLIENTS-1
@@ -1771,13 +1769,9 @@ typedef struct playerState_s {
 	vec3_t		viewangles;		// for fixed views
 	int			viewheight;
 
-	float		fLeanAngle;
-	int			iNetViewModelAnim;
-	int			iViewModelAnim;
-	int			iViewModelAnimChanged;
-
 	int			stats[MAX_STATS];
 	int			activeItems[MAX_ACTIVE_ITEMS];
+	int			inventory_name_index[MAX_INVENTORY];
 	int			ammo_name_index[MAX_AMMO];
 	int			ammo_amount[MAX_AMMOCOUNT];
 	int			max_ammo_amount[MAX_AMMOCOUNT];
@@ -1790,26 +1784,19 @@ typedef struct playerState_s {
 	int			reverb_type;
 	float		reverb_level;
 
-	float		blend[4];			// rgba full screen effect
-	float		fov;				// fov of the player
+	float		blend[4];		// rgba full screen effect
+	float		fov;			// fov of the player
 
-    vec3_t		camera_origin;	// origin for camera view
-    vec3_t		camera_angles;	// angles for camera view
-	float		camera_time;
+	vec3_t		camera_origin;	// origin for camera view
+	vec3_t		camera_angles;	// angles for camera view
+	float		camera_time;	// time to switch between camera and normal view
 
 	vec3_t		camera_offset;	// angular offset for camera
-	vec3_t		camera_posofs;
-	int			camera_flags;	// third-person camera flags
 	vec3_t		damage_angles;	// these angles are added directly to the view, without lerping
-	// --
-	// Team Assault
-	int			radarInfo;
-	qboolean	voted;
-	// --
+	int			camera_flags;	// third-person camera flags
 
 	// not communicated over the net at all
 	int			ping;			// server to game info for scoreboard
-	float		vEyePos[3];
 } playerState_t;
 
 
@@ -1872,15 +1859,15 @@ static unsigned int GetWeaponCommand(unsigned int buttons, unsigned int maxCmds)
 #define	MOVE_RUN			120			// if forwardmove or rightmove are >= MOVE_RUN,
 										// then BUTTON_WALKING should be set
 
-// usercmd_t is sent to the server each client frame
+// usercmd_t is sent to the server each client frame.
+// FAKK2 layout, from Ritual's q_shared.h (game API v4).
 typedef struct usercmd_s {
-	int					serverTime;
-	byte				msec;
-	short unsigned int	buttons;
-	short int			angles[3];
-	//int	weapon; // su44: there is no 'weapon' field
-	// in MoHAA's usercmd_s - weapon commands are encoded 
-	// into buttons bits. See CL_CmdButtons from cl_input.c.
+	int			serverTime;
+	byte		msec;
+	byte		buttons;
+	byte		weapon;
+	short		angles[3];
+
 	signed char	forwardmove, rightmove, upmove;
 } usercmd_t;
 
@@ -1977,8 +1964,11 @@ typedef enum {
 } trType_t;
 
 typedef struct {
-	int trTime;
-	vec3_t trDelta;
+	trType_t	trType;
+	int			trTime;
+	int			trDuration;		// if non 0, trTime + trDuration = stop time
+	vec3_t		trBase;
+	vec3_t		trDelta;		// velocity, etc
 } trajectory_t;
 
 #define NUM_BONE_CONTROLLERS 5
@@ -2011,60 +2001,62 @@ typedef struct {
 // The messages are delta compressed, so it doesn't really matter if
 // the structure size is fairly large
 
+// FAKK2 layout, from Ritual's q_shared.h (game API v4). The game modules
+// are compiled against this exact structure; do not add or reorder fields.
 typedef struct entityState_s {
-	int		number;			// entity index
-	int		eType;			// entityType_t
-	int		eFlags;
+	int			number;			// entity index
+	int			eType;			// entityType_t
+	int			eFlags;
 
-	trajectory_t pos;
+	trajectory_t	pos;		// for calculating position
+	trajectory_t	apos;		// for calculating angles
 
-	vec3_t	netorigin;
-	vec3_t	origin;
-	vec3_t	origin2;
+	vec3_t		netorigin;		// these are the ones actually sent over
+	vec3_t		origin;
+	vec3_t		origin2;
 
-	vec3_t	netangles;
-	vec3_t	angles;
+	vec3_t		netangles;		// these are the ones actually sent over
+	vec3_t		angles;
 
-	int		constantLight;	// r + (g<<8) + (b<<16) + (intensity<<24)
-	int		loopSound;		// constantly loop this sound
-	float	loopSoundVolume;
-	float	loopSoundMinDist;
-	float	loopSoundMaxDist;
-	float	loopSoundPitch;
-	int		loopSoundFlags;
+	int			constantLight;	// r + (g<<8) + (b<<16) + (intensity<<24)
+	int			loopSound;		// constantly loop this sound
+	float		loopSoundVolume;
+	float		loopSoundMinDist;
 
-	int		parent;
-	int		tag_num;
-
+	int			parent;			// if this entity is attached, this is non-zero
+	int			tag_num;		// if attached, the tag number it is attached to on the parent
 	qboolean	attach_use_angles;
 	vec3_t		attach_offset;
 
-	int		beam_entnum;
+	int			modelindex;
+	int			skinNum;
+	int			anim;
+	int			frame;
+	int			crossblend_time;	// in milliseconds so it can be transmitted as a short
 
-	int		modelindex;
-	int		usageIndex;
-	int		skinNum;
-	int		wasframe;
-	frameInfo_t frameInfo[ MAX_FRAMEINFOS ];
-	float	actionWeight;
+	int			torso_anim;
+	int			torso_frame;
+	int			torso_crossblend_time;	// in milliseconds so it can be transmitted as a short
 
-	int		bone_tag[ NUM_BONE_CONTROLLERS ];
-	vec3_t	bone_angles[ NUM_BONE_CONTROLLERS ];
-	quat_t	bone_quat[ NUM_BONE_CONTROLLERS ]; // not sent over
-	byte	surfaces[ 32 ];
+	int			bone_tag[ NUM_BONE_CONTROLLERS ];
+	vec3_t		bone_angles[ NUM_BONE_CONTROLLERS ];
+	vec4_t		bone_quat[ NUM_BONE_CONTROLLERS ];	// not sent over
 
-	int		clientNum;			// 0 to (MAX_CLIENTS - 1), for players and corpses
-	int		groundEntityNum;	// -1 = in air
+	byte		surfaces[ MAX_MODEL_SURFACES ];
 
-	int		solid;				// for client side prediction, trap_linkentity sets this properly
+	int			clientNum;		// 0 to (MAX_CLIENTS - 1), for players and corpses
 
-	float	scale;
-	float	alpha;
-	int		renderfx;
-	float	shader_data[ 2 ];
-	float	shader_time;
-	quat_t	quat;
-	vec3_t	eyeVector;
+	int			groundEntityNum;	// -1 = in air
+	int			solid;			// for client side prediction, trap_linkentity sets this properly
+
+	float		scale;
+	float		alpha;
+
+	int			renderfx;
+
+	int			bindparent;		// not sent over
+	float		quat[4];		// not sent over
+	float		mat[3][3];		// not sent over
 } entityState_t;
 
 typedef enum {

@@ -32,34 +32,12 @@ int oldsize = 0;
 //  Network message profiling has been enabled starting Spearhead 2.0
 #define NET_MESSAGE_PROFILING 1
 
-//===================
-// Constants for protocol version 15
-//===================
-
-static constexpr int MAX_PACKED_COORD = 65536;
-static constexpr int MAX_PACKED_COORD_HALF = MAX_PACKED_COORD / 2;
-static constexpr int MAX_PACKED_COORD_EXTRA = 262144;
-static constexpr int MAX_PACKED_COORD_EXTRA_HALF = MAX_PACKED_COORD_EXTRA / 2;
-// Fixed in OPM
-//  Use an extremely low value to compare the animation time delta with the expected frame step
-//  (before was 0.001f)
-static constexpr float ANIMTIME_DELTA_SUPPRESSION_EPSILON = 1.0e-8;
-
 #if NET_MESSAGE_PROFILING
 //===================
 // Statistics for changes reporting
 //===================
 int strstats[256];
 int huffstats[256];
-int weightstats[256];
-int scalestats[1024];
-int coordextrastats[MAX_PACKED_COORD_EXTRA];
-int iPlayerFieldChanges[256];
-int timestats[32768];
-int coordstats[MAX_PACKED_COORD];
-int iEntityFieldChanges[256];
-int alphastats[257];
-extern int msg_hData[];
 #endif
 
 // Scrambled string conversion (write)
@@ -1021,18 +999,10 @@ float MSG_ReadDeltaKeyFloat( msg_t *msg, int key, float oldV ) {
 
 usercmd_t communication
 
+FAKK2's usercmd_t (Ritual q_shared.h) carries 8 button bits and a weapon byte.
+
 ============================================================================
 */
-
-// ms is allways sent, the others are optional
-#define	CM_ANGLE1 	(1<<0)
-#define	CM_ANGLE2 	(1<<1)
-#define	CM_ANGLE3 	(1<<2)
-#define	CM_FORWARD	(1<<3)
-#define	CM_SIDE		(1<<4)
-#define	CM_UP		(1<<5)
-#define	CM_BUTTONS	(1<<6)
-#define CM_WEAPON	(1<<7)
 
 /*
 =====================
@@ -1048,15 +1018,16 @@ void MSG_WriteDeltaUsercmd( msg_t *msg, usercmd_t *from, usercmd_t *to ) {
 		MSG_WriteBits( msg, to->serverTime, 32 );
 	}
 
+	MSG_WriteDelta( msg, from->msec, to->msec, 8 );
 	MSG_WriteDelta( msg, from->angles[0], to->angles[0], 16 );
 	MSG_WriteDelta( msg, from->angles[1], to->angles[1], 16 );
 	MSG_WriteDelta( msg, from->angles[2], to->angles[2], 16 );
 	MSG_WriteDelta( msg, from->forwardmove, to->forwardmove, 8 );
 	MSG_WriteDelta( msg, from->rightmove, to->rightmove, 8 );
 	MSG_WriteDelta( msg, from->upmove, to->upmove, 8 );
-	MSG_WriteDelta( msg, from->buttons, to->buttons, 16 );
+	MSG_WriteDelta( msg, from->buttons, to->buttons, 8 );
+	MSG_WriteDelta( msg, from->weapon, to->weapon, 8 );
 }
-
 
 /*
 =====================
@@ -1069,19 +1040,20 @@ void MSG_ReadDeltaUsercmd( msg_t *msg, usercmd_t *from, usercmd_t *to ) {
 	} else {
 		to->serverTime = MSG_ReadBits( msg, 32 );
 	}
-	to->angles[0] = MSG_ReadDelta( msg, from->angles[0], 16);
-	to->angles[1] = MSG_ReadDelta( msg, from->angles[1], 16);
-	to->angles[2] = MSG_ReadDelta( msg, from->angles[2], 16);
-	to->forwardmove = MSG_ReadDelta( msg, from->forwardmove, 8);
-	to->rightmove = MSG_ReadDelta( msg, from->rightmove, 8);
-	to->upmove = MSG_ReadDelta( msg, from->upmove, 8);
-	to->buttons = MSG_ReadDelta( msg, from->buttons, 16);
-//	to->weapon = MSG_ReadDelta( msg, from->weapon, 8);
+	to->msec = (byte)MSG_ReadDelta( msg, from->msec, 8 );
+	to->angles[0] = (short)MSG_ReadDelta( msg, from->angles[0], 16 );
+	to->angles[1] = (short)MSG_ReadDelta( msg, from->angles[1], 16 );
+	to->angles[2] = (short)MSG_ReadDelta( msg, from->angles[2], 16 );
+	to->forwardmove = (signed char)MSG_ReadDelta( msg, from->forwardmove, 8 );
+	to->rightmove = (signed char)MSG_ReadDelta( msg, from->rightmove, 8 );
+	to->upmove = (signed char)MSG_ReadDelta( msg, from->upmove, 8 );
+	to->buttons = (byte)MSG_ReadDelta( msg, from->buttons, 8 );
+	to->weapon = (byte)MSG_ReadDelta( msg, from->weapon, 8 );
 }
 
 /*
 =====================
-MSG_WriteDeltaUsercmd
+MSG_WriteDeltaUsercmdKey
 =====================
 */
 void MSG_WriteDeltaUsercmdKey( msg_t *msg, int key, usercmd_t *from, usercmd_t *to ) {
@@ -1092,35 +1064,38 @@ void MSG_WriteDeltaUsercmdKey( msg_t *msg, int key, usercmd_t *from, usercmd_t *
 		MSG_WriteBits( msg, 0, 1 );
 		MSG_WriteBits( msg, to->serverTime, 32 );
 	}
-	if (from->angles[0] == to->angles[0] &&
+	if ( from->msec == to->msec &&
+		from->angles[0] == to->angles[0] &&
 		from->angles[1] == to->angles[1] &&
 		from->angles[2] == to->angles[2] &&
 		from->forwardmove == to->forwardmove &&
 		from->rightmove == to->rightmove &&
 		from->upmove == to->upmove &&
-		from->buttons == to->buttons)
+		from->buttons == to->buttons &&
+		from->weapon == to->weapon )
 	{
 		// no change
-		MSG_WriteBits(msg, 0, 1);
+		MSG_WriteBits( msg, 0, 1 );
 		oldsize += 7;
 		return;
 	}
 
 	key ^= to->serverTime;
 	MSG_WriteBits( msg, 1, 1 );
+	MSG_WriteDeltaKey( msg, key, from->msec, to->msec, 8 );
 	MSG_WriteDeltaKey( msg, key, from->angles[0], to->angles[0], 16 );
 	MSG_WriteDeltaKey( msg, key, from->angles[1], to->angles[1], 16 );
 	MSG_WriteDeltaKey( msg, key, from->angles[2], to->angles[2], 16 );
 	MSG_WriteDeltaKey( msg, key, from->forwardmove, to->forwardmove, 8 );
 	MSG_WriteDeltaKey( msg, key, from->rightmove, to->rightmove, 8 );
 	MSG_WriteDeltaKey( msg, key, from->upmove, to->upmove, 8 );
-	MSG_WriteDeltaKey( msg, key, from->buttons, to->buttons, 16 );
+	MSG_WriteDeltaKey( msg, key, from->buttons, to->buttons, 8 );
+	MSG_WriteDeltaKey( msg, key, from->weapon, to->weapon, 8 );
 }
-
 
 /*
 =====================
-MSG_ReadDeltaUsercmd
+MSG_ReadDeltaUsercmdKey
 =====================
 */
 void MSG_ReadDeltaUsercmdKey( msg_t *msg, int key, usercmd_t *from, usercmd_t *to ) {
@@ -1131,14 +1106,17 @@ void MSG_ReadDeltaUsercmdKey( msg_t *msg, int key, usercmd_t *from, usercmd_t *t
 	}
 	if ( MSG_ReadBits( msg, 1 ) ) {
 		key ^= to->serverTime;
-		to->angles[0] = MSG_ReadDeltaKey( msg, key, from->angles[0], 16);
-		to->angles[1] = MSG_ReadDeltaKey( msg, key, from->angles[1], 16);
-		to->angles[2] = MSG_ReadDeltaKey( msg, key, from->angles[2], 16);
-		to->forwardmove = MSG_ReadDeltaKey( msg, key, from->forwardmove, 8);
-		to->rightmove = MSG_ReadDeltaKey( msg, key, from->rightmove, 8);
-		to->upmove = MSG_ReadDeltaKey( msg, key, from->upmove, 8);
-		to->buttons = MSG_ReadDeltaKey( msg, key, from->buttons, 16);
+		to->msec = (byte)MSG_ReadDeltaKey( msg, key, from->msec, 8 );
+		to->angles[0] = (short)MSG_ReadDeltaKey( msg, key, from->angles[0], 16 );
+		to->angles[1] = (short)MSG_ReadDeltaKey( msg, key, from->angles[1], 16 );
+		to->angles[2] = (short)MSG_ReadDeltaKey( msg, key, from->angles[2], 16 );
+		to->forwardmove = (signed char)MSG_ReadDeltaKey( msg, key, from->forwardmove, 8 );
+		to->rightmove = (signed char)MSG_ReadDeltaKey( msg, key, from->rightmove, 8 );
+		to->upmove = (signed char)MSG_ReadDeltaKey( msg, key, from->upmove, 8 );
+		to->buttons = (byte)MSG_ReadDeltaKey( msg, key, from->buttons, 8 );
+		to->weapon = (byte)MSG_ReadDeltaKey( msg, key, from->weapon, 8 );
 	} else {
+		to->msec = from->msec;
 		to->angles[0] = from->angles[0];
 		to->angles[1] = from->angles[1];
 		to->angles[2] = from->angles[2];
@@ -1146,6 +1124,7 @@ void MSG_ReadDeltaUsercmdKey( msg_t *msg, int key, usercmd_t *from, usercmd_t *t
 		to->rightmove = from->rightmove;
 		to->upmove = from->upmove;
 		to->buttons = from->buttons;
+		to->weapon = from->weapon;
 	}
 }
 
@@ -1187,1119 +1166,236 @@ void MSG_ReadDeltaEyeInfo(msg_t* msg, usereyes_t* from, usereyes_t* to) {
 
 }
 
-#if NET_MESSAGE_PROFILING
-int compare_huffstats(const void* e1, const void* e2)
-{
-	return huffstats[*(const int*)e2] - huffstats[*(const int*)e1];
+/*
+=============================================================================
+
+FAKK2 delta compression for entityState_t and playerState_t
+
+The field tables below are generated from the FAKK2 structures in
+q_shared.h (Ritual's game API v4 layout). Every field listed round-trips
+exactly:
+
+  - 1-byte fields are sent as 8 bits;
+  - integer fields are sent as all 32 bits, so any value survives;
+  - float fields are sent as a 13-bit integer when they hold a small whole
+    number (and are not negative zero), otherwise as their raw 32 bits.
+
+Fields the FAKK2 header marks "not sent over" (bone_quat, bindparent, quat,
+mat, ping) and the groundTrace entity pointer are not in the tables. A read
+starts from the "from" state, so they keep its values.
+
+Change detection compares field bytes, so -0.0 against 0.0 and NaN payloads
+are deltas like any other change.
+
+=============================================================================
+*/
+
+typedef enum {
+	NF_BYTE,	// 1 byte, sent as 8 bits
+	NF_INT,		// 4-byte integer, sent as 32 bits
+	NF_FLOAT	// 4-byte float, small-integer or raw 32 bits
+} netFieldType_t;
+
+typedef struct {
+	const char		*name;
+	size_t			offset;
+	netFieldType_t	type;
+} netField_t;
+
+#define	FLOAT_INT_BITS	13
+#define	FLOAT_INT_BIAS	(1<<(FLOAT_INT_BITS-1))
+
+static size_t MSG_FieldSize( netFieldType_t type ) {
+	return type == NF_BYTE ? 1 : 4;
 }
 
-int compare_strstats(const void* e1, const void* e2)
-{
-	return strstats[*(const int*)e2] - strstats[*(const int*)e1];
+static qboolean MSG_FieldChanged( const netField_t *field, const void *from, const void *to ) {
+	const byte *fromF = (const byte *)from + field->offset;
+	const byte *toF = (const byte *)to + field->offset;
+
+	return memcmp( fromF, toF, MSG_FieldSize( field->type ) ) ? qtrue : qfalse;
 }
-#endif
 
-void MSG_WriteDeltaCoord(msg_t* msg, int from, int to)
-{
-	int delta = to - from;
-	int deltaAbs = abs(delta);
+static void MSG_WriteField( msg_t *msg, const netField_t *field, const void *to ) {
+	const byte *toF = (const byte *)to + field->offset;
 
-	if (deltaAbs <= 0 || deltaAbs > 128)
-	{
-		// high delta, direct value
-		MSG_WriteBits(msg, 0, 1);
-		MSG_WriteBits(msg, to, 16);
+	switch ( field->type ) {
+	case NF_BYTE:
+		MSG_WriteBits( msg, *toF, 8 );
+		break;
+	case NF_INT: {
+		int value;
+		memcpy( &value, toF, sizeof( value ) );
+		MSG_WriteBits( msg, value, 32 );
+		break;
 	}
-	else
-	{
-		MSG_WriteBits(msg, 1, 1);
+	case NF_FLOAT: {
+		float	fullFloat;
+		int		raw;
 
-		if (delta < 0) {
-			MSG_WriteBits(msg, 1 + ((deltaAbs - 1) << 1), 8);
+		memcpy( &fullFloat, toF, sizeof( fullFloat ) );
+		// the range test is false for NaN, so NaN goes out raw
+		if ( fullFloat >= -FLOAT_INT_BIAS && fullFloat < FLOAT_INT_BIAS ) {
+			int trunc = (int)fullFloat;
+			if ( (float)trunc == fullFloat && !( trunc == 0 && signbit( fullFloat ) ) ) {
+				MSG_WriteBits( msg, 0, 1 );
+				MSG_WriteBits( msg, trunc + FLOAT_INT_BIAS, FLOAT_INT_BITS );
+				break;
+			}
 		}
-		else {
-			MSG_WriteBits(msg, (deltaAbs - 1) << 1, 8);
-		}
+		memcpy( &raw, toF, sizeof( raw ) );
+		MSG_WriteBits( msg, 1, 1 );
+		MSG_WriteBits( msg, raw, 32 );
+		break;
+	}
 	}
 }
 
-int MSG_ReadDeltaCoord(msg_t* msg, int from)
-{
-	int value;
-	int delta;
+static void MSG_ReadField( msg_t *msg, const netField_t *field, void *to ) {
+	byte *toF = (byte *)to + field->offset;
 
-	if (!MSG_ReadBits(msg, 1))
-	{
-		// no delta
-		return MSG_ReadBits(msg, 16);
+	switch ( field->type ) {
+	case NF_BYTE:
+		*toF = (byte)MSG_ReadBits( msg, 8 );
+		break;
+	case NF_INT: {
+		int value = MSG_ReadBits( msg, 32 );
+		memcpy( toF, &value, sizeof( value ) );
+		break;
 	}
-
-	value = MSG_ReadBits(msg, 8);
-	delta = (value >> 1) + 1;
-
-	if ((value & 1) != 0) {
-		delta = -delta;
-	}
-
-	return delta + from;
-}
-
-void MSG_WriteDeltaCoordExtra(msg_t* msg, int from, int to)
-{
-	int delta = to - from;
-	int deltaAbs = abs(delta);
-
-	if (deltaAbs <= 0 || deltaAbs > 512)
-	{
-		// high delta, direct value
-		MSG_WriteBits(msg, 0, 1);
-		MSG_WriteBits(msg, to, 18);
-	}
-	else
-	{
-		MSG_WriteBits(msg, 1, 1);
-
-		if (delta < 0) {
-			MSG_WriteBits(msg, 1 + ((deltaAbs - 1) << 1), 10);
+	case NF_FLOAT:
+		if ( MSG_ReadBits( msg, 1 ) == 0 ) {
+			float value = (float)( MSG_ReadBits( msg, FLOAT_INT_BITS ) - FLOAT_INT_BIAS );
+			memcpy( toF, &value, sizeof( value ) );
+		} else {
+			int raw = MSG_ReadBits( msg, 32 );
+			memcpy( toF, &raw, sizeof( raw ) );
 		}
-		else {
-			MSG_WriteBits(msg, (deltaAbs - 1) << 1, 10);
-		}
+		break;
 	}
 }
 
-int MSG_ReadDeltaCoordExtra(msg_t* msg, int from)
-{
-	int value;
-	int delta;
+// Returns one past the index of the last field that differs, or 0 when the
+// two states are identical over the table.
+static int MSG_LastChangedField( const netField_t *fields, int numFields, const void *from, const void *to ) {
+	int i, lc = 0;
 
-	if (!MSG_ReadBits(msg, 1))
-	{
-		// no delta
-		return MSG_ReadBits(msg, 18);
+	for ( i = 0; i < numFields; i++ ) {
+		if ( MSG_FieldChanged( &fields[i], from, to ) ) {
+			lc = i + 1;
+		}
 	}
+	return lc;
+}
 
-	value = MSG_ReadBits(msg, 10);
-	delta = (value >> 1) + 1;
+static void MSG_WriteFieldList( msg_t *msg, const netField_t *fields, int lc, const void *from, const void *to ) {
+	int i;
 
-	if ((value & 1) != 0) {
-		delta = -delta;
+	MSG_WriteByte( msg, lc );
+	for ( i = 0; i < lc; i++ ) {
+		if ( !MSG_FieldChanged( &fields[i], from, to ) ) {
+			MSG_WriteBits( msg, 0, 1 );
+			continue;
+		}
+		MSG_WriteBits( msg, 1, 1 );
+		MSG_WriteField( msg, &fields[i], to );
 	}
+}
 
-	return delta + from;
+static void MSG_ReadFieldList( msg_t *msg, const netField_t *fields, int numFields, void *to, const char *what ) {
+	int i, lc;
+
+	lc = MSG_ReadByte( msg );
+	if ( lc > numFields ) {
+		Com_Error( ERR_DROP, "%s: %i changed fields, more than the %i in the table", what, lc, numFields );
+	}
+	for ( i = 0; i < lc; i++ ) {
+		if ( MSG_ReadBits( msg, 1 ) ) {
+			MSG_ReadField( msg, &fields[i], to );
+		}
+	}
 }
 
 /*
 =============================================================================
 
 entityState_t communication
-  
+
 =============================================================================
 */
 
-/*
-=================
-MSG_ReportChangeVectors_f
+#define	NETF(x, t) #x, offsetof(entityState_t, x), t
+#define NETF_VEC3(x) { NETF(x[0], NF_FLOAT) }, { NETF(x[1], NF_FLOAT) }, { NETF(x[2], NF_FLOAT) }
+#define NETF_TR(x) \
+	{ NETF(x.trType, NF_INT) }, { NETF(x.trTime, NF_INT) }, { NETF(x.trDuration, NF_INT) }, \
+	NETF_VEC3(x.trBase), NETF_VEC3(x.trDelta)
+#define NETF_BONE(n) { NETF(bone_tag[n], NF_INT) }, NETF_VEC3(bone_angles[n])
+#define NETF_SURF4(n) \
+	{ NETF(surfaces[n], NF_BYTE) }, { NETF(surfaces[n + 1], NF_BYTE) }, \
+	{ NETF(surfaces[n + 2], NF_BYTE) }, { NETF(surfaces[n + 3], NF_BYTE) }
 
-Prints out a table from the current statistics for copying to code
-=================
-*/
-void MSG_ReportChangeVectors_f( void ) {
-#if NET_MESSAGE_PROFILING
-	int i, j;
-	int numbits, numhuffoff;
-	int huffstatscompare[256];
-	int strstatscompare[256];
-
-	//
-	// Entity state fields
-	//
-
-	Com_Printf("\n---------------------------------\n");
-	Com_Printf("\nEntity State Field Change Profile\n\n");
-
-	for (i = 0; i < 256; i++) {
-		if (iEntityFieldChanges[i]) {
-			Com_Printf("%d used %d\n", i, iEntityFieldChanges[i]);
-		}
-	}
-
-	//
-	// Player state fields
-	//
-
-	Com_Printf("\n---------------------------------\n");
-	Com_Printf("\nPlayer State Field Change Profile\n\n");
-
-	for (i = 0; i < 256; ++i) {
-		if (iPlayerFieldChanges[i]) {
-			Com_Printf("%d used %d\n", i, iPlayerFieldChanges[i]);
-		}
-	}
-
-	//
-	// String char statistics
-	//
-
-	Com_Printf("\n---------------------------------\n");
-	Com_Printf("\nstring char stats\n\n");
-
-    if (com_protocol->integer >= protocol_e::PROTOCOL_MOHTA_MIN) {
-		//
-		// Added in 2.0 (protocol version 15)
-		//  String scrambling
-		//
-
-		int totalstrlen;
-
-		totalstrlen = 0;
-
-		for (i = 0; i < 256; i++) {
-			totalstrlen += strstats[i];
-		}
-
-		for (i = 0; i < 256; i++) {
-			Com_Printf("\t%6i,\t\t\t// %3i (%5.1f%%)\n", strstats[i], i, strstats[i] * 100.0 / (float)totalstrlen);
-		}
-
-		for (i = 0; i < 256; i++) {
-			int byte, c;
-
-			byte				= huffstats[i];
-			c					= NetByteToStrChar[i];
-			huffstatscompare[i] = i;
-			strstatscompare[i]  = i;
-			huffstats[i]		= byte - strstats[c];
-		}
-
-		qsort(huffstatscompare, ARRAY_LEN(huffstats), sizeof(huffstats[0]), compare_huffstats);
-		qsort(strstatscompare, ARRAY_LEN(strstats), sizeof(strstats[0]), compare_strstats);
-
-		//
-		// String char (char -> byte mapping)
-		//
-
-		Com_Printf("\n---------------------------------\n");
-		Com_Printf("\nstring char to transmitted byte mapping\n\n");
-
-		for (i = 0; i < 256; i++) {
-			for (j = 0; j < 256; j++) {
-				if (strstatscompare[j] == i) {
-					Com_Printf("\t%3i,\t\t\t// %3i\n", huffstatscompare[j], strstatscompare[j]);
-				}
-			}
-		}
-
-		//
-		// String char (byte -> char mapping)
-		//
-
-		Com_Printf("\n---------------------------------\n");
-		Com_Printf("\ntransmitted byte to string char mapping\n\n");
-
-		for (i = 0; i < 256; i++) {
-			for (j = 0; j < 256; j++) {
-				if (huffstatscompare[j] == i) {
-					huffstats[huffstatscompare[j]] += strstats[strstatscompare[j]];
-					Com_Printf("\t%3i,\t\t\t// %3i\n", strstats[strstatscompare[j]], huffstats[huffstatscompare[j]]);
-				}
-			}
-		}
-	} else {
-		Com_Printf("Protocol %d doesn't support scrambled strings\n", com_protocol->integer);
-	}
-
-	//
-	// Huffman statistics
-	//
-
-	Com_Printf("\n---------------------------------\n");
-	Com_Printf("\nhuffman stats\n\n");
-
-	numbits	= 0;
-	numhuffoff = 0;
-
-	for (i = 0; i < 256; i++) {
-		numbits += huffstats[i];
-		numhuffoff += msg_hData[i];
-	}
-
-	for (i = 0; i < 256; i++) {
-		Com_Printf(
-			"\t%6i,\t\t\t// %3i (%5.1f%% from %5.1f%%, approx %.1f bits)\n",
-			huffstats[i],
-			i,
-			(float)huffstats[i] / numbits * 100,
-			(float)msg_hData[i] / numhuffoff * 100,
-			-log2((float)huffstats[i] / numbits)
-		);
-	}
-
-    if (com_protocol->integer >= protocol_e::PROTOCOL_MOHTA_MIN) {
-		for (i = 0; i < 256; i++) {
-			huffstats[i] += strstats[NetByteToStrChar[i]];
-
-			for (j = 0; j < 256; j++) {
-				if (huffstatscompare[j] == i) {
-					huffstats[huffstatscompare[j]] -= strstats[strstatscompare[j]];
-				}
-			}
-		}
-	}
-#else
-	Com_Printf("Net message system profiling is not enabled\n");
-#endif
-}
-
-typedef enum netFieldType_e {
-	regular,
-	angle,
-	animTime,
-	animWeight,
-	scale,
-	alpha,
-	coord,
-	// This field was introduced in TA.
-	coordExtra,
-	velocity,
-	// not sure what is this, but it's only present in the Mac build (since AA)
-	simple
-} netFieldType_t;
-
-typedef struct {
-	const char *name;
-	size_t offset;
-	size_t size;
-	// bits: 0 = float
-	int bits;
-	int type;
-} netField_t;
-
-byte* LittleOffset(void* value, size_t size, size_t targetSize) {
-#ifdef Q3_BIG_ENDIAN
-	return (byte*)value + size - targetSize;
-#else
-	return (byte*)value;
-#endif
-}
-
-void CopyToLittleField(void* toF, const void* value, size_t size, size_t targetSize) {
-	Com_Memcpy(toF, LittleOffset((byte*)value, size, targetSize), targetSize);
-}
-
-void CopyFromLittleField(void* value, const void* fromF, size_t size, size_t targetSize) {
-	Com_Memcpy(LittleOffset((byte*)value, size, targetSize), fromF, targetSize);
-}
-
-// using the stringizing operator to save typing...
-#define	NETF(x) #x,(size_t)&((entityState_t*)0)->x,sizeof(entityState_t::x)
-
-netField_t	entityStateFields_ver_15[] =
+// "number" is not in the table: it is sent ahead of every delta.
+// Ordered roughly by how often a field changes, so the change count stays low.
+static const netField_t entityStateFields[] =
 {
-{ NETF(netorigin[0]), 0, netFieldType_t::coord },
-{ NETF(netorigin[1]), 0, netFieldType_t::coord },
-{ NETF(netangles[1]), 12, netFieldType_t::angle },
-{ NETF(frameInfo[0].time), 15, netFieldType_t::animTime },
-{ NETF(frameInfo[1].time), 15, netFieldType_t::animTime },
-{ NETF(bone_angles[0][0]), -13, netFieldType_t::angle },
-{ NETF(bone_angles[3][0]), -13, netFieldType_t::angle },
-{ NETF(bone_angles[1][0]), -13, netFieldType_t::angle },
-{ NETF(bone_angles[2][0]), -13, netFieldType_t::angle },
-{ NETF(netorigin[2]), 0, netFieldType_t::coord },
-{ NETF(frameInfo[0].weight), 8, netFieldType_t::animWeight },
-{ NETF(frameInfo[1].weight), 8, netFieldType_t::animWeight },
-{ NETF(frameInfo[2].time), 15, netFieldType_t::animTime },
-{ NETF(frameInfo[3].time), 15, netFieldType_t::animTime },
-{ NETF(frameInfo[0].index), 12, netFieldType_t::regular },
-{ NETF(frameInfo[1].index), 12, netFieldType_t::regular },
-{ NETF(actionWeight), 8, netFieldType_t::animWeight },
-{ NETF(frameInfo[2].weight), 8, netFieldType_t::animWeight },
-{ NETF(frameInfo[3].weight), 8, netFieldType_t::animWeight },
-{ NETF(frameInfo[2].index), 12, netFieldType_t::regular },
-{ NETF(frameInfo[3].index), 12, netFieldType_t::regular },
-{ NETF(eType), 8, netFieldType_t::regular },
-{ NETF(modelindex), 16, netFieldType_t::regular },
-{ NETF(parent), 16, netFieldType_t::regular },
-{ NETF(constantLight), 32, netFieldType_t::regular },
-{ NETF(renderfx), 32, netFieldType_t::regular },
-{ NETF(bone_tag[0]), -8, netFieldType_t::regular },
-{ NETF(bone_tag[1]), -8, netFieldType_t::regular },
-{ NETF(bone_tag[2]), -8, netFieldType_t::regular },
-{ NETF(bone_tag[3]), -8, netFieldType_t::regular },
-{ NETF(bone_tag[4]), -8, netFieldType_t::regular },
-{ NETF(scale), 10, netFieldType_t::scale },
-{ NETF(alpha), 8, netFieldType_t::alpha },
-{ NETF(usageIndex), 16, netFieldType_t::regular },
-{ NETF(eFlags), 16, netFieldType_t::regular },
-{ NETF(solid), 32, netFieldType_t::regular },
-{ NETF(netangles[2]), 12, netFieldType_t::angle },
-{ NETF(netangles[0]), 12, netFieldType_t::angle },
-{ NETF(tag_num), 10, netFieldType_t::regular },
-{ NETF(bone_angles[1][2]), -13, netFieldType_t::angle },
-{ NETF(attach_use_angles), 1, netFieldType_t::regular },
-{ NETF(origin2[1]), 0, netFieldType_t::coord },
-{ NETF(origin2[0]), 0, netFieldType_t::coord },
-{ NETF(origin2[2]), 0, netFieldType_t::coord },
-{ NETF(bone_angles[0][2]), -13, netFieldType_t::angle },
-{ NETF(bone_angles[2][2]), -13, netFieldType_t::angle },
-{ NETF(bone_angles[3][2]), -13, netFieldType_t::angle },
-{ NETF(surfaces[0]), 8, netFieldType_t::regular },
-{ NETF(surfaces[1]), 8, netFieldType_t::regular },
-{ NETF(surfaces[2]), 8, netFieldType_t::regular },
-{ NETF(surfaces[3]), 8, netFieldType_t::regular },
-{ NETF(bone_angles[0][1]), -13, netFieldType_t::angle },
-{ NETF(surfaces[4]), 8, netFieldType_t::regular },
-{ NETF(surfaces[5]), 8, netFieldType_t::regular },
-{ NETF(pos.trTime), 32, netFieldType_t::regular },
-{ NETF(pos.trDelta[0]), 0, netFieldType_t::velocity },
-{ NETF(pos.trDelta[1]), 0, netFieldType_t::velocity },
-{ NETF(pos.trDelta[2]), 0, netFieldType_t::velocity },
-{ NETF(loopSound), 16, netFieldType_t::regular },
-{ NETF(loopSoundVolume), 0, netFieldType_t::regular },
-{ NETF(loopSoundMinDist), 0, netFieldType_t::regular },
-{ NETF(loopSoundMaxDist), 0, netFieldType_t::regular },
-{ NETF(loopSoundPitch), 0, netFieldType_t::regular },
-{ NETF(loopSoundFlags), 8, netFieldType_t::regular },
-{ NETF(attach_offset[0]), 0, netFieldType_t::regular },
-{ NETF(attach_offset[1]), 0, netFieldType_t::regular },
-{ NETF(attach_offset[2]), 0, netFieldType_t::regular },
-{ NETF(beam_entnum), 16, netFieldType_t::regular },
-{ NETF(skinNum), 16, netFieldType_t::regular },
-{ NETF(wasframe), 10, netFieldType_t::regular },
-{ NETF(frameInfo[4].index), 12, netFieldType_t::regular },
-{ NETF(frameInfo[5].index), 12, netFieldType_t::regular },
-{ NETF(frameInfo[6].index), 12, netFieldType_t::regular },
-{ NETF(frameInfo[7].index), 12, netFieldType_t::regular },
-{ NETF(frameInfo[8].index), 12, netFieldType_t::regular },
-{ NETF(frameInfo[9].index), 12, netFieldType_t::regular },
-{ NETF(frameInfo[10].index), 12, netFieldType_t::regular },
-{ NETF(frameInfo[11].index), 12, netFieldType_t::regular },
-{ NETF(frameInfo[12].index), 12, netFieldType_t::regular },
-{ NETF(frameInfo[13].index), 12, netFieldType_t::regular },
-{ NETF(frameInfo[14].index), 12, netFieldType_t::regular },
-{ NETF(frameInfo[15].index), 12, netFieldType_t::regular },
-{ NETF(frameInfo[4].time), 15, netFieldType_t::animTime },
-{ NETF(frameInfo[5].time), 15, netFieldType_t::animTime },
-{ NETF(frameInfo[6].time), 15, netFieldType_t::animTime },
-{ NETF(frameInfo[7].time), 15, netFieldType_t::animTime },
-{ NETF(frameInfo[8].time), 15, netFieldType_t::animTime },
-{ NETF(frameInfo[9].time), 15, netFieldType_t::animTime },
-{ NETF(frameInfo[10].time), 15, netFieldType_t::animTime },
-{ NETF(frameInfo[11].time), 15, netFieldType_t::animTime },
-{ NETF(frameInfo[12].time), 15, netFieldType_t::animTime },
-{ NETF(frameInfo[13].time), 15, netFieldType_t::animTime },
-{ NETF(frameInfo[14].time), 15, netFieldType_t::animTime },
-{ NETF(frameInfo[15].time), 15, netFieldType_t::animTime },
-{ NETF(frameInfo[4].weight), 8, netFieldType_t::animWeight },
-{ NETF(frameInfo[5].weight), 8, netFieldType_t::animWeight },
-{ NETF(frameInfo[6].weight), 8, netFieldType_t::animWeight },
-{ NETF(frameInfo[7].weight), 8, netFieldType_t::animWeight },
-{ NETF(frameInfo[8].weight), 8, netFieldType_t::animWeight },
-{ NETF(frameInfo[9].weight), 8, netFieldType_t::animWeight },
-{ NETF(frameInfo[10].weight), 8, netFieldType_t::animWeight },
-{ NETF(frameInfo[11].weight), 8, netFieldType_t::animWeight },
-{ NETF(frameInfo[12].weight), 8, netFieldType_t::animWeight },
-{ NETF(frameInfo[13].weight), 8, netFieldType_t::animWeight },
-{ NETF(frameInfo[14].weight), 8, netFieldType_t::animWeight },
-{ NETF(frameInfo[15].weight), 8, netFieldType_t::animWeight },
-{ NETF(bone_angles[1][1]), -13, netFieldType_t::angle },
-{ NETF(bone_angles[2][1]), -13, netFieldType_t::angle },
-{ NETF(bone_angles[3][1]), -13, netFieldType_t::angle },
-{ NETF(bone_angles[4][0]), -13, netFieldType_t::angle },
-{ NETF(bone_angles[4][1]), -13, netFieldType_t::angle },
-{ NETF(bone_angles[4][2]), -13, netFieldType_t::angle },
-{ NETF(clientNum), 8, netFieldType_t::regular },
-{ NETF(groundEntityNum), GENTITYNUM_BITS, netFieldType_t::regular },
-{ NETF(shader_data[0]), 0, netFieldType_t::regular },
-{ NETF(shader_data[1]), 0, netFieldType_t::regular },
-{ NETF(shader_time), 0, netFieldType_t::regular },
-{ NETF(eyeVector[0]), 0, netFieldType_t::regular },
-{ NETF(eyeVector[1]), 0, netFieldType_t::regular },
-{ NETF(eyeVector[2]), 0, netFieldType_t::regular },
-{ NETF(surfaces[6]), 8, netFieldType_t::regular },
-{ NETF(surfaces[7]), 8, netFieldType_t::regular },
-{ NETF(surfaces[8]), 8, netFieldType_t::regular },
-{ NETF(surfaces[9]), 8, netFieldType_t::regular },
-{ NETF(surfaces[10]), 8, netFieldType_t::regular },
-{ NETF(surfaces[11]), 8, netFieldType_t::regular },
-{ NETF(surfaces[12]), 8, netFieldType_t::regular },
-{ NETF(surfaces[13]), 8, netFieldType_t::regular },
-{ NETF(surfaces[14]), 8, netFieldType_t::regular },
-{ NETF(surfaces[15]), 8, netFieldType_t::regular },
-{ NETF(surfaces[16]), 8, netFieldType_t::regular },
-{ NETF(surfaces[17]), 8, netFieldType_t::regular },
-{ NETF(surfaces[18]), 8, netFieldType_t::regular },
-{ NETF(surfaces[19]), 8, netFieldType_t::regular },
-{ NETF(surfaces[20]), 8, netFieldType_t::regular },
-{ NETF(surfaces[21]), 8, netFieldType_t::regular },
-{ NETF(surfaces[22]), 8, netFieldType_t::regular },
-{ NETF(surfaces[23]), 8, netFieldType_t::regular },
-{ NETF(surfaces[24]), 8, netFieldType_t::regular },
-{ NETF(surfaces[25]), 8, netFieldType_t::regular },
-{ NETF(surfaces[26]), 8, netFieldType_t::regular },
-{ NETF(surfaces[27]), 8, netFieldType_t::regular },
-{ NETF(surfaces[28]), 8, netFieldType_t::regular },
-{ NETF(surfaces[29]), 8, netFieldType_t::regular },
-{ NETF(surfaces[30]), 8, netFieldType_t::regular },
-{ NETF(surfaces[31]), 8, netFieldType_t::regular }
-};
-static constexpr unsigned long numEntityStateFields_ver_15 = sizeof(entityStateFields_ver_15) / sizeof(entityStateFields_ver_15[0]);
-
-//
-// Protocol version 6
-//
-netField_t	entityStateFields_ver_6[] = 
-{
-{ NETF(netorigin[0]), 0, netFieldType_t::coord },
-{ NETF(netorigin[1]), 0, netFieldType_t::coord },
-{ NETF(netangles[1]), 12, netFieldType_t::angle },
-{ NETF(frameInfo[0].time), 0, netFieldType_t::animTime },
-{ NETF(frameInfo[1].time), 0, netFieldType_t::animTime },
-{ NETF(bone_angles[0][0]), -13, netFieldType_t::angle },
-{ NETF(bone_angles[3][0]), -13, netFieldType_t::angle },
-{ NETF(bone_angles[1][0]), -13, netFieldType_t::angle },
-{ NETF(bone_angles[2][0]), -13, netFieldType_t::angle },
-{ NETF(netorigin[2]), 0, netFieldType_t::coord },
-{ NETF(frameInfo[0].weight), 0, netFieldType_t::animWeight },
-{ NETF(frameInfo[1].weight), 0, netFieldType_t::animWeight},
-{ NETF(frameInfo[2].time), 0, netFieldType_t::animTime },
-{ NETF(frameInfo[3].time), 0, netFieldType_t::animTime },
-{ NETF(frameInfo[0].index), 12, netFieldType_t::regular },
-{ NETF(frameInfo[1].index), 12, netFieldType_t::regular },
-{ NETF(actionWeight), 0, netFieldType_t::animWeight },
-{ NETF(frameInfo[2].weight), 0, netFieldType_t::animWeight },
-{ NETF(frameInfo[3].weight), 0, netFieldType_t::animWeight },
-{ NETF(frameInfo[2].index), 12, netFieldType_t::regular },
-{ NETF(frameInfo[3].index), 12, netFieldType_t::regular },
-{ NETF(eType), 8, netFieldType_t::regular },
-{ NETF(modelindex), 16, netFieldType_t::regular },
-{ NETF(parent), 16, netFieldType_t::regular },
-{ NETF(constantLight), 32, netFieldType_t::regular },
-{ NETF(renderfx), 32, netFieldType_t::regular },
-{ NETF(bone_tag[0]), -8, netFieldType_t::regular },
-{ NETF(bone_tag[1]), -8, netFieldType_t::regular },
-{ NETF(bone_tag[2]), -8, netFieldType_t::regular },
-{ NETF(bone_tag[3]), -8, netFieldType_t::regular },
-{ NETF(bone_tag[4]), -8, netFieldType_t::regular },
-{ NETF(scale), 0, netFieldType_t::scale },
-{ NETF(alpha), 0, netFieldType_t::alpha },
-{ NETF(usageIndex), 16, netFieldType_t::regular },
-{ NETF(eFlags), 16, netFieldType_t::regular },
-{ NETF(solid), 32, netFieldType_t::regular },
-{ NETF(netangles[2]), 12, netFieldType_t::angle },
-{ NETF(netangles[0]), 12, netFieldType_t::angle },
-{ NETF(tag_num), 10, netFieldType_t::regular },
-{ NETF(bone_angles[1][2]), -13, netFieldType_t::angle },
-{ NETF(attach_use_angles), 1, netFieldType_t::regular },
-{ NETF(origin2[1]), 0, netFieldType_t::coord },
-{ NETF(origin2[0]), 0, netFieldType_t::coord },
-{ NETF(origin2[2]), 0, netFieldType_t::coord },
-{ NETF(bone_angles[0][2]), -13, netFieldType_t::angle },
-{ NETF(bone_angles[2][2]), -13, netFieldType_t::angle },
-{ NETF(bone_angles[3][2]), -13, netFieldType_t::angle },
-{ NETF(surfaces[0]), 8, netFieldType_t::regular },
-{ NETF(surfaces[1]), 8, netFieldType_t::regular },
-{ NETF(surfaces[2]), 8, netFieldType_t::regular },
-{ NETF(surfaces[3]), 8, netFieldType_t::regular },
-{ NETF(bone_angles[0][1]), -13, netFieldType_t::angle },
-{ NETF(surfaces[4]), 8, netFieldType_t::regular },
-{ NETF(surfaces[5]), 8, netFieldType_t::regular },
-{ NETF(loopSound), 16, netFieldType_t::regular },
-{ NETF(loopSoundVolume), 0, netFieldType_t::regular },
-{ NETF(loopSoundMinDist), 0, netFieldType_t::regular },
-{ NETF(loopSoundMaxDist), 0, netFieldType_t::regular },
-{ NETF(loopSoundPitch), 0, netFieldType_t::regular },
-{ NETF(loopSoundFlags), 8, netFieldType_t::regular },
-{ NETF(attach_offset[0]), 0, netFieldType_t::regular },
-{ NETF(attach_offset[1]), 0, netFieldType_t::regular },
-{ NETF(attach_offset[2]), 0, netFieldType_t::regular },
-{ NETF(beam_entnum), 16, netFieldType_t::regular },
-{ NETF(skinNum), 16, netFieldType_t::regular },
-{ NETF(wasframe), 10, netFieldType_t::regular },
-{ NETF(frameInfo[4].index), 12, netFieldType_t::regular },
-{ NETF(frameInfo[5].index), 12, netFieldType_t::regular },
-{ NETF(frameInfo[6].index), 12, netFieldType_t::regular },
-{ NETF(frameInfo[7].index), 12, netFieldType_t::regular },
-{ NETF(frameInfo[8].index), 12, netFieldType_t::regular },
-{ NETF(frameInfo[9].index), 12, netFieldType_t::regular },
-{ NETF(frameInfo[10].index), 12, netFieldType_t::regular },
-{ NETF(frameInfo[11].index), 12, netFieldType_t::regular },
-{ NETF(frameInfo[12].index), 12, netFieldType_t::regular },
-{ NETF(frameInfo[13].index), 12, netFieldType_t::regular },
-{ NETF(frameInfo[14].index), 12, netFieldType_t::regular },
-{ NETF(frameInfo[15].index), 12, netFieldType_t::regular },
-{ NETF(frameInfo[4].time), 0, netFieldType_t::animTime },
-{ NETF(frameInfo[5].time), 0, netFieldType_t::animTime },
-{ NETF(frameInfo[6].time), 0, netFieldType_t::animTime },
-{ NETF(frameInfo[7].time), 0, netFieldType_t::animTime },
-{ NETF(frameInfo[8].time), 0, netFieldType_t::animTime },
-{ NETF(frameInfo[9].time), 0, netFieldType_t::animTime },
-{ NETF(frameInfo[10].time), 0, netFieldType_t::animTime },
-{ NETF(frameInfo[11].time), 0, netFieldType_t::animTime },
-{ NETF(frameInfo[12].time), 0, netFieldType_t::animTime },
-{ NETF(frameInfo[13].time), 0, netFieldType_t::animTime },
-{ NETF(frameInfo[14].time), 0, netFieldType_t::animTime },
-{ NETF(frameInfo[15].time), 0, netFieldType_t::animTime },
-{ NETF(frameInfo[4].weight), 0, netFieldType_t::animWeight },
-{ NETF(frameInfo[5].weight), 0, netFieldType_t::animWeight },
-{ NETF(frameInfo[6].weight), 0, netFieldType_t::animWeight },
-{ NETF(frameInfo[7].weight), 0, netFieldType_t::animWeight },
-{ NETF(frameInfo[8].weight), 0, netFieldType_t::animWeight },
-{ NETF(frameInfo[9].weight), 0, netFieldType_t::animWeight },
-{ NETF(frameInfo[10].weight), 0, netFieldType_t::animWeight },
-{ NETF(frameInfo[11].weight), 0, netFieldType_t::animWeight },
-{ NETF(frameInfo[12].weight), 0, netFieldType_t::animWeight },
-{ NETF(frameInfo[13].weight), 0, netFieldType_t::animWeight },
-{ NETF(frameInfo[14].weight), 0, netFieldType_t::animWeight },
-{ NETF(frameInfo[15].weight), 0, netFieldType_t::animWeight },
-{ NETF(bone_angles[1][1]), -13, netFieldType_t::angle },
-{ NETF(bone_angles[2][1]), -13, netFieldType_t::angle },
-{ NETF(bone_angles[3][1]), -13, netFieldType_t::angle },
-{ NETF(bone_angles[4][0]), -13, netFieldType_t::angle },
-{ NETF(bone_angles[4][1]), -13, netFieldType_t::angle },
-{ NETF(bone_angles[4][2]), -13, netFieldType_t::angle },
-{ NETF(clientNum), 8, netFieldType_t::regular },
-{ NETF(groundEntityNum), GENTITYNUM_BITS, netFieldType_t::regular },
-{ NETF(shader_data[0]), 0, netFieldType_t::regular },
-{ NETF(shader_data[1]), 0, netFieldType_t::regular },
-{ NETF(shader_time), 0, netFieldType_t::regular },
-{ NETF(eyeVector[0]), 0, netFieldType_t::regular },
-{ NETF(eyeVector[1]), 0, netFieldType_t::regular },
-{ NETF(eyeVector[2]), 0, netFieldType_t::regular },
-{ NETF(surfaces[6]), 8, netFieldType_t::regular },
-{ NETF(surfaces[7]), 8, netFieldType_t::regular },
-{ NETF(surfaces[8]), 8, netFieldType_t::regular },
-{ NETF(surfaces[9]), 8, netFieldType_t::regular },
-{ NETF(surfaces[10]), 8, netFieldType_t::regular },
-{ NETF(surfaces[11]), 8, netFieldType_t::regular },
-{ NETF(surfaces[12]), 8, netFieldType_t::regular },
-{ NETF(surfaces[13]), 8, netFieldType_t::regular },
-{ NETF(surfaces[14]), 8, netFieldType_t::regular },
-{ NETF(surfaces[15]), 8, netFieldType_t::regular },
-{ NETF(surfaces[16]), 8, netFieldType_t::regular },
-{ NETF(surfaces[17]), 8, netFieldType_t::regular },
-{ NETF(surfaces[18]), 8, netFieldType_t::regular },
-{ NETF(surfaces[19]), 8, netFieldType_t::regular },
-{ NETF(surfaces[20]), 8, netFieldType_t::regular },
-{ NETF(surfaces[21]), 8, netFieldType_t::regular },
-{ NETF(surfaces[22]), 8, netFieldType_t::regular },
-{ NETF(surfaces[23]), 8, netFieldType_t::regular },
-{ NETF(surfaces[24]), 8, netFieldType_t::regular },
-{ NETF(surfaces[25]), 8, netFieldType_t::regular },
-{ NETF(surfaces[26]), 8, netFieldType_t::regular },
-{ NETF(surfaces[27]), 8, netFieldType_t::regular },
-{ NETF(surfaces[28]), 8, netFieldType_t::regular },
-{ NETF(surfaces[29]), 8, netFieldType_t::regular },
-{ NETF(surfaces[30]), 8, netFieldType_t::regular },
-{ NETF(surfaces[31]), 8, netFieldType_t::regular }
+	NETF_VEC3(netorigin),
+	NETF_VEC3(origin),
+	NETF_VEC3(netangles),
+	NETF_VEC3(angles),
+	{ NETF(frame, NF_INT) },
+	{ NETF(anim, NF_INT) },
+	{ NETF(torso_frame, NF_INT) },
+	{ NETF(torso_anim, NF_INT) },
+	{ NETF(crossblend_time, NF_INT) },
+	{ NETF(torso_crossblend_time, NF_INT) },
+	NETF_TR(pos),
+	NETF_TR(apos),
+	{ NETF(eType, NF_INT) },
+	{ NETF(eFlags, NF_INT) },
+	{ NETF(modelindex, NF_INT) },
+	{ NETF(skinNum, NF_INT) },
+	{ NETF(solid, NF_INT) },
+	{ NETF(groundEntityNum, NF_INT) },
+	{ NETF(clientNum, NF_INT) },
+	{ NETF(renderfx, NF_INT) },
+	{ NETF(scale, NF_FLOAT) },
+	{ NETF(alpha, NF_FLOAT) },
+	{ NETF(constantLight, NF_INT) },
+	{ NETF(loopSound, NF_INT) },
+	{ NETF(loopSoundVolume, NF_FLOAT) },
+	{ NETF(loopSoundMinDist, NF_FLOAT) },
+	{ NETF(parent, NF_INT) },
+	{ NETF(tag_num, NF_INT) },
+	{ NETF(attach_use_angles, NF_INT) },
+	NETF_VEC3(attach_offset),
+	NETF_VEC3(origin2),
+	NETF_BONE(0),
+	NETF_BONE(1),
+	NETF_BONE(2),
+	NETF_BONE(3),
+	NETF_BONE(4),
+	NETF_SURF4(0),
+	NETF_SURF4(4),
+	NETF_SURF4(8),
+	NETF_SURF4(12),
+	NETF_SURF4(16),
+	NETF_SURF4(20),
+	NETF_SURF4(24),
+	NETF_SURF4(28),
 };
 
-//
-// Protocol version 8
-// It adds the following fields:
-// - pos.trTime
-// - pos.trDelta[0]
-// - pos.trDelta[1]
-// - pos.trDelta[2]
-//
-netField_t	entityStateFields_ver_8[] = 
-{
-{ NETF(netorigin[0]), 0, netFieldType_t::coord },
-{ NETF(netorigin[1]), 0, netFieldType_t::coord },
-{ NETF(netangles[1]), 12, netFieldType_t::angle },
-{ NETF(frameInfo[0].time), 0, netFieldType_t::animTime },
-{ NETF(frameInfo[1].time), 0, netFieldType_t::animTime },
-{ NETF(bone_angles[0][0]), -13, netFieldType_t::angle },
-{ NETF(bone_angles[3][0]), -13, netFieldType_t::angle },
-{ NETF(bone_angles[1][0]), -13, netFieldType_t::angle },
-{ NETF(bone_angles[2][0]), -13, netFieldType_t::angle },
-{ NETF(netorigin[2]), 0, netFieldType_t::coord },
-{ NETF(frameInfo[0].weight), 0, netFieldType_t::animWeight },
-{ NETF(frameInfo[1].weight), 0, netFieldType_t::animWeight},
-{ NETF(frameInfo[2].time), 0, netFieldType_t::animTime },
-{ NETF(frameInfo[3].time), 0, netFieldType_t::animTime },
-{ NETF(frameInfo[0].index), 12, netFieldType_t::regular },
-{ NETF(frameInfo[1].index), 12, netFieldType_t::regular },
-{ NETF(actionWeight), 0, netFieldType_t::animWeight },
-{ NETF(frameInfo[2].weight), 0, netFieldType_t::animWeight },
-{ NETF(frameInfo[3].weight), 0, netFieldType_t::animWeight },
-{ NETF(frameInfo[2].index), 12, netFieldType_t::regular },
-{ NETF(frameInfo[3].index), 12, netFieldType_t::regular },
-{ NETF(eType), 8, netFieldType_t::regular },
-{ NETF(modelindex), 16, netFieldType_t::regular },
-{ NETF(parent), 16, netFieldType_t::regular },
-{ NETF(constantLight), 32, netFieldType_t::regular },
-{ NETF(renderfx), 32, netFieldType_t::regular },
-{ NETF(bone_tag[0]), -8, netFieldType_t::regular },
-{ NETF(bone_tag[1]), -8, netFieldType_t::regular },
-{ NETF(bone_tag[2]), -8, netFieldType_t::regular },
-{ NETF(bone_tag[3]), -8, netFieldType_t::regular },
-{ NETF(bone_tag[4]), -8, netFieldType_t::regular },
-{ NETF(scale), 0, netFieldType_t::scale },
-{ NETF(alpha), 0, netFieldType_t::alpha },
-{ NETF(usageIndex), 16, netFieldType_t::regular },
-{ NETF(eFlags), 16, netFieldType_t::regular },
-{ NETF(solid), 32, netFieldType_t::regular },
-{ NETF(netangles[2]), 12, netFieldType_t::angle },
-{ NETF(netangles[0]), 12, netFieldType_t::angle },
-{ NETF(tag_num), 10, netFieldType_t::regular },
-{ NETF(bone_angles[1][2]), -13, netFieldType_t::angle },
-{ NETF(attach_use_angles), 1, netFieldType_t::regular },
-{ NETF(origin2[1]), 0, netFieldType_t::coord },
-{ NETF(origin2[0]), 0, netFieldType_t::coord },
-{ NETF(origin2[2]), 0, netFieldType_t::coord },
-{ NETF(bone_angles[0][2]), -13, netFieldType_t::angle },
-{ NETF(bone_angles[2][2]), -13, netFieldType_t::angle },
-{ NETF(bone_angles[3][2]), -13, netFieldType_t::angle },
-{ NETF(surfaces[0]), 8, netFieldType_t::regular },
-{ NETF(surfaces[1]), 8, netFieldType_t::regular },
-{ NETF(surfaces[2]), 8, netFieldType_t::regular },
-{ NETF(surfaces[3]), 8, netFieldType_t::regular },
-{ NETF(bone_angles[0][1]), -13, netFieldType_t::angle },
-{ NETF(surfaces[4]), 8, netFieldType_t::regular },
-{ NETF(surfaces[5]), 8, netFieldType_t::regular },
-{ NETF(pos.trTime), 32, netFieldType_t::regular },
-{ NETF(pos.trDelta[0]), 0, netFieldType_t::velocity },
-{ NETF(pos.trDelta[1]), 0, netFieldType_t::velocity },
-{ NETF(pos.trDelta[2]), 0, netFieldType_t::velocity },
-{ NETF(loopSound), 16, netFieldType_t::regular },
-{ NETF(loopSoundVolume), 0, netFieldType_t::regular },
-{ NETF(loopSoundMinDist), 0, netFieldType_t::regular },
-{ NETF(loopSoundMaxDist), 0, netFieldType_t::regular },
-{ NETF(loopSoundPitch), 0, netFieldType_t::regular },
-{ NETF(loopSoundFlags), 8, netFieldType_t::regular },
-{ NETF(attach_offset[0]), 0, netFieldType_t::regular },
-{ NETF(attach_offset[1]), 0, netFieldType_t::regular },
-{ NETF(attach_offset[2]), 0, netFieldType_t::regular },
-{ NETF(beam_entnum), 16, netFieldType_t::regular },
-{ NETF(skinNum), 16, netFieldType_t::regular },
-{ NETF(wasframe), 10, netFieldType_t::regular },
-{ NETF(frameInfo[4].index), 12, netFieldType_t::regular },
-{ NETF(frameInfo[5].index), 12, netFieldType_t::regular },
-{ NETF(frameInfo[6].index), 12, netFieldType_t::regular },
-{ NETF(frameInfo[7].index), 12, netFieldType_t::regular },
-{ NETF(frameInfo[8].index), 12, netFieldType_t::regular },
-{ NETF(frameInfo[9].index), 12, netFieldType_t::regular },
-{ NETF(frameInfo[10].index), 12, netFieldType_t::regular },
-{ NETF(frameInfo[11].index), 12, netFieldType_t::regular },
-{ NETF(frameInfo[12].index), 12, netFieldType_t::regular },
-{ NETF(frameInfo[13].index), 12, netFieldType_t::regular },
-{ NETF(frameInfo[14].index), 12, netFieldType_t::regular },
-{ NETF(frameInfo[15].index), 12, netFieldType_t::regular },
-{ NETF(frameInfo[4].time), 0, netFieldType_t::animTime },
-{ NETF(frameInfo[5].time), 0, netFieldType_t::animTime },
-{ NETF(frameInfo[6].time), 0, netFieldType_t::animTime },
-{ NETF(frameInfo[7].time), 0, netFieldType_t::animTime },
-{ NETF(frameInfo[8].time), 0, netFieldType_t::animTime },
-{ NETF(frameInfo[9].time), 0, netFieldType_t::animTime },
-{ NETF(frameInfo[10].time), 0, netFieldType_t::animTime },
-{ NETF(frameInfo[11].time), 0, netFieldType_t::animTime },
-{ NETF(frameInfo[12].time), 0, netFieldType_t::animTime },
-{ NETF(frameInfo[13].time), 0, netFieldType_t::animTime },
-{ NETF(frameInfo[14].time), 0, netFieldType_t::animTime },
-{ NETF(frameInfo[15].time), 0, netFieldType_t::animTime },
-{ NETF(frameInfo[4].weight), 0, netFieldType_t::animWeight },
-{ NETF(frameInfo[5].weight), 0, netFieldType_t::animWeight },
-{ NETF(frameInfo[6].weight), 0, netFieldType_t::animWeight },
-{ NETF(frameInfo[7].weight), 0, netFieldType_t::animWeight },
-{ NETF(frameInfo[8].weight), 0, netFieldType_t::animWeight },
-{ NETF(frameInfo[9].weight), 0, netFieldType_t::animWeight },
-{ NETF(frameInfo[10].weight), 0, netFieldType_t::animWeight },
-{ NETF(frameInfo[11].weight), 0, netFieldType_t::animWeight },
-{ NETF(frameInfo[12].weight), 0, netFieldType_t::animWeight },
-{ NETF(frameInfo[13].weight), 0, netFieldType_t::animWeight },
-{ NETF(frameInfo[14].weight), 0, netFieldType_t::animWeight },
-{ NETF(frameInfo[15].weight), 0, netFieldType_t::animWeight },
-{ NETF(bone_angles[1][1]), -13, netFieldType_t::angle },
-{ NETF(bone_angles[2][1]), -13, netFieldType_t::angle },
-{ NETF(bone_angles[3][1]), -13, netFieldType_t::angle },
-{ NETF(bone_angles[4][0]), -13, netFieldType_t::angle },
-{ NETF(bone_angles[4][1]), -13, netFieldType_t::angle },
-{ NETF(bone_angles[4][2]), -13, netFieldType_t::angle },
-{ NETF(clientNum), 8, netFieldType_t::regular },
-{ NETF(groundEntityNum), GENTITYNUM_BITS, netFieldType_t::regular },
-{ NETF(shader_data[0]), 0, netFieldType_t::regular },
-{ NETF(shader_data[1]), 0, netFieldType_t::regular },
-{ NETF(shader_time), 0, netFieldType_t::regular },
-{ NETF(eyeVector[0]), 0, netFieldType_t::regular },
-{ NETF(eyeVector[1]), 0, netFieldType_t::regular },
-{ NETF(eyeVector[2]), 0, netFieldType_t::regular },
-{ NETF(surfaces[6]), 8, netFieldType_t::regular },
-{ NETF(surfaces[7]), 8, netFieldType_t::regular },
-{ NETF(surfaces[8]), 8, netFieldType_t::regular },
-{ NETF(surfaces[9]), 8, netFieldType_t::regular },
-{ NETF(surfaces[10]), 8, netFieldType_t::regular },
-{ NETF(surfaces[11]), 8, netFieldType_t::regular },
-{ NETF(surfaces[12]), 8, netFieldType_t::regular },
-{ NETF(surfaces[13]), 8, netFieldType_t::regular },
-{ NETF(surfaces[14]), 8, netFieldType_t::regular },
-{ NETF(surfaces[15]), 8, netFieldType_t::regular },
-{ NETF(surfaces[16]), 8, netFieldType_t::regular },
-{ NETF(surfaces[17]), 8, netFieldType_t::regular },
-{ NETF(surfaces[18]), 8, netFieldType_t::regular },
-{ NETF(surfaces[19]), 8, netFieldType_t::regular },
-{ NETF(surfaces[20]), 8, netFieldType_t::regular },
-{ NETF(surfaces[21]), 8, netFieldType_t::regular },
-{ NETF(surfaces[22]), 8, netFieldType_t::regular },
-{ NETF(surfaces[23]), 8, netFieldType_t::regular },
-{ NETF(surfaces[24]), 8, netFieldType_t::regular },
-{ NETF(surfaces[25]), 8, netFieldType_t::regular },
-{ NETF(surfaces[26]), 8, netFieldType_t::regular },
-{ NETF(surfaces[27]), 8, netFieldType_t::regular },
-{ NETF(surfaces[28]), 8, netFieldType_t::regular },
-{ NETF(surfaces[29]), 8, netFieldType_t::regular },
-{ NETF(surfaces[30]), 8, netFieldType_t::regular },
-{ NETF(surfaces[31]), 8, netFieldType_t::regular }
-};
-static constexpr unsigned long numEntityStateFields_ver_6 = sizeof(entityStateFields_ver_6) / sizeof(entityStateFields_ver_6[0]);
-static constexpr unsigned long numEntityStateFields_ver_8 = sizeof(entityStateFields_ver_8) / sizeof(entityStateFields_ver_8[0]);
-static constexpr unsigned long numBiggestEntityStateFields = numEntityStateFields_ver_15 >= numEntityStateFields_ver_8 ? numEntityStateFields_ver_15 : numEntityStateFields_ver_8;
+static const int numEntityStateFields = ARRAY_LEN( entityStateFields );
 
-netField_t* MSG_GetEntityStateFields(size_t& outNumFields)
-{
-    if (com_protocol->integer >= protocol_e::PROTOCOL_MOHTA_MIN)
-    {
-        outNumFields = sizeof(entityStateFields_ver_15) / sizeof(entityStateFields_ver_15[0]);
-        return entityStateFields_ver_15;
-    }
-    else if (com_protocol->integer >= protocol_e::PROTOCOL_MOH)
-    {
-        outNumFields = sizeof(entityStateFields_ver_8) / sizeof(entityStateFields_ver_8[0]);
-        return entityStateFields_ver_8;
-    }
-	else
-    {
-        outNumFields = sizeof(entityStateFields_ver_6) / sizeof(entityStateFields_ver_6[0]);
-        return entityStateFields_ver_6;
-	}
+static_assert( ARRAY_LEN( entityStateFields ) < 256, "change count must fit in a byte" );
+static_assert( MAX_MODEL_SURFACES == 32, "the surfaces rows assume 32 surfaces" );
+static_assert( NUM_BONE_CONTROLLERS == 5, "the bone rows assume 5 controllers" );
+
+void MSG_WriteEntityNum( msg_t *sb, short number ) {
+	MSG_WriteBits( sb, number, GENTITYNUM_BITS );
 }
 
-// if (int)f == f and (int)f + ( 1<<(FLOAT_INT_BITS-1) ) < ( 1 << FLOAT_INT_BITS )
-// the float will be sent with FLOAT_INT_BITS, otherwise all 32 bits will be sent
-#define	FLOAT_INT_BITS	13
-#define	FLOAT_INT_BIAS	(1<<(FLOAT_INT_BITS-1))
-
-void MSG_ReadRegular_ver_15(msg_t* sb, int bits, int size, void* toF)
-{
-	if (bits == 0)
-	{
-		// float
-		if (!MSG_ReadBits(sb, 1)) {
-			// float
-			*(float*)toF = 0.0f;
-		}
-		else
-		{
-			if (!MSG_ReadBits(sb, 1))
-			{
-				// integral float
-				*(float*)toF = MSG_ReadBits(sb, -FLOAT_INT_BITS);
-			}
-			else
-			{
-				// full floating point value
-				unsigned int v = MSG_ReadBits(sb, 32);
-				if (v & 1) {
-					*(int*)toF = ((v + 0x7A000000) >> 1) | 0x80000000;
-				}
-				else {
-					*(int*)toF = (v + 0x7A000000) >> 1;
-				}
-			}
-		}
-	}
-	else
-	{
-		if (MSG_ReadBits(sb, 1)) {
-			int tmp = MSG_ReadBits(sb, bits);
-			CopyToLittleField(toF, &tmp, sizeof(int), size);
-		}
-		else {
-			Com_Memset(toF, 0, size);
-		}
-	}
-}
-
-void MSG_ReadRegularSimple_ver_15(msg_t* sb, int bits, int size, void* toF)
-{
-	MSG_ReadRegular_ver_15(sb, bits, size, toF);
-}
-
-void MSG_WriteRegular_ver_15(msg_t* sb, int bits, int size, const void* toF)
-{
-	float fullFloat;
-	int trunc;
-
-	if (bits == 0) {
-		// float
-		fullFloat = *(float*)toF;
-		trunc = (int)fullFloat;
-
-		if (fullFloat == 0.0f) {
-			MSG_WriteBits(sb, 0, 1);
-			oldsize += FLOAT_INT_BITS;
-		}
-		else {
-			MSG_WriteBits(sb, 1, 1);
-			if (trunc == fullFloat && trunc >= -4096 && trunc < 4096) {
-				// send as small integer
-				MSG_WriteBits(sb, 0, 1);
-				MSG_WriteBits(sb, trunc, -FLOAT_INT_BITS);
-			}
-			else {
-				int newvalue = *(int*)toF * 2 - 0x7A000000;
-				if (*(int*)toF < 0) {
-					newvalue |= 1;
-				}
-				MSG_WriteBits(sb, 1, 1);
-				// send as full floating point value
-				MSG_WriteBits(sb, newvalue, 32);
-			}
-		}
-	}
-	else {
-		qboolean hasValue = qfalse;
-		for (size_t i = 0; i < size; ++i)
-		{
-			if (((byte*)toF)[i] != 0)
-			{
-				hasValue = qtrue;
-				break;
-			}
-		}
-
-		if (!hasValue) {
-			MSG_WriteBits(sb, 0, 1);
-		}
-		else {
-			//
-			// Added in OPM
-			//  Properly swap on little-endian architectures
-			int tmp = 0;
-			CopyFromLittleField(&tmp, toF, sizeof(int), size);
-
-			MSG_WriteBits(sb, 1, 1);
-			// integer
-			MSG_WriteBits(sb, tmp, bits);
-		}
-	}
-}
-
-void MSG_WriteRegularSimple_ver_15(msg_t* sb, int bits, int size, const void* toF)
-{
-	MSG_WriteRegular_ver_15(sb, bits, size, toF);
-}
-
-void MSG_WriteEntityNum_ver_15(msg_t* sb, short number)
-{
-	// protocols version 15 and above adds 1 to the entity number
-	MSG_WriteBits(sb, (number + 1) % MAX_GENTITIES, GENTITYNUM_BITS);
-}
-
-unsigned short MSG_ReadEntityNum_ver_15(msg_t* sb)
-{
-	return (unsigned short)(MSG_ReadBits(sb, GENTITYNUM_BITS) - 1) % MAX_GENTITIES;
-}
-
-void MSG_ReadRegular_ver_6(msg_t* sb, int bits, int size, void* toF)
-{
-	if (bits == 0)
-	{
-		if (!MSG_ReadBits(sb, 1)) {
-			// float
-			*(float*)toF = 0.0f;
-		}
-		else
-		{
-			if (!MSG_ReadBits(sb, 1)) {
-				*(float*)toF = (int)MSG_ReadBits(sb, FLOAT_INT_BITS) - FLOAT_INT_BIAS;
-			}
-			else
-			{
-				// full floating point value
-				*(float*)toF = MSG_ReadFloat(sb);
-			}
-		}
-	}
-	else
-	{
-		if (MSG_ReadBits(sb, 1)) {
-			int tmp = MSG_ReadBits(sb, bits);
-			CopyToLittleField(toF, &tmp, sizeof(int), size);
-		}
-		else {
-			Com_Memset(toF, 0, size);
-		}
-	}
-}
-
-void MSG_ReadRegularSimple_ver_6(msg_t* sb, int bits, int size, void* toF)
-{
-	if (bits == 0) {
-		// float
-		if (MSG_ReadBits(sb, 1) == 0) {
-			// integral float
-			int trunc = MSG_ReadBits(sb, FLOAT_INT_BITS);
-			// bias to allow equal parts positive and negative
-			trunc -= FLOAT_INT_BIAS;
-			*(float*)toF = trunc;
-		}
-		else {
-			// full floating point value
-			*(int*)toF = MSG_ReadBits(sb, 32);
-		}
-	}
-	else {
-		// integer
-		int tmp = MSG_ReadBits(sb, bits);
-		CopyToLittleField(toF, &tmp, sizeof(int), size);
-	}
-}
-
-void MSG_WriteRegular_ver_6(msg_t* sb, int bits, int size, const void* toF)
-{
-	float fullFloat;
-	int trunc;
-
-	if (bits == 0) {
-		// float
-		fullFloat = *(float*)toF;
-		trunc = (int)fullFloat;
-
-		if (fullFloat == 0.0f) {
-			MSG_WriteBits(sb, 0, 1);
-			oldsize += FLOAT_INT_BITS;
-		}
-		else {
-			MSG_WriteBits(sb, 1, 1);
-			if (trunc == fullFloat && trunc + FLOAT_INT_BIAS >= 0 &&
-				trunc + FLOAT_INT_BIAS < (1 << FLOAT_INT_BITS)) {
-				// send as small integer
-				MSG_WriteBits(sb, 0, 1);
-				MSG_WriteBits(sb, trunc + FLOAT_INT_BIAS, -FLOAT_INT_BITS);
-			}
-			else {
-				// send as full floating point value
-				MSG_WriteBits(sb, 1, 1);
-				MSG_WriteBits(sb, *(int*)toF, 32);
-			}
-		}
-	}
-	else {
-		if (!*(int*)toF) {
-			MSG_WriteBits(sb, 0, 1);
-		}
-		else {
-			//
-			// Added in OPM
-			//  Properly swap on little-endian architectures
-			int tmp = 0;
-			CopyFromLittleField(&tmp, toF, sizeof(int), size);
-
-			MSG_WriteBits(sb, 1, 1);
-			// integer
-			MSG_WriteBits(sb, tmp, bits);
-		}
-	}
-}
-
-void MSG_WriteRegularSimple_ver_6(msg_t* sb, int bits, int size, const void* toF)
-{
-	float fullFloat;
-	int trunc;
-
-	if (bits == 0) {
-		// float
-		fullFloat = *(float*)toF;
-		trunc = (int)fullFloat;
-
-		if (trunc == fullFloat && trunc + FLOAT_INT_BIAS >= 0 &&
-			trunc + FLOAT_INT_BIAS < (1 << FLOAT_INT_BITS)) {
-			// send as small integer
-			MSG_WriteBits(sb, 0, 1);
-			MSG_WriteBits(sb, trunc + FLOAT_INT_BIAS, FLOAT_INT_BITS);
-		}
-		else {
-			// send as full floating point value
-			MSG_WriteBits(sb, 1, 1);
-			MSG_WriteBits(sb, *(int*)toF, 32);
-		}
-	}
-	else {
-		// integer
-		//
-		// Added in OPM
-		//  Properly swap on little-endian architectures
-		int tmp = 0;
-		CopyFromLittleField(&tmp, toF, sizeof(int), size);
-
-		// integer
-		MSG_WriteBits(sb, tmp, bits);
-	}
-}
-
-void MSG_WriteEntityNum_ver_6(msg_t* sb, short number)
-{
-	MSG_WriteBits(sb, number % MAX_GENTITIES, GENTITYNUM_BITS);
-}
-
-unsigned short MSG_ReadEntityNum_ver_6(msg_t* sb)
-{
-	return MSG_ReadBits(sb, GENTITYNUM_BITS) % MAX_GENTITIES;
-}
-
-void MSG_ReadRegular(msg_t* sb, int bits, int size, void* toF)
-{
-	if (MSG_IsProtocolVersion15()) {
-		return MSG_ReadRegular_ver_15(sb, bits, size, toF);
-	} else {
-		return MSG_ReadRegular_ver_6(sb, bits, size, toF);
-	}
-}
-
-void MSG_ReadRegularSimple(msg_t* sb, int bits, int size, void* toF)
-{
-	if (MSG_IsProtocolVersion15()) {
-		return MSG_ReadRegularSimple_ver_15(sb, bits, size, toF);
-	} else {
-		return MSG_ReadRegularSimple_ver_6(sb, bits, size, toF);
-	}
-}
-
-void MSG_WriteRegular(msg_t* sb, int bits, int size, const void* toF)
-{
-	if (MSG_IsProtocolVersion15()) {
-		return MSG_WriteRegular_ver_15(sb, bits, size, toF);
-	} else {
-		return MSG_WriteRegular_ver_6(sb, bits, size, toF);
-	}
-}
-
-void MSG_WriteRegularSimple(msg_t* sb, int bits, int size, const void* toF)
-{
-	if (MSG_IsProtocolVersion15()) {
-		return MSG_WriteRegularSimple_ver_15(sb, bits, size, toF);
-	} else {
-		return MSG_WriteRegularSimple_ver_6(sb, bits, size, toF);
-	}
-}
-
-void MSG_WriteEntityNum(msg_t* sb, short number)
-{
-	if (MSG_IsProtocolVersion15()) {
-		return MSG_WriteEntityNum_ver_15(sb, number);
-	} else {
-		return MSG_WriteEntityNum_ver_6(sb, number);
-	}
-}
-
-unsigned short MSG_ReadEntityNum(msg_t* sb)
-{
-	if (MSG_IsProtocolVersion15()) {
-		return MSG_ReadEntityNum_ver_15(sb);
-	} else {
-		return MSG_ReadEntityNum_ver_6(sb);
-	}
+unsigned short MSG_ReadEntityNum( msg_t *sb ) {
+	return (unsigned short)MSG_ReadBits( sb, GENTITYNUM_BITS );
 }
 
 /*
@@ -2313,777 +1409,40 @@ If force is not set, then nothing at all will be generated if the entity is
 identical, under the assumption that the in-order delta code will catch it.
 ==================
 */
-void MSG_WriteDeltaEntity( msg_t *msg, struct entityState_s *from, struct entityState_s *to, 
-						   qboolean force, float frameTime ) {
-	int i, lc;
-	netField_t* entityStateFields;
-	netField_t *field;
-	size_t numFields;
-	int *fromF, *toF;
-	qboolean deltasNeeded[numBiggestEntityStateFields];
-
-	// all fields should be 32 bits to avoid any compiler packing issues
-	// the "number" field is not part of the field list
-	// if this assert fails, someone added a field to the entityState_t
-	// struct without updating the message fields
-
-	// wombat: we may do it cause this is sparta!
-	//assert( numFields + 1 == sizeof( *from )/4 );
+void MSG_WriteDeltaEntity( msg_t *msg, entityState_t *from, entityState_t *to, qboolean force ) {
+	int lc;
 
 	// a NULL to is a delta remove message
 	if ( to == NULL ) {
 		if ( from == NULL ) {
 			return;
 		}
-		MSG_WriteEntityNum(msg, from->number);
+		MSG_WriteEntityNum( msg, (short)from->number );
 		MSG_WriteBits( msg, 1, 1 );
 		return;
 	}
 
 	if ( to->number < 0 || to->number >= MAX_GENTITIES ) {
-		Com_Error (ERR_FATAL, "MSG_WriteDeltaEntity: Bad entity number: %i", to->number );
+		Com_Error( ERR_FATAL, "MSG_WriteDeltaEntity: Bad entity number: %i", to->number );
 	}
 
-    entityStateFields = MSG_GetEntityStateFields(numFields);
-
-	lc = 0;
-	// build the change vector as bytes so it is endien independent
-	for ( i = 0, field = entityStateFields ; i < numFields; i++, field++ ) {
-		fromF = (int *)( (byte *)from + field->offset );
-		toF = (int *)( (byte *)to + field->offset );
-		deltasNeeded[i] = MSG_DeltaNeeded(fromF, toF, field->type, field->bits, field->size);
-		if (deltasNeeded[i]) {
-#if NET_MESSAGE_PROFILING
-			iEntityFieldChanges[i % ARRAY_LEN(iEntityFieldChanges)]++;
-#endif
-			lc = i+1;
-		}
-	}
-
+	lc = MSG_LastChangedField( entityStateFields, numEntityStateFields, from, to );
 	if ( lc == 0 ) {
 		// nothing at all changed
 		if ( !force ) {
 			return;		// nothing at all
 		}
 		// write two bits for no change
-		MSG_WriteEntityNum(msg, to->number);
+		MSG_WriteEntityNum( msg, (short)to->number );
 		MSG_WriteBits( msg, 0, 1 );		// not removed
 		MSG_WriteBits( msg, 0, 1 );		// no delta
 		return;
 	}
 
-	MSG_WriteEntityNum(msg, to->number);
+	MSG_WriteEntityNum( msg, (short)to->number );
 	MSG_WriteBits( msg, 0, 1 );			// not removed
 	MSG_WriteBits( msg, 1, 1 );			// we have a delta
-
-	MSG_WriteByte( msg, lc );	// # of changes
-
-	oldsize += numFields;
-
-	for ( i = 0, field = entityStateFields ; i < lc ; i++, field++ ) {
-		fromF = (int *)( (byte *)from + field->offset );
-		toF = (int *)( (byte *)to + field->offset );
-
-		if (!deltasNeeded[i]) {
-			// no change
-			MSG_WriteBits( msg, 0, 1 );
-			continue;
-		}
-
-		// changed
-		MSG_WriteBits( msg, 1, 1 );
-
-		switch ( field->type ) {
-			// normal style
-			case netFieldType_e::regular:
-				MSG_WriteRegular(msg, field->bits, field->size, toF);
-				break;
-			case netFieldType_e::angle:
-				MSG_WritePackedAngle(msg, *(float*)toF, field->bits);
-				break;
-			case netFieldType_e::animTime:
-				MSG_WritePackedAnimTime(msg, *(float*)fromF, *(float*)toF, frameTime, field->bits);
-				break;
-			case netFieldType_e::animWeight:
-				MSG_WritePackedAnimWeight(msg, *(float*)toF, field->bits);
-				break;
-			case netFieldType_e::scale:
-				MSG_WritePackedScale(msg, *(float*)toF, field->bits);
-				break;
-			case netFieldType_e::alpha:
-				MSG_WritePackedAlpha(msg, *(float*)toF, field->bits);
-				break;
-			case netFieldType_e::coord:
-				MSG_WritePackedCoord(msg, *(float*)fromF, *(float*)toF, field->bits);
-				break;
-			case netFieldType_e::coordExtra:
-				// Team Assault
-				MSG_WritePackedCoordExtra(msg, *(float*)fromF, *(float*)toF, field->bits);
-				break;
-			case netFieldType_e::velocity:
-				MSG_WritePackedVelocity(msg, *(float*)toF, field->bits);
-				break;
-			case netFieldType_e::simple:
-				MSG_WritePackedSimple(msg, *(int*)toF, field->bits);
-				break;
-			default:
-				Com_Error( ERR_DROP, "MSG_WriteDeltaEntity: unrecognized entity field type %i for field %i\n", field->bits, i );
-				break;
-		}
-	}
-}
-
-int MSG_PackAngle(float angle, int bits)
-{
-	int bit;
-	float calc;
-
-	bit = 0;
-	if (bits < 0)
-	{
-		bits = ~bits;
-		if (angle < 0.0)
-		{
-			angle = -angle;
-			bit = 1 << bits;
-		}
-	}
-
-	switch (bits)
-	{
-	case 8:
-		calc = angle * 256.0 / 360.0;
-		return bit | ((int)calc & 0xFF);
-	case 12:
-		calc = angle * 4096.0 / 360.0;
-		return bit | ((int)calc & 0xFFF);
-	case 16:
-		calc = angle * 65536.0 / 360.0;
-		return bit | ((int)calc & 0xFFFF);
-	default:
-		calc = (1 << bits) * angle / 360.0;
-		return bit | ((int)calc & ((1 << bits) - 1));
-	}
-}
-
-int MSG_PackAnimTime(float time, int bits)
-{
-	int maxValue;
-	int packed;
-
-	maxValue = (1 << bits) - 1;
-	packed = Q_clamp_int(round(time * 100.0), 0, maxValue);
-
-#if NET_MESSAGE_PROFILING
-	timestats[packed % ARRAY_LEN(timestats)]++;
-#endif
-	return packed;
-}
-
-int MSG_PackAnimWeight(float weight, int bits)
-{
-	int maxValue;
-	int packed;
-
-	maxValue = (1 << bits) - 1;
-	packed = Q_clamp_int(round(weight * maxValue), 0, maxValue);
-
-#if NET_MESSAGE_PROFILING
-	weightstats[packed % ARRAY_LEN(weightstats)]++;
-#endif
-	return packed;
-}
-
-int MSG_PackScale(float scale, int bits)
-{
-	int maxValue;
-	int packed;
-
-	maxValue = (1 << bits) - 1;
-	packed = Q_clamp_int(round(scale * 100.0), 0, maxValue);
-
-#if NET_MESSAGE_PROFILING
-	scalestats[packed % ARRAY_LEN(scalestats)]++;
-#endif
-	return packed;
-}
-
-int MSG_PackAlpha(float alpha, int bits)
-{
-	int maxValue;
-	int packed;
-
-	maxValue = (1 << bits) - 1;
-	packed = Q_clamp_int(round(alpha * maxValue), 0, maxValue);
-
-#if NET_MESSAGE_PROFILING
-	alphastats[packed % ARRAY_LEN(alphastats)]++;
-#endif
-	return packed;
-}
-
-int MSG_PackCoord(float coord)
-{
-	unsigned int packed;
-
-	packed = (unsigned int)round(coord * 4.0 + MAX_PACKED_COORD_HALF);
-#if NET_MESSAGE_PROFILING
-	coordstats[packed % ARRAY_LEN(coordstats)]++;
-#endif
-//	if (packed >= MAX_PACKED_COORD) {
-//		Com_DPrintf("Illegal XYZ coordinates for an entity, small information lost in transmission\n");
-//	}
-
-	return packed;
-}
-
-int MSG_PackCoordExtra(float coord)
-{
-	unsigned int packed;
-
-	packed = (unsigned int)round(coord * 16.0 + MAX_PACKED_COORD_EXTRA_HALF);
-
-	// Fixed in OPM
-	//  This check wasn't added in >= 2.0
-	//  which means a player could crash a server when out of bounds
-#if NET_MESSAGE_PROFILING
-	coordextrastats[packed % ARRAY_LEN(coordextrastats)]++;
-#endif
-// Added in 2.30
-//	if (packed >= MAX_PACKED_COORD_EXTRA) {
-//		Com_DPrintf("Illegal XYZ coordinates for an entity, information lost in transmission\n");
-//	}
-
-	return packed;
-}
-
-float MSG_ReadPackedAngle_ver_15(msg_t* msg, int bits)
-{
-	int packed = MSG_ReadBits(msg, abs(bits));
-	return MSG_UnpackAngle(packed, bits);
-}
-
-float MSG_ReadPackedAnimTime_ver_15(msg_t* msg, int bits, float fromValue, float frameTime)
-{
-	int packed;
-	if (!MSG_ReadBits(msg, 1)) {
-		return fromValue + frameTime;
-	}
-
-	packed = MSG_ReadBits(msg, bits);
-	return MSG_UnpackAnimTime(packed);
-}
-
-float MSG_ReadPackedAnimWeight_ver_15(msg_t* msg, int bits)
-{
-	int packed = MSG_ReadBits(msg, bits);
-	return MSG_UnpackAnimWeight(packed, bits);
-}
-
-float MSG_ReadPackedScale_ver_15(msg_t* msg, int bits)
-{
-	int packed = MSG_ReadBits(msg, bits);
-	return MSG_UnpackScale(packed);
-}
-
-float MSG_ReadPackedAlpha_ver_15(msg_t* msg, int bits)
-{
-	int packed = MSG_ReadBits(msg, bits);
-	return MSG_UnpackAlpha(packed, bits);
-}
-
-float MSG_ReadPackedCoord_ver_15(msg_t* msg, float fromValue, int bits)
-{
-	int packedFrom = MSG_PackCoord(fromValue);
-	int packedTo = MSG_ReadDeltaCoord(msg, packedFrom);
-	return MSG_UnpackCoord(packedTo, bits);
-}
-
-float MSG_ReadPackedCoordExtra_ver_15(msg_t* msg, float fromValue, int bits)
-{
-	int packedFrom = MSG_PackCoordExtra(fromValue);
-	int packedTo = MSG_ReadDeltaCoordExtra(msg, packedFrom);
-	return MSG_UnpackCoordExtra(packedTo, bits);
-}
-
-void MSG_WritePackedAngle_ver_15(msg_t* msg, float value, int bits)
-{
-	int packed = MSG_PackAngle(value, bits);
-	MSG_WriteBits(msg, packed, abs(bits));
-}
-
-void MSG_WritePackedAnimTime_ver_15(msg_t* msg, float fromValue, float toValue, float frameTime, int bits)
-{
-	int packed;
-
-	// Fixed in OPM
-	//  See the comment above the ANIMTIME_DELTA_SUPPRESSION_EPSILON variable
-	if (fabs(toValue - fromValue - frameTime) < ANIMTIME_DELTA_SUPPRESSION_EPSILON) {
-		// Suppress the delta as the next frame is predictable
-		MSG_WriteBits(msg, 0, 1);
-		return;
-	}
-
-	MSG_WriteBits(msg, 1, 1);
-	packed = MSG_PackAnimTime(toValue, bits);
-	MSG_WriteBits(msg, packed, bits);
-}
-
-void MSG_WritePackedAnimWeight_ver_15(msg_t* msg, float value, int bits)
-{
-	int packed = MSG_PackAnimWeight(value, bits);
-	MSG_WriteBits(msg, packed, bits);
-}
-
-void MSG_WritePackedScale_ver_15(msg_t* msg, float value, int bits)
-{
-	int packed = MSG_PackScale(value, bits);
-	MSG_WriteBits(msg, packed, bits);
-}
-
-void MSG_WritePackedAlpha_ver_15(msg_t* msg, float value, int bits)
-{
-	int packed = MSG_PackAlpha(value, bits);
-	MSG_WriteBits(msg, packed, bits);
-}
-
-void MSG_WritePackedCoord_ver_15(msg_t* msg, float fromValue, float toValue, int bits)
-{
-	int packedFrom = MSG_PackCoord(fromValue);
-	int packedTo = MSG_PackCoord(toValue);
-	MSG_WriteDeltaCoord(msg, packedFrom, packedTo);
-}
-
-void MSG_WritePackedCoordExtra_ver_15(msg_t* msg, float fromValue, float toValue, int bits)
-{
-	int packedFrom = MSG_PackCoordExtra(fromValue);
-	int packedTo = MSG_PackCoordExtra(toValue);
-	MSG_WriteDeltaCoordExtra(msg, packedFrom, packedTo);
-}
-
-qboolean MSG_DeltaNeeded_ver_15(const void* fromField, const void* toField, int fieldType, int bits, int size)
-{
-	int packedFrom;
-	int packedTo;
-	int maxValue;
-	int xoredValue;
-	int i;
-
-	if (!memcmp(fromField, toField, size)) {
-		// same values, not needed
-		return qfalse;
-	}
-
-	switch (fieldType)
-	{
-	case netFieldType_e::regular:
-		if (!bits || bits == 32) {
-			return qtrue;
-		}
-
-		maxValue = (1 << abs(bits)) - 1;
-		xoredValue = 0;
-
-		for (i = 0; i < size; i++) {
-			byte fromVal, toVal;
-
-			fromVal = ((byte*)fromField)[i];
-			toVal = ((byte*)toField)[i];
-			xoredValue += fromVal ^ toVal;
-		}
-		return (xoredValue & maxValue) != 0;
-	case netFieldType_e::angle:
-		packedFrom = MSG_PackAngle(*(float*)fromField, bits);
-		packedTo = MSG_PackAngle(*(float*)toField, bits);
-		return packedFrom != packedTo;
-	case netFieldType_e::animTime:
-		packedFrom = MSG_PackAnimTime(*(float*)fromField, bits);
-		packedTo = MSG_PackAnimTime(*(float*)toField, bits);
-		return packedFrom != packedTo;
-	case netFieldType_e::animWeight:
-		packedFrom = MSG_PackAnimWeight(*(float*)fromField, bits);
-		packedTo = MSG_PackAnimWeight(*(float*)toField, bits);
-		return packedFrom != packedTo;
-	case netFieldType_e::scale:
-		packedFrom = MSG_PackScale(*(float*)fromField, bits);
-		packedTo = MSG_PackScale(*(float*)toField, bits);
-		return packedFrom != packedTo;
-	case netFieldType_e::alpha:
-		packedFrom = MSG_PackAlpha(*(float*)fromField, bits);
-		packedTo = MSG_PackAlpha(*(float*)toField, bits);
-		return packedFrom != packedTo;
-	case netFieldType_e::coord:
-		packedFrom = MSG_PackCoord(*(float*)fromField);
-		packedTo = MSG_PackCoord(*(float*)toField);
-		return packedFrom != packedTo;
-	case netFieldType_e::coordExtra:
-		packedFrom = MSG_PackCoordExtra(*(float*)fromField);
-		packedTo = MSG_PackCoordExtra(*(float*)toField);
-		return packedFrom != packedTo;
-	case netFieldType_e::velocity:
-		return true;
-	case netFieldType_e::simple:
-		return true;
-	default:
-		return qtrue;
-	}
-}
-
-float MSG_ReadPackedAngle_ver_6(msg_t* msg, int bits)
-{
-	int result;
-	float tmp = 1.0f;
-	if (bits < 0) {
-		if (MSG_ReadBits(msg, 1))
-			tmp = -1.0f;
-		bits = ~bits;
-	}
-
-	result = MSG_ReadBits(msg, bits);
-	switch (bits)
-	{
-	case 8:
-		return tmp * 360.f / 256.f;
-	case 12:
-		return tmp * result * 360.f / 4096.f;
-	case 16:
-		return tmp * result * 360.f / 65536.f;
-	default:
-		return tmp * 360.f / (1 << bits) * result;
-	}
-}
-
-float MSG_ReadPackedAnimTime_ver_6(msg_t* msg, int bits, float fromValue, float frameTime)
-{
-	return MSG_ReadBits(msg, 15) / 100.0f;
-}
-
-float MSG_ReadPackedAnimWeight_ver_6(msg_t* msg, int bits)
-{
-	float tmp = MSG_ReadBits(msg, 8) / 255.0f;
-	if (tmp < 0.0f)
-		return 0.0f;
-	else if (tmp > 1.0f)
-		return 1.0f;
-	else
-		return tmp;
-}
-
-float MSG_ReadPackedScale_ver_6(msg_t* msg, int bits)
-{
-	return MSG_ReadBits(msg, 10) / 100.0f;
-}
-
-float MSG_ReadPackedAlpha_ver_6(msg_t* msg, int bits)
-{
-	float tmp = MSG_ReadBits(msg, 8) / 255.0f;
-	if (tmp < 0.0f)
-		return 0.0f;
-	else if (tmp > 1.0f)
-		return 1.0f;
-	else
-		return tmp;
-}
-
-float MSG_ReadPackedCoord_ver_6(msg_t* msg, float fromValue, int bits)
-{
-	float tmp = 1.0f;
-	int value = MSG_ReadBits(msg, 19);
-	if (value & 262144) // test for 19th bit
-		tmp = -1.0f;
-	value &= ~262144;	// remove that bit
-	return tmp * value / 16.0f;
-}
-
-float MSG_ReadPackedCoordExtra_ver_6(msg_t* msg, float fromValue, int bits)
-{
-	int packedFrom = MSG_PackCoordExtra(fromValue);
-	int packedTo = MSG_ReadDeltaCoordExtra(msg, packedFrom);
-	return MSG_UnpackCoordExtra(packedTo, bits);
-}
-
-
-void MSG_WritePackedAngle_ver_6(msg_t* msg, float value, int bits)
-{
-	// angles, what a mess! it wouldnt surprise me if something goes wrong here ;)
-
-	float tmp = value;
-
-	if (bits < 0) {
-		if (tmp < 0.0f) {
-			MSG_WriteBits(msg, 1, 1);
-			tmp = -tmp;
-		}
-		else {
-			MSG_WriteBits(msg, 0, 1);
-		}
-
-		bits = ~bits;
-	}
-	else {
-		bits = bits;
-	}
-
-	if (bits == 12) {
-		tmp = tmp * 4096.0f / 360.0f;
-		MSG_WriteBits(msg, ((int)tmp) & 4095, 12);
-	}
-	else if (bits == 8) {
-		tmp = tmp * 256.0f / 360.0f;
-		MSG_WriteBits(msg, ((int)tmp) & 255, 8);
-	}
-	else if (bits == 16) {
-		tmp = tmp * 65536.0f / 360.0f;
-		MSG_WriteBits(msg, ((int)tmp) & 65535, 16);
-	}
-	else {
-		tmp = tmp * (1 << (byte)bits) / 360.0f;
-		MSG_WriteBits(msg, ((int)tmp) & ((1 << (byte)bits) - 1), bits);
-	}
-}
-
-void MSG_WritePackedAnimTime_ver_6(msg_t* msg, float fromValue, float toValue, float frameTime, int bits)
-{
-	int packed = toValue * 100.0f;
-	if (packed < 0) {
-		packed = 0;
-	}
-	else if (packed >= (1 << 15)) {
-		packed = (1 << 15);
-	}
-
-	MSG_WriteBits(msg, packed, 15);
-}
-
-void MSG_WritePackedAnimWeight_ver_6(msg_t* msg, float value, int bits)
-{
-	int packed = (value * 255.0f) + 0.5f;
-
-	if (packed < 0) {
-		packed = 0;
-	}
-	else if (packed > 255) {
-		packed = 255;
-	}
-
-	MSG_WriteBits(msg, packed, 8);
-}
-
-void MSG_WritePackedScale_ver_6(msg_t* msg, float value, int bits)
-{
-	int packed = value * 100.0f;
-	if (packed < 0) {
-		packed = 0;
-	}
-	else if (packed > 1023) {
-		packed = 1023;
-	}
-
-	MSG_WriteBits(msg, packed, 10);
-}
-
-void MSG_WritePackedAlpha_ver_6(msg_t* msg, float value, int bits)
-{
-	int packed = (value * 255.0f) + 0.5f;
-
-	if (packed < 0) {
-		packed = 0;
-	}
-	else if (packed > 255) {
-		packed = 255;
-	}
-
-	MSG_WriteBits(msg, packed, 8);
-}
-
-void MSG_WritePackedCoord_ver_6(msg_t* msg, float fromValue, float toValue, int bits)
-{
-	int packed = toValue * 16.0f;
-
-	if (toValue < 0) {
-		packed = ((-packed) & 262143) | 262144;
-	}
-	else {
-		packed = packed & 262143;
-	}
-
-	MSG_WriteBits(msg, packed, 19);
-}
-
-void MSG_WritePackedCoordExtra_ver_6(msg_t* msg, float fromValue, float toValue, int bits) {
-	// Don't implement
-}
-
-qboolean MSG_DeltaNeeded_ver_6(const void* fromField, const void* toField, int fieldType, int bits, int size)
-{
-	// Unoptimized in base game
-	// Doesn't compare packed values
-	return memcmp(fromField, toField, size);
-}
-
-float MSG_ReadPackedAngle(msg_t* msg, int bits) {
-    if (MSG_IsProtocolVersion15()) {
-		return MSG_ReadPackedAngle_ver_15(msg, bits);
-    } else {
-		return MSG_ReadPackedAngle_ver_6(msg, bits);
-    }
-}
-
-float MSG_ReadPackedAnimTime(msg_t* msg, int bits, float fromValue, float frameTime) {
-    if (MSG_IsProtocolVersion15()) {
-		return MSG_ReadPackedAnimTime_ver_15(msg, bits, fromValue, frameTime);
-    } else {
-		return MSG_ReadPackedAnimTime_ver_6(msg, bits, fromValue, frameTime);
-    }
-}
-
-float MSG_ReadPackedAnimWeight(msg_t* msg, int bits) {
-    if (MSG_IsProtocolVersion15()) {
-		return MSG_ReadPackedAnimWeight_ver_15(msg, bits);
-    } else {
-		return MSG_ReadPackedAnimWeight_ver_6(msg, bits);
-    }
-}
-
-float MSG_ReadPackedScale(msg_t* msg, int bits) {
-    if (MSG_IsProtocolVersion15()) {
-		return MSG_ReadPackedScale_ver_15(msg, bits);
-    } else {
-		return MSG_ReadPackedScale_ver_6(msg, bits);
-    }
-}
-
-float MSG_ReadPackedAlpha(msg_t* msg, int bits) {
-    if (MSG_IsProtocolVersion15()) {
-		return MSG_ReadPackedAlpha_ver_15(msg, bits);
-    } else {
-		return MSG_ReadPackedAlpha_ver_6(msg, bits);
-    }
-}
-
-float MSG_ReadPackedCoord(msg_t* msg, float fromValue, int bits) {
-    if (MSG_IsProtocolVersion15()) {
-		return MSG_ReadPackedCoord_ver_15(msg, fromValue, bits);
-    } else {
-		return MSG_ReadPackedCoord_ver_6(msg, fromValue, bits);
-    }
-}
-
-float MSG_ReadPackedCoordExtra(msg_t* msg, float fromValue, int bits)
-{
-    if (MSG_IsProtocolVersion15()) {
-		return MSG_ReadPackedCoordExtra_ver_15(msg, fromValue, bits);
-    } else {
-		return MSG_ReadPackedCoordExtra_ver_6(msg, fromValue, bits);
-    }
-}
-
-
-void MSG_WritePackedAngle(msg_t* msg, float value, int bits) {
-    if (MSG_IsProtocolVersion15()) {
-		return MSG_WritePackedAngle_ver_15(msg, value, bits);
-    } else {
-		return MSG_WritePackedAngle_ver_6(msg, value, bits);
-    }
-}
-
-void MSG_WritePackedAnimTime(msg_t* msg, float fromValue, float toValue, float frameTime, int bits) {
-    if (MSG_IsProtocolVersion15()) {
-		return MSG_WritePackedAnimTime_ver_15(msg, fromValue, toValue, frameTime, bits);
-    } else {
-		return MSG_WritePackedAnimTime_ver_6(msg, fromValue, toValue, frameTime, bits);
-    }
-}
-
-void MSG_WritePackedAnimWeight(msg_t* msg, float value, int bits) {
-    if (MSG_IsProtocolVersion15()) {
-		return MSG_WritePackedAnimWeight_ver_15(msg, value, bits);
-    } else {
-		return MSG_WritePackedAnimWeight_ver_6(msg, value, bits);
-    }
-}
-
-void MSG_WritePackedScale(msg_t* msg, float value, int bits) {
-    if (MSG_IsProtocolVersion15()) {
-		return MSG_WritePackedScale_ver_15(msg, value, bits);
-    } else {
-		return MSG_WritePackedScale_ver_6(msg, value, bits);
-    }
-}
-
-void MSG_WritePackedAlpha(msg_t* msg, float value, int bits) {
-    if (MSG_IsProtocolVersion15()) {
-		return MSG_WritePackedAlpha_ver_15(msg, value, bits);
-    } else {
-		return MSG_WritePackedAlpha_ver_6(msg, value, bits);
-    }
-}
-
-void MSG_WritePackedCoord(msg_t* msg, float fromValue, float toValue, int bits) {
-	if (MSG_IsProtocolVersion15()) {
-		return MSG_WritePackedCoord_ver_15(msg, fromValue, toValue, bits);
-    } else {
-		return MSG_WritePackedCoord_ver_6(msg, fromValue, toValue, bits);
-	}
-}
-
-void MSG_WritePackedCoordExtra(msg_t* msg, float fromValue, float toValue, int bits) {
-	if (MSG_IsProtocolVersion15()) {
-		return MSG_WritePackedCoordExtra_ver_15(msg, fromValue, toValue, bits);
-    } else {
-		return MSG_WritePackedCoordExtra_ver_6(msg, fromValue, toValue, bits);
-	}
-}
-
-qboolean MSG_DeltaNeeded(const void* fromField, const void* toField, int fieldType, int bits, int size) {
-	if (MSG_IsProtocolVersion15()) {
-		return MSG_DeltaNeeded_ver_15(fromField, toField, fieldType, bits, size);
-    } else {
-		return MSG_DeltaNeeded_ver_6(fromField, toField, fieldType, bits, size);
-	}
-}
-
-float MSG_ReadPackedVelocity(msg_t* msg, int bits)
-{
-	float tmp = 1.0f;
-	int value = MSG_ReadBits(msg, 17);
-	if (value & 65536) // test for 17th bit
-		tmp = -1.0f;
-	value &= ~65536; // remove that bit
-	return tmp * value / 8.0f;
-}
-
-int MSG_ReadPackedSimple(msg_t* msg, int fromValue, int bits)
-{
-	if (!MSG_ReadBits(msg, 1)) {
-		return fromValue;
-	}
-
-	return MSG_ReadBits(msg, bits);
-}
-
-void MSG_WritePackedVelocity(msg_t* msg, float value, int bits)
-{
-	int32_t packed = (int32_t)(value * 8.0f);
-	if (value < 0) {
-		packed = ((-packed) & 65535) | 65536;
-	}
-	else {
-		packed = packed & 65535;
-	}
-
-	MSG_WriteBits(msg, packed, 17);
-}
-
-void MSG_WritePackedSimple(msg_t* msg, int value, int bits)
-{
-	byte packed = (byte)value;
-	if (!packed) {
-		MSG_WriteBits(msg, 0, 1);
-	}
-
-	MSG_WriteBits(msg, 1, 1);
-	MSG_WriteBits(msg, packed, bits);
+	MSG_WriteFieldList( msg, entityStateFields, lc, from, to );
 }
 
 /*
@@ -3098,217 +1457,229 @@ If the delta removes the entity, entityState_t->number will be set to MAX_GENTIT
 Can go from either a baseline or a previous packet_entity
 ==================
 */
-extern	cvar_t	*cl_shownet;
-
-void MSG_ReadDeltaEntity( msg_t *msg, entityState_t *from, entityState_t *to, 
-						 int number, float frameTime) {
-	int			i, lc;
-	size_t		numFields;
-	netField_t* entityStateFields;
-	netField_t	*field;
-	int			*fromF, *toF;
-	int			print;
-	int			trunc;
-	int			startBit, endBit;
-	int			bits;
-	int			result;
-	float		tmp;
-
-	if ( number < 0 || number >= MAX_GENTITIES) {
+void MSG_ReadDeltaEntity( msg_t *msg, entityState_t *from, entityState_t *to, int number ) {
+	if ( number < 0 || number >= MAX_GENTITIES ) {
 		Com_Error( ERR_DROP, "Bad delta entity number: %i", number );
-	}
-
-	if ( msg->bit == 0 ) {
-		startBit = msg->readcount * 8 - GENTITYNUM_BITS;
-	} else {
-		startBit = ( msg->readcount - 1 ) * 8 + msg->bit - GENTITYNUM_BITS;
 	}
 
 	// check for a remove
 	if ( MSG_ReadBits( msg, 1 ) == 1 ) {
-		Com_Memset( to, 0, sizeof( *to ) );	
+		Com_Memset( to, 0, sizeof( *to ) );
 		to->number = MAX_GENTITIES - 1;
-		if ( cl_shownet->integer >= 2 || cl_shownet->integer == -1 ) {
-			Com_Printf( "%3i: #%-3i remove\n", msg->readcount, number );
-		}
 		return;
 	}
+
+	*to = *from;
+	to->number = number;
 
 	// check for no delta
 	if ( MSG_ReadBits( msg, 1 ) == 0 ) {
-		*to = *from;
-		to->number = number;
 		return;
 	}
 
-	entityStateFields = MSG_GetEntityStateFields(numFields);
-	lc = MSG_ReadByte(msg);
+	MSG_ReadFieldList( msg, entityStateFields, numEntityStateFields, to, "MSG_ReadDeltaEntity" );
+}
 
-	// su44: trying to find the cause of "unrecognized entity field type" error.
-	// Number of changed fields (lc) should never be larger than total field count....
-	if(numFields < lc) {
-		Com_Error( ERR_DROP, "MSG_ReadDeltaEntity: number of changed fields (%i) is higher than total field count (%zu)\n",
-			lc, numFields);
-	}
+/*
+=============================================================================
 
-	// shownet 2/3 will interleave with other printed info, -1 will
-	// just print the delta records`
-	if ( cl_shownet->integer >= 2 || cl_shownet->integer == -1 ) {
-		print = 1;
-		Com_Printf( "%3i: #%-3i ", msg->readcount, to->number );
-	} else {
-		print = 0;
-	}
+playerState_t communication
 
-	to->number = number;
+=============================================================================
+*/
 
-	for ( i = 0, field = entityStateFields ; i < lc ; i++, field++ ) {
-		fromF = (int *)( (byte *)from + field->offset );
-		toF = (int *)( (byte *)to + field->offset );
-#if 1
-		// su44: trying to find the cause of "unrecognized entity field type" error.
-		// It seems that "field" ptr got screwed somewhere
-		if(field->offset > sizeof(entityState_t)) {
-			Com_Error( ERR_DROP, "MSG_ReadDeltaEntity: field offset %zu is larger than size of entityState (i %i)\n", field->offset, i );
+#define	PSF(x, t) #x, offsetof(playerState_t, x), t
+#define PSF_VEC3(x) { PSF(x[0], NF_FLOAT) }, { PSF(x[1], NF_FLOAT) }, { PSF(x[2], NF_FLOAT) }
+
+static const netField_t playerStateFields[] =
+{
+	{ PSF(commandTime, NF_INT) },
+	PSF_VEC3(origin),
+	PSF_VEC3(velocity),
+	PSF_VEC3(viewangles),
+	{ PSF(bobCycle, NF_INT) },
+	{ PSF(pm_runtime, NF_INT) },
+	{ PSF(pm_flags, NF_INT) },
+	{ PSF(pm_time, NF_INT) },
+	{ PSF(pm_type, NF_INT) },
+	{ PSF(groundEntityNum, NF_INT) },
+	{ PSF(walking, NF_INT) },
+	{ PSF(groundPlane, NF_INT) },
+	{ PSF(feetfalling, NF_INT) },
+	PSF_VEC3(falldir),
+	{ PSF(groundTrace.allsolid, NF_INT) },
+	{ PSF(groundTrace.startsolid, NF_INT) },
+	{ PSF(groundTrace.fraction, NF_FLOAT) },
+	PSF_VEC3(groundTrace.endpos),
+	PSF_VEC3(groundTrace.plane.normal),
+	{ PSF(groundTrace.plane.dist, NF_FLOAT) },
+	{ PSF(groundTrace.plane.type, NF_BYTE) },
+	{ PSF(groundTrace.plane.signbits, NF_BYTE) },
+	{ PSF(groundTrace.plane.pad[0], NF_BYTE) },
+	{ PSF(groundTrace.plane.pad[1], NF_BYTE) },
+	{ PSF(groundTrace.surfaceFlags, NF_INT) },
+	{ PSF(groundTrace.contents, NF_INT) },
+	{ PSF(groundTrace.entityNum, NF_INT) },
+	{ PSF(gravity, NF_INT) },
+	{ PSF(speed, NF_INT) },
+	{ PSF(delta_angles[0], NF_INT) },
+	{ PSF(delta_angles[1], NF_INT) },
+	{ PSF(delta_angles[2], NF_INT) },
+	{ PSF(viewheight, NF_INT) },
+	{ PSF(clientNum, NF_INT) },
+	{ PSF(fov, NF_FLOAT) },
+	{ PSF(blend[0], NF_FLOAT) },
+	{ PSF(blend[1], NF_FLOAT) },
+	{ PSF(blend[2], NF_FLOAT) },
+	{ PSF(blend[3], NF_FLOAT) },
+	PSF_VEC3(damage_angles),
+	PSF_VEC3(camera_origin),
+	PSF_VEC3(camera_angles),
+	{ PSF(camera_time, NF_FLOAT) },
+	PSF_VEC3(camera_offset),
+	{ PSF(camera_flags, NF_INT) },
+	{ PSF(current_music_mood, NF_INT) },
+	{ PSF(fallback_music_mood, NF_INT) },
+	{ PSF(music_volume, NF_FLOAT) },
+	{ PSF(music_volume_fade_time, NF_FLOAT) },
+	{ PSF(reverb_type, NF_INT) },
+	{ PSF(reverb_level, NF_FLOAT) },
+};
+
+static const int numPlayerStateFields = ARRAY_LEN( playerStateFields );
+
+static_assert( ARRAY_LEN( playerStateFields ) < 256, "change count must fit in a byte" );
+
+// The integer arrays at the end of playerState_t are sent as a change mask
+// followed by the changed elements.
+typedef struct {
+	const char	*name;
+	size_t		offset;
+	int			count;
+} netArray_t;
+
+#define PSA(x) { #x, offsetof(playerState_t, x), (int)ARRAY_LEN(((playerState_t *)0)->x) }
+
+static const netArray_t playerStateArrays[] =
+{
+	PSA(stats),
+	PSA(activeItems),
+	PSA(inventory_name_index),
+	PSA(ammo_name_index),
+	PSA(ammo_amount),
+	PSA(max_ammo_amount),
+};
+
+static_assert( MAX_STATS <= 32 && MAX_ACTIVE_ITEMS <= 32 && MAX_INVENTORY <= 32
+	&& MAX_AMMO <= 32 && MAX_AMMOCOUNT <= 32, "array change masks are 32 bits" );
+
+static void MSG_WriteDeltaArrays( msg_t *msg, const playerState_t *from, const playerState_t *to ) {
+	size_t a;
+
+	for ( a = 0; a < ARRAY_LEN( playerStateArrays ); a++ ) {
+		const netArray_t *arr = &playerStateArrays[a];
+		const int *fromA = (const int *)( (const byte *)from + arr->offset );
+		const int *toA = (const int *)( (const byte *)to + arr->offset );
+		unsigned int mask = 0;
+		int i;
+
+		for ( i = 0; i < arr->count; i++ ) {
+			if ( fromA[i] != toA[i] ) {
+				mask |= 1u << i;
+			}
 		}
-#endif
-		if ( ! MSG_ReadBits( msg, 1 ) ) {
-			// no change
-			*toF = *fromF;
-		} else {
-			switch (field->type) {
-				case netFieldType_e::regular:
-					MSG_ReadRegular(msg, field->bits, field->size, toF);
-					break;
-				case netFieldType_e::angle: // angles, what a mess! it wouldnt surprise me if something goes wrong here ;)
-					*(float*)toF = MSG_ReadPackedAngle(msg, field->bits);
-					break;
-				case netFieldType_e::animTime: // time
-					*(float*)toF = MSG_ReadPackedAnimTime(msg, field->bits, *(float*)fromF, frameTime);
-					break;
-				case netFieldType_e::animWeight: // nasty!
-					*(float*)toF = MSG_ReadPackedAnimWeight(msg, field->bits);
-					break;
-				case netFieldType_e::scale:
-					*(float*)toF = MSG_ReadPackedScale(msg, field->bits);
-					break;
-				case netFieldType_e::alpha:
-					*(float*)toF = MSG_ReadPackedAlpha(msg, field->bits);
-					break;
-				case netFieldType_e::coord:
-					*(float*)toF = MSG_ReadPackedCoord(msg, *(float*)fromF, field->bits);
-					break;
-				case netFieldType_e::coordExtra:
-					*(float*)toF = MSG_ReadPackedCoordExtra(msg, *(float*)fromF, field->bits);
-					break;
-				case netFieldType_e::velocity:
-					*(float*)toF = MSG_ReadPackedVelocity(msg, field->bits);
-					break;
-				case netFieldType_e::simple:
-					*(int*)toF = MSG_ReadPackedSimple(msg, *(int*)fromF, field->bits);
-					break;
-				default:
-					Com_Error( ERR_DROP, "MSG_ReadDeltaEntity: unrecognized entity field type %i for field\n", i );
-					break;
+		if ( !mask ) {
+			MSG_WriteBits( msg, 0, 1 );
+			continue;
+		}
+		MSG_WriteBits( msg, 1, 1 );
+		MSG_WriteBits( msg, (int)mask, arr->count );
+		for ( i = 0; i < arr->count; i++ ) {
+			if ( mask & ( 1u << i ) ) {
+				MSG_WriteBits( msg, toA[i], 32 );
 			}
 		}
 	}
-	for ( i = lc, field = &entityStateFields[lc] ; i < numFields ; i++, field++ ) {
-		fromF = (int *)( (byte *)from + field->offset );
-		toF = (int *)( (byte *)to + field->offset );
-		// no change
-		*toF = *fromF;
-	}
+}
 
-	if ( print ) {
-		if ( msg->bit == 0 ) {
-			endBit = msg->readcount * 8 - GENTITYNUM_BITS;
-		} else {
-			endBit = ( msg->readcount - 1 ) * 8 + msg->bit - GENTITYNUM_BITS;
+static void MSG_ReadDeltaArrays( msg_t *msg, playerState_t *to ) {
+	size_t a;
+
+	for ( a = 0; a < ARRAY_LEN( playerStateArrays ); a++ ) {
+		const netArray_t *arr = &playerStateArrays[a];
+		int *toA = (int *)( (byte *)to + arr->offset );
+		unsigned int mask;
+		int i;
+
+		if ( !MSG_ReadBits( msg, 1 ) ) {
+			continue;
 		}
-		Com_Printf( " (%i bits)\n", endBit - startBit  );
-	}
-
-	VectorCopy( to->netorigin, to->origin );
-	VectorCopy( to->netangles, to->angles );
-	EulerToQuat( to->angles, to->quat );
-
-	// get bone controllers
-	for( i = 0; i < NUM_BONE_CONTROLLERS; i++ )
-	{
-		if( to->bone_tag[ i ] >= 0 ) {
-			EulerToQuat( to->bone_angles[ i ], to->bone_quat[ i ] );
+		mask = (unsigned int)MSG_ReadBits( msg, arr->count );
+		for ( i = 0; i < arr->count; i++ ) {
+			if ( mask & ( 1u << i ) ) {
+				toA[i] = MSG_ReadBits( msg, 32 );
+			}
 		}
 	}
 }
 
-float MSG_UnpackAngle(int value, int bits)
-{
-	int maxValue;
-	float neg;
-	float calc;
+/*
+=============
+MSG_WriteDeltaPlayerstate
 
-	neg = 1.f;
-	if (bits < 0)
-	{
-		bits = -1 - bits;
-		maxValue = 1 << bits;
-		if ((maxValue & value) != 0)
-		{
-			neg = -1.f;
-			value &= ~maxValue;
+A NULL from delta-compresses against an all-zero state.
+=============
+*/
+void MSG_WriteDeltaPlayerstate( msg_t *msg, playerState_t *from, playerState_t *to ) {
+	playerState_t	dummy;
+
+	if ( !from ) {
+		from = &dummy;
+		Com_Memset( &dummy, 0, sizeof( dummy ) );
+	}
+
+	MSG_WriteFieldList( msg, playerStateFields,
+		MSG_LastChangedField( playerStateFields, numPlayerStateFields, from, to ), from, to );
+	MSG_WriteDeltaArrays( msg, from, to );
+}
+
+/*
+===================
+MSG_ReadDeltaPlayerstate
+===================
+*/
+void MSG_ReadDeltaPlayerstate( msg_t *msg, playerState_t *from, playerState_t *to ) {
+	playerState_t	dummy;
+
+	if ( !from ) {
+		from = &dummy;
+		Com_Memset( &dummy, 0, sizeof( dummy ) );
+	}
+	*to = *from;
+
+	MSG_ReadFieldList( msg, playerStateFields, numPlayerStateFields, to, "MSG_ReadDeltaPlayerstate" );
+	MSG_ReadDeltaArrays( msg, to );
+}
+
+/*
+=================
+MSG_ReportChangeVectors_f
+
+Prints the Huffman symbol counts gathered since startup, for tuning msg_hData.
+=================
+*/
+void MSG_ReportChangeVectors_f( void ) {
+#if NET_MESSAGE_PROFILING
+	int i;
+
+	for ( i = 0; i < 256; i++ ) {
+		if ( huffstats[i] ) {
+			Com_Printf( "%3i: %i\n", i, huffstats[i] );
 		}
 	}
-
-	switch (bits)
-	{
-	case 8:
-		return neg * 360.0 / 256.0;
-	case 12:
-		return neg * value * 360.0 / 4096.0;
-	case 16:
-		calc = value * 360.0 / 65536.0;
-		break;
-	default:
-		calc = 360.0 / (1 << bits) * value;
-		break;
-	}
-	return neg * calc;
-}
-
-float MSG_UnpackAnimTime(int packed)
-{
-	return packed / 100.0;
-}
-
-float MSG_UnpackAnimWeight(int result, int bits)
-{
-	const int32_t max = (1 << bits) - 1;
-	const float tmp = (float)result / (float)max;
-
-	if (tmp < 0.0) return 0.0;
-	else if (tmp > 1.0) return 1.0;
-	else return tmp;
-}
-
-float MSG_UnpackScale(int packed)
-{
-	return packed / 100.0;
-}
-
-float MSG_UnpackAlpha(int packed, int bits)
-{
-	return (float)packed / (float)((1 << bits) - 1);
-}
-
-float MSG_UnpackCoord(int packed, int bits)
-{
-	return (float)(packed - MAX_PACKED_COORD_HALF) / 4.0;
-}
-
-float MSG_UnpackCoordExtra(int packed, int bits)
-{
-	return (float)(packed - MAX_PACKED_COORD_EXTRA_HALF) / 16.0;
+#else
+	Com_Printf( "Network message profiling is not built in.\n" );
+#endif
 }
 
 /*
@@ -3449,499 +1820,6 @@ void MSG_WriteSounds(msg_t* msg, server_sound_t* sounds, int snapshot_number_of_
 				MSG_WriteBits(msg, sounds[i].channel, 7);
 			}
 		}
-	}
-}
-
-/*
-============================================================================
-
-plyer_state_t communication
-
-============================================================================
-*/
-
-// using the stringizing operator to save typing...
-#define	PSF(x) #x,(size_t)&((playerState_t*)0)->x,sizeof(playerState_t::x)
-
-netField_t	playerStateFields_ver_15[] =
-{
-{ PSF(commandTime), 32, netFieldType_t::regular },
-{ PSF(origin[0]), 0, netFieldType_t::coordExtra },
-{ PSF(origin[1]), 0, netFieldType_t::coordExtra },
-{ PSF(viewangles[1]), 0, netFieldType_t::regular },
-{ PSF(velocity[1]), 0, netFieldType_t::velocity },
-{ PSF(velocity[0]), 0, netFieldType_t::velocity },
-{ PSF(viewangles[0]), 0, netFieldType_t::regular },
-{ PSF(origin[2]), 0, netFieldType_t::coordExtra },
-{ PSF(velocity[2]), 0, netFieldType_t::velocity },
-{ PSF(iViewModelAnimChanged), 2, netFieldType_t::regular },
-{ PSF(damage_angles[0]), -13, netFieldType_t::angle },
-{ PSF(damage_angles[1]), -13, netFieldType_t::angle },
-{ PSF(damage_angles[2]), -13, netFieldType_t::angle },
-{ PSF(speed), 16, netFieldType_t::regular },
-{ PSF(delta_angles[1]), 16, netFieldType_t::regular },
-{ PSF(viewheight), -8, netFieldType_t::regular },
-{ PSF(groundEntityNum), GENTITYNUM_BITS, netFieldType_t::regular },
-{ PSF(delta_angles[0]), 16, netFieldType_t::regular },
-{ PSF(iNetViewModelAnim), 4, netFieldType_t::regular },
-{ PSF(fov), 0, netFieldType_t::regular },
-{ PSF(current_music_mood), 8, netFieldType_t::regular },
-{ PSF(gravity), 16, netFieldType_t::regular },
-{ PSF(fallback_music_mood), 8, netFieldType_t::regular },
-{ PSF(music_volume), 0, netFieldType_t::regular },
-{ PSF(net_pm_flags), 16, netFieldType_t::regular },
-{ PSF(clientNum), 8, netFieldType_t::regular },
-{ PSF(fLeanAngle), 0, netFieldType_t::regular },
-{ PSF(blend[3]), 0, netFieldType_t::regular },
-{ PSF(blend[0]), 0, netFieldType_t::regular },
-{ PSF(pm_type), 8, netFieldType_t::regular },
-{ PSF(feetfalling), 8, netFieldType_t::regular },
-{ PSF(radarInfo), 26, netFieldType_t::regular },
-{ PSF(camera_angles[0]), 16, netFieldType_t::angle },
-{ PSF(camera_angles[1]), 16, netFieldType_t::angle },
-{ PSF(camera_angles[2]), 16, netFieldType_t::angle },
-{ PSF(camera_origin[0]), 0, netFieldType_t::coordExtra },
-{ PSF(camera_origin[1]), 0, netFieldType_t::coordExtra },
-{ PSF(camera_origin[2]), 0, netFieldType_t::coordExtra },
-{ PSF(camera_posofs[0]), 0, netFieldType_t::coordExtra },
-{ PSF(camera_posofs[2]), 0, netFieldType_t::coordExtra },
-{ PSF(camera_time), 0, netFieldType_t::regular },
-{ PSF(voted), 1, netFieldType_t::regular },
-{ PSF(bobCycle), 8, netFieldType_t::regular },
-{ PSF(delta_angles[2]), 16, netFieldType_t::regular },
-{ PSF(viewangles[2]), 0, netFieldType_t::regular },
-{ PSF(music_volume_fade_time), 0, netFieldType_t::regular },
-{ PSF(reverb_type), 6, netFieldType_t::regular },
-{ PSF(reverb_level), 0, netFieldType_t::regular },
-{ PSF(blend[1]), 0, netFieldType_t::regular },
-{ PSF(blend[2]), 0, netFieldType_t::regular },
-{ PSF(camera_offset[0]), 0, netFieldType_t::regular },
-{ PSF(camera_offset[1]), 0, netFieldType_t::regular },
-{ PSF(camera_offset[2]), 0, netFieldType_t::regular },
-{ PSF(camera_posofs[1]), 0, netFieldType_t::coordExtra },
-{ PSF(camera_flags), 16, netFieldType_t::regular }
-};
-static constexpr unsigned long numPlayerStateFields_ver_15 = sizeof(playerStateFields_ver_15) / sizeof(playerStateFields_ver_15[0]);
-
-netField_t	playerStateFields_ver_6[] = 
-{
-{ PSF(commandTime), 32, netFieldType_t::regular },				
-{ PSF(origin[0]), 0, netFieldType_t::coord },
-{ PSF(origin[1]), 0, netFieldType_t::coord },
-{ PSF(viewangles[1]), 0, netFieldType_t::regular },
-{ PSF(velocity[1]), 0, netFieldType_t::velocity },
-{ PSF(velocity[0]), 0, netFieldType_t::velocity },
-{ PSF(viewangles[0]), 0, netFieldType_t::regular },
-{ PSF(pm_time), -16, netFieldType_t::regular },
-//{ PSF(weaponTime), -16, netFieldType_t::regular },
-{ PSF(origin[2]), 0, netFieldType_t::coord },
-{ PSF(velocity[2]), 0, netFieldType_t::velocity },
-{ PSF(iViewModelAnimChanged), 2, netFieldType_t::regular },
-{ PSF(damage_angles[0]), -13, netFieldType_t::angle },
-{ PSF(damage_angles[1]), -13, netFieldType_t::angle },
-{ PSF(damage_angles[2]), -13, netFieldType_t::angle },
-{ PSF(speed), 16, netFieldType_t::regular },
-{ PSF(delta_angles[1]), 16, netFieldType_t::regular },
-{ PSF(viewheight), -8, netFieldType_t::regular },
-{ PSF(groundEntityNum), GENTITYNUM_BITS, netFieldType_t::regular },
-{ PSF(delta_angles[0]), 16, netFieldType_t::regular },
-{ PSF(iNetViewModelAnim), 4, netFieldType_t::regular },
-{ PSF(fov), 0, netFieldType_t::regular },
-{ PSF(current_music_mood), 8, netFieldType_t::regular },
-{ PSF(gravity), 16, netFieldType_t::regular },
-{ PSF(fallback_music_mood), 8, netFieldType_t::regular },
-{ PSF(music_volume), 0, netFieldType_t::regular },
-{ PSF(net_pm_flags), 16, netFieldType_t::regular },
-{ PSF(clientNum), 8, netFieldType_t::regular },
-{ PSF(fLeanAngle), 0, netFieldType_t::regular },
-{ PSF(blend[3]), 0, netFieldType_t::regular },
-{ PSF(blend[0]), 0, netFieldType_t::regular },
-{ PSF(pm_type), 8, netFieldType_t::regular },
-{ PSF(feetfalling), 8, netFieldType_t::regular },
-{ PSF(camera_angles[0]), 16, netFieldType_t::angle },
-{ PSF(camera_angles[1]), 16, netFieldType_t::angle },
-{ PSF(camera_angles[2]), 16, netFieldType_t::angle },
-{ PSF(camera_origin[0]), 0, netFieldType_t::coord },
-{ PSF(camera_origin[1]), 0, netFieldType_t::coord },
-{ PSF(camera_origin[2]), 0, netFieldType_t::coord },
-{ PSF(camera_posofs[0]), 0, netFieldType_t::coord },
-{ PSF(camera_posofs[2]), 0, netFieldType_t::coord },
-{ PSF(camera_time), 0, netFieldType_t::regular },
-{ PSF(bobCycle), 8, netFieldType_t::regular },
-{ PSF(delta_angles[2]), 16, netFieldType_t::regular },
-{ PSF(viewangles[2]), 0, netFieldType_t::regular },
-{ PSF(music_volume_fade_time), 0, netFieldType_t::regular },
-{ PSF(reverb_type), 6, netFieldType_t::regular },
-{ PSF(reverb_level), 0, netFieldType_t::regular },
-{ PSF(blend[1]), 0, netFieldType_t::regular },
-{ PSF(blend[2]), 0, netFieldType_t::regular },
-{ PSF(camera_offset[0]), 0, netFieldType_t::regular },
-{ PSF(camera_offset[1]), 0, netFieldType_t::regular },
-{ PSF(camera_offset[2]), 0, netFieldType_t::regular },
-{ PSF(camera_posofs[1]), 0, netFieldType_t::coord },
-{ PSF(camera_flags), 16, netFieldType_t::regular }
-};
-static constexpr unsigned long numPlayerStateFields_ver_6 = sizeof(playerStateFields_ver_6) / sizeof(playerStateFields_ver_6[0]);
-static constexpr unsigned long numBiggestPlayerStateFields = numPlayerStateFields_ver_15 >= numPlayerStateFields_ver_6 ? numPlayerStateFields_ver_15 : numPlayerStateFields_ver_6;
-
-netField_t* MSG_GetPlayerStateFields(size_t& outNumFields)
-{
-    if (com_protocol->integer >= protocol_e::PROTOCOL_MOHTA_MIN)
-    {
-		outNumFields = sizeof(playerStateFields_ver_15) / sizeof(playerStateFields_ver_15[0]);
-		return playerStateFields_ver_15;
-    }
-    else
-    {
-        outNumFields = sizeof(playerStateFields_ver_6) / sizeof(playerStateFields_ver_6[0]);
-        return playerStateFields_ver_6;
-    }
-}
-
-/*
-=============
-MSG_WriteDeltaPlayerstate
-
-=============
-*/
-void MSG_WriteDeltaPlayerstate(msg_t *msg, struct playerState_s *from, struct playerState_s *to, float frameTime) {
-	int				i;
-	playerState_t	dummy;
-	int				statsbits;
-	int				activeitemsbits;
-	int				ammobits;
-	int				ammo_amountbits;
-	int				max_ammo_amountbits;
-	size_t			numFields;
-	size_t			c;
-	netField_t		*playerStateFields;
-	netField_t		*field;
-	int				*fromF, *toF;
-	int				lc;
-	qboolean		deltasNeeded[numBiggestPlayerStateFields];
-
-	if (!from) {
-		from = &dummy;
-		Com_Memset (&dummy, 0, sizeof(dummy));
-	}
-
-	c = msg->cursize;
-
-	playerStateFields = MSG_GetPlayerStateFields(numFields);
-
-	lc = 0;
-	for ( i = 0, field = playerStateFields ; i < numFields ; i++, field++ ) {
-		fromF = (int *)( (byte *)from + field->offset );
-		toF = (int *)( (byte *)to + field->offset );
-		deltasNeeded[i] = MSG_DeltaNeeded(fromF, toF, field->type, field->bits, field->size);
-		if (deltasNeeded[i]) {
-#if NET_MESSAGE_PROFILING
-			iPlayerFieldChanges[i % ARRAY_LEN(iPlayerFieldChanges)]++;
-#endif
-			lc = i+1;
-		}
-	}
-
-	MSG_WriteByte( msg, lc );	// # of changes
-
-	oldsize += numFields - lc;
-
-	for ( i = 0, field = playerStateFields ; i < lc ; i++, field++ ) {
-		fromF = (int *)( (byte *)from + field->offset );
-		toF = (int *)( (byte *)to + field->offset );
-
-		if (!deltasNeeded[i]) {
-			// no change
-			MSG_WriteBits( msg, 0, 1 );
-			continue;
-		}
-
-		MSG_WriteBits( msg, 1, 1 );	// changed
-
-		switch ( field->type ) {
-			case netFieldType_e::regular:
-				MSG_WriteRegularSimple(msg, field->bits, field->size, toF);
-				break;
-			case netFieldType_e::angle:
-				MSG_WritePackedAngle(msg, *(float*)toF, field->bits);
-				break;
-			case netFieldType_e::animTime:
-				MSG_WritePackedAnimTime(msg, *(float*)fromF, *(float*)toF, frameTime, field->bits);
-				break;
-			case netFieldType_e::animWeight:
-				MSG_WritePackedAnimWeight(msg, *(float*)toF, field->bits);
-				break;
-			case netFieldType_e::scale:
-				MSG_WritePackedScale(msg, *(float*)toF, field->bits);
-				break;
-			case netFieldType_e::alpha:
-				MSG_WritePackedAlpha(msg, *(float*)toF, field->bits);
-				break;
-			case netFieldType_e::coord:
-				MSG_WritePackedCoord(msg, *(float*)fromF, *(float*)toF, field->bits);
-				break;
-			case netFieldType_e::coordExtra:
-				// Team Assault
-				MSG_WritePackedCoordExtra(msg, *(float*)fromF, *(float*)toF, field->bits);
-				break;
-			case netFieldType_e::velocity:
-				MSG_WritePackedVelocity(msg, *(float*)toF, field->bits);
-				break;
-			case netFieldType_e::simple:
-				MSG_WritePackedSimple(msg, *(int*)toF, field->bits);
-				break;
-			default:
-				break;
-		}
-	}
-	c = msg->cursize - c;
-
-
-	//
-	// send the arrays
-	//
-	statsbits = 0;
-	for (i=0 ; i<MAX_STATS ; i++) {
-		if (to->stats[i] != from->stats[i]) {
-			statsbits |= 1<<i;
-		}
-	}
-	activeitemsbits = 0;
-	for (i=0 ; i<MAX_ACTIVE_ITEMS ; i++) {
-		if (to->activeItems[i] != from->activeItems[i]) {
-			activeitemsbits |= 1<<i;
-		}
-	}
-	ammo_amountbits = 0;
-	for (i=0 ; i<MAX_AMMOCOUNT ; i++) {
-		if (to->ammo_amount[i] != from->ammo_amount[i]) {
-			ammo_amountbits |= 1<<i;
-		}
-	}
-	ammobits = 0;
-	for (i=0 ; i<MAX_AMMO ; i++) {
-		if (to->ammo_name_index[i] != from->ammo_name_index[i]) {
-			ammobits |= 1<<i;
-		}
-	}
-	max_ammo_amountbits = 0;
-	for (i=0 ; i<MAX_AMMOCOUNT ; i++) {
-		if (to->max_ammo_amount[i] != from->max_ammo_amount[i]) {
-			max_ammo_amountbits |= 1<<i;
-		}
-	}
-
-	if (!statsbits && !activeitemsbits && !ammobits && !ammo_amountbits && !max_ammo_amountbits) {
-		MSG_WriteBits( msg, 0, 1 );	// no change
-		oldsize += 5;
-		return;
-	}
-	MSG_WriteBits( msg, 1, 1 );	// changed
-
-	if ( statsbits ) {
-		MSG_WriteBits( msg, 1, 1 );	// changed
-		//MSG_WriteBits( msg, statsbits, MAX_STATS );
-		MSG_WriteLong( msg, statsbits );
-		for (i=0 ; i<MAX_STATS ; i++)
-			if (statsbits & (1<<i) )
-				MSG_WriteShort (msg, to->stats[i]);
-	} else {
-		MSG_WriteBits( msg, 0, 1 );	// no change
-	}
-
-
-	if ( activeitemsbits ) {
-		MSG_WriteBits( msg, 1, 1 );	// changed
-		MSG_WriteBits( msg, activeitemsbits, MAX_ACTIVE_ITEMS );
-		for (i=0 ; i<MAX_ACTIVE_ITEMS ; i++)
-			if (activeitemsbits & (1<<i) )
-				MSG_WriteShort (msg, to->activeItems[i]);
-	} else {
-		MSG_WriteBits( msg, 0, 1 );	// no change
-	}
-
-	if ( ammo_amountbits ) {
-		MSG_WriteBits( msg, 1, 1 );	// changed
-		MSG_WriteBits( msg, ammo_amountbits, MAX_AMMOCOUNT );
-		for (i=0 ; i<MAX_AMMOCOUNT ; i++)
-			if (ammo_amountbits & (1<<i) )
-				MSG_WriteShort (msg, to->ammo_amount[i]);
-	} else {
-		MSG_WriteBits( msg, 0, 1 );	// no change
-	}
-
-
-	if ( ammobits ) {
-		MSG_WriteBits( msg, 1, 1 );	// changed
-		MSG_WriteBits( msg, ammobits, MAX_AMMO );
-		for (i=0 ; i<MAX_AMMO ; i++)
-			if (ammobits & (1<<i) )
-				MSG_WriteShort (msg, to->ammo_name_index[i]);
-	} else {
-		MSG_WriteBits( msg, 0, 1 );	// no change
-	}
-
-
-	if ( max_ammo_amountbits ) {
-		MSG_WriteBits( msg, 1, 1 );	// changed
-		MSG_WriteBits( msg, max_ammo_amountbits, MAX_AMMOCOUNT );
-		for (i=0 ; i<MAX_AMMOCOUNT ; i++)
-			if (max_ammo_amountbits & (1<<i) )
-				MSG_WriteShort( msg, to->max_ammo_amount[i] );
-	} else {
-		MSG_WriteBits( msg, 0, 1 );	// no change
-	}
-}
-
-
-/*
-===================
-MSG_ReadDeltaPlayerstate
-===================
-*/
-void MSG_ReadDeltaPlayerstate(msg_t *msg, playerState_t *from, playerState_t *to, float frameTime) {
-	int			i, lc;
-	int			bits;
-	netField_t* playerStateFields;
-	netField_t	*field;
-	size_t		numFields;
-	int			startBit, endBit;
-	int			print;
-	int			*fromF, *toF;
-	int			trunc;
-	playerState_t	dummy;
-
-//	int			bits;
-	int			result;
-	float		tmp;
-
-	if ( !from ) {
-		from = &dummy;
-		Com_Memset( &dummy, 0, sizeof( dummy ) );
-	}
-	*to = *from;
-
-	if ( msg->bit == 0 ) {
-		startBit = msg->readcount * 8 - GENTITYNUM_BITS;
-	} else {
-		startBit = ( msg->readcount - 1 ) * 8 + msg->bit - GENTITYNUM_BITS;
-	}
-
-	// shownet 2/3 will interleave with other printed info, -2 will
-	// just print the delta records
-	if ( cl_shownet->integer >= 2 || cl_shownet->integer == -2 ) {
-		print = 1;
-		Com_Printf( "%3i: playerstate ", msg->readcount );
-	} else {
-		print = 0;
-	}
-
-    playerStateFields = MSG_GetPlayerStateFields(numFields);
-
-	lc = MSG_ReadByte(msg);
-	assert(lc <= numFields);
-	for ( i = 0, field = playerStateFields ; i < lc ; i++, field++ ) {
-		fromF = (int *)( (byte *)from + field->offset );
-		toF = (int *)( (byte *)to + field->offset );
-		if ( ! MSG_ReadBits( msg, 1 ) ) {
-			// no change
-			*toF = *fromF;
-		} else {
-			switch ( field->type ) {
-				case netFieldType_e::regular:
-					MSG_ReadRegularSimple(msg, field->bits, field->size, toF);
-					break;
-				case netFieldType_e::angle:
-					*(float*)toF = MSG_ReadPackedAngle(msg, field->bits);
-					break;
-				case netFieldType_e::coord:
-					*(float*)toF = MSG_ReadPackedCoord(msg, *(float*)fromF, field->bits);
-					break;
-				case netFieldType_e::coordExtra:
-					*(float*)toF = MSG_ReadPackedCoordExtra(msg, *(float*)fromF, field->bits);
-					break;
-				case netFieldType_e::velocity:
-					*(float*)toF = MSG_ReadPackedVelocity(msg, field->bits);
-					break;
-				default:
-					break;
-			}
-//Com_DPrintf( "value int %i, float %f\n", *toF, *(float *)toF );
-		}
-	}
-	for ( i=lc,field = &playerStateFields[lc];i<numFields; i++, field++) {
-		fromF = (int *)( (byte *)from + field->offset );
-		toF = (int *)( (byte *)to + field->offset );
-		// no change
-		*toF = *fromF;
-	}
-
-
-	// read the arrays
-	if (MSG_ReadBits( msg, 1 ) ) {
-		// parse stats
-		if ( MSG_ReadBits( msg, 1 ) ) {
-			LOG("PS_STATS");
-			bits = MSG_ReadLong(msg);
-			for (i=0 ; i<MAX_STATS ; i++) {
-				if (bits & (1<<i) ) {
-					to->stats[i] = MSG_ReadShort(msg);
-				}
-			}
-		}
-
-		// parse activeItems
-		if ( MSG_ReadBits( msg, 1 ) ) {
-			LOG("PS_ITEMS");
-			bits = MSG_ReadByte(msg);
-			for (i=0 ; i<MAX_ACTIVE_ITEMS ; i++) {
-				if (bits & (1<<i) ) {
-					to->activeItems[i] = MSG_ReadShort(msg);
-				}
-			}
-		}
-
-		// parse ammo_amount
-		if ( MSG_ReadBits( msg, 1 ) ) {
-			LOG("PS_AMMO_AMOUNT");
-			bits = MSG_ReadShort(msg);
-			for (i=0 ; i<MAX_AMMOCOUNT ; i++) {
-				if (bits & (1<<i) ) {
-					to->ammo_amount[i] = MSG_ReadShort(msg);
-				}
-			}
-		}
-
-		// parse ammo_name_index
-		if ( MSG_ReadBits( msg, 1 ) ) {
-			LOG("PS_AMMO");
-			bits = MSG_ReadShort(msg);
-			for (i=0 ; i<MAX_AMMO ; i++) {
-				if (bits & (1<<i) ) {
-					to->ammo_name_index[i] = MSG_ReadShort(msg);
-				}
-			}
-		}
-
-		// parse powerups
-		if ( MSG_ReadBits( msg, 1 ) ) {
-			LOG("PS_MAX_AMMOCOUNT");
-			bits = MSG_ReadShort(msg);
-			for (i=0 ; i<MAX_AMMOCOUNT ; i++) {
-				if (bits & (1<<i) ) {
-					to->max_ammo_amount[i] = MSG_ReadShort(msg);
-				}
-			}
-		}
-	}
-
-	if ( print ) {
-		if ( msg->bit == 0 ) {
-			endBit = msg->readcount * 8 - GENTITYNUM_BITS;
-		} else {
-			endBit = ( msg->readcount - 1 ) * 8 + msg->bit - GENTITYNUM_BITS;
-		}
-		Com_Printf( " (%i bits)\n", endBit - startBit  );
 	}
 }
 

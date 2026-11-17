@@ -23,7 +23,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 
 #include "server.h"
 
-#include "../qcommon/bg_compat.h"
+
 
 
 
@@ -736,7 +736,7 @@ static void SV_SendClientGameState( client_t *client ) {
 	for ( start = 0 ; start < MAX_CONFIGSTRINGS ; start++ ) {
 		if (sv.configstrings[start][0]) {
 			MSG_WriteSVC( &msg, svc_configstring );
-			MSG_WriteShort( &msg, CPT_DenormalizeConfigstring(start) );
+			MSG_WriteShort( &msg, start );
 			MSG_WriteScrambledBigString( &msg, sv.configstrings[start] );
 		}
 	}
@@ -750,7 +750,7 @@ static void SV_SendClientGameState( client_t *client ) {
 			continue;
 		}
 		MSG_WriteSVC( &msg, svc_baseline );
-		MSG_WriteDeltaEntity(&msg, &nullstate, base, qtrue, sv.frameTime);
+		MSG_WriteDeltaEntity(&msg, &nullstate, base, qtrue);
 	}
 
 	MSG_WriteByte( &msg, svc_EOF );

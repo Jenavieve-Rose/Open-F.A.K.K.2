@@ -21,9 +21,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 */
 
 #include "server.h"
-#include "../client/client.h"
-#include "../corepp/tiki.h"
-#include "../qcommon/bg_compat.h"
+
 
 
 static char last_mapname[ MAX_QPATH ];
@@ -272,10 +270,8 @@ given client
 void SV_SendConfigstring(client_t *client, int index)
 {
 	int maxChunkSize = MAX_STRING_CHARS - 24;
-	int denormalized;
 	size_t len;
 
-	denormalized = CPT_DenormalizeConfigstring(index);
 	len = strlen(sv.configstrings[index]);
 
 	if( len >= maxChunkSize ) {
@@ -298,7 +294,7 @@ void SV_SendConfigstring(client_t *client, int index)
 				maxChunkSize );
 
 			SV_SendServerCommand( client, "%s %i \"%s\"\n", cmd,
-				denormalized, buf );
+				index, buf );
 
 			sent += (maxChunkSize - 1);
 			if (remaining > maxChunkSize - 1) {
@@ -310,7 +306,7 @@ void SV_SendConfigstring(client_t *client, int index)
 		}
 	} else {
 		// standard cs, just send it
-		SV_SendServerCommand( client, "cs %i \"%s\"\n", denormalized,
+		SV_SendServerCommand( client, "cs %i \"%s\"\n", index,
 			sv.configstrings[index] );
 	}
 }
@@ -644,7 +640,7 @@ void SV_SpawnServer( const char *server, qboolean loadgame, qboolean restart, qb
 	}
 
 	// Added in 2.0
-	SV_InitRadar();
+
 
 	sv.restarting = ( keep_scripts || !differentmap );
 	strncpy( last_mapname, mapname, sizeof( last_mapname ) );
@@ -653,7 +649,6 @@ void SV_SpawnServer( const char *server, qboolean loadgame, qboolean restart, qb
 	// also print some status stuff
 	CL_MapLoading( differentmap, mapname );
 
-	UI_LoadResource( "*132" );
 
 	if( !loadgame )
 	{
@@ -696,14 +691,11 @@ void SV_SpawnServer( const char *server, qboolean loadgame, qboolean restart, qb
 	ge->Cleanup( keep_scripts );
 	ge->SetTime( svs.startTime, svs.time );
 
-	UI_LoadResource( "*133" );
 
-	SV_ClearModelUserCounts();
 
 	TIKI_End();
 	TIKI_Begin();
 
-	UI_LoadResource( "*134" );
 
 	if( differentmap )
 	{
@@ -725,9 +717,7 @@ void SV_SpawnServer( const char *server, qboolean loadgame, qboolean restart, qb
 		Cvar_Set( "mapname", server );
 	}
 
-	CL_InitClientSavedData();
 
-	UI_LoadResource( "*135" );
 
 	if( differentmap )
 	{
@@ -748,7 +738,6 @@ void SV_SpawnServer( const char *server, qboolean loadgame, qboolean restart, qb
 
 	CM_ResetAreaPortals();
 
-	UI_LoadResource( "*136" );
 
 	// clear soundtrack
 	if( !loadgame ) {
@@ -758,7 +747,6 @@ void SV_SpawnServer( const char *server, qboolean loadgame, qboolean restart, qb
 	// clear physics interaction links
 	SV_ClearWorld();
 
-	UI_LoadResource( "*137" );
 
 	// set game dll map
 	ge->SetMap( sv_mapname->string );
@@ -767,7 +755,6 @@ void SV_SpawnServer( const char *server, qboolean loadgame, qboolean restart, qb
 		ge->Precache();
 	}
 
-	UI_LoadResource( "*138" );
 
 	if( loadgame )
 	{
@@ -785,18 +772,15 @@ void SV_SpawnServer( const char *server, qboolean loadgame, qboolean restart, qb
 		}
 	}
 
-	UI_LoadResource( "*139" );
 
 	if( !loadgame )
 	{
 		// load and spawn all other entities
 		svs.areabits_warning_time = 0;
-		UI_LoadResource( "*139a" );
 
 		// tell the game dll to spawn entities
 		ge->SpawnEntities( CM_EntityString(), svs.time );
 
-		UI_LoadResource( "*140" );
 
 		p = ge->errorMessage;
 		if( p )
@@ -810,7 +794,6 @@ void SV_SpawnServer( const char *server, qboolean loadgame, qboolean restart, qb
 			SV_ArchivePersistantFile( qtrue );
 		}
 
-		UI_LoadResource( "*141" );
 
 		if( differentmap && com_dedicated->integer ) {
 			TIKI_FinishLoad();
@@ -836,7 +819,6 @@ void SV_SpawnServer( const char *server, qboolean loadgame, qboolean restart, qb
 		svs.mapTime = svs.time - svs.startTime;
 	}
 
-	UI_LoadResource( "*142" );
 
 	if( differentmap )
 	{
@@ -968,7 +950,6 @@ void SV_SpawnServer( const char *server, qboolean loadgame, qboolean restart, qb
 	iEnd = Sys_Milliseconds();
 	Com_Printf( "------ Server Initialization Complete ------ %5.2f seconds\n", ( float )iEnd / 1000.0f );
 
-	UI_LoadResource( "*143" );
 
 	if( g_gametype->integer != GT_SINGLE_PLAYER ) {
 		SV_ServerLoaded();
