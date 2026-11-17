@@ -284,8 +284,6 @@ Single exit point (regular exit or in case of error)
 */
 static Q_NO_RETURN void Sys_Exit( int exitCode )
 {
-    Sys_ShutdownEx();
-
 	CON_Shutdown( );
 
 #ifndef DEDICATED
@@ -787,9 +785,6 @@ int main( int argc, char **argv )
 	char *protocolCommand = NULL;
 #endif
 
-#ifdef USE_AUTOUPDATER
-	Sys_LaunchAutoupdater(argc, argv);
-#endif
 
 #ifndef DEDICATED
 	// SDL version check
@@ -876,7 +871,7 @@ int main( int argc, char **argv )
 
 	CON_Init( );
 	Com_Init( commandLine );
-	Sys_InitEx(); // Added in OPM
+
 	NET_Init( );
 
 	signal( SIGILL, Sys_SigHandler );
