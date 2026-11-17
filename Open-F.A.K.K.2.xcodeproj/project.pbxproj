@@ -14,6 +14,7 @@
 		28CF1530CC716B8E50B3CB99 /* bsp.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D96A8A1F775F342B98F92380 /* bsp.cpp */; };
 		2FB84A5D5ABB68C48A517C6F /* GameDataTests.mm in Sources */ = {isa = PBXBuildFile; fileRef = FBF0A3C1848F99B9E17709AF /* GameDataTests.mm */; };
 		32FF9962349C804973D28C4E /* TestSupport.mm in Sources */ = {isa = PBXBuildFile; fileRef = 2A514EDDC408B5494F6C6529 /* TestSupport.mm */; };
+		34D3DBFB0A17DB43CF569608 /* save.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = 3C54E230F83D702E2D0139B6 /* save.h */; };
 		397D46C1E2CF427FEF7983C6 /* AppDelegate.mm in Sources */ = {isa = PBXBuildFile; fileRef = 6255BE0E667CD26325301ED6 /* AppDelegate.mm */; };
 		3AE764005F20223797AD1BD2 /* libfakkformats.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 5B7FB3B7497619015AA9A7A3 /* libfakkformats.a */; };
 		64595FFD175487EC89949ABA /* libz.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = 14EF5497821DC5AECA9D2CCD /* libz.tbd */; };
@@ -24,10 +25,13 @@
 		8D6E64DF397512B398D93F35 /* gamedata.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = A32F46C43B3911D2112EAB37 /* gamedata.h */; };
 		9052D83F03482B1AB96F477E /* main.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 3052B3C378AF47CE44E63688 /* main.cpp */; };
 		95D3941DE4EBA406B3F9D5FB /* libz.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = 14EF5497821DC5AECA9D2CCD /* libz.tbd */; };
+		9AB2A40E6353094647A1F2D0 /* SaveFormatTests.mm in Sources */ = {isa = PBXBuildFile; fileRef = DBF2FCEA280C0D1CF84E5911 /* SaveFormatTests.mm */; };
 		9F241CB59E06CCC36CE82D9C /* gamedata.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 866184D670D9D32BDABF49D5 /* gamedata.cpp */; };
 		A427D8FD2E3DE1FC0F7E8A85 /* libfakkformats.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 5B7FB3B7497619015AA9A7A3 /* libfakkformats.a */; };
 		B4581FD7D5451EB16E3C6155 /* ftx.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = 53FB81101C88466BCA85AA8D /* ftx.h */; };
+		B9CE0D210FD44E488FB87BFC /* RetailSaveTests.mm in Sources */ = {isa = PBXBuildFile; fileRef = F22300CA894011B7F65C9A5E /* RetailSaveTests.mm */; };
 		BC6618FE84DF785611979C89 /* AppShellUITests.m in Sources */ = {isa = PBXBuildFile; fileRef = 760AB14D9FFD4FADA853704C /* AppShellUITests.m */; };
+		BF2548792ACC1F138A2E6340 /* save.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 53F52983732C8A50E4F92DF1 /* save.cpp */; };
 		BFDF1AEE68568A313F1CC43B /* ftx.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 1BFDACDEAFCE92DDC6B8F872 /* ftx.cpp */; };
 		C45E9287A38DE0FD8746E413 /* libz.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = 14EF5497821DC5AECA9D2CCD /* libz.tbd */; };
 		DCBD714D4E41EEF3F38E3063 /* PakTests.mm in Sources */ = {isa = PBXBuildFile; fileRef = 86717683F471488475A41031 /* PakTests.mm */; };
@@ -78,6 +82,7 @@
 				B4581FD7D5451EB16E3C6155 /* ftx.h in CopyFiles */,
 				8D6E64DF397512B398D93F35 /* gamedata.h in CopyFiles */,
 				1A2A9463A70CC2D63F9C9D7F /* pak.h in CopyFiles */,
+				34D3DBFB0A17DB43CF569608 /* save.h in CopyFiles */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -91,7 +96,9 @@
 		3052B3C378AF47CE44E63688 /* main.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = main.cpp; sourceTree = "<group>"; };
 		3066A6A4633FED8DB818058D /* AppDelegate.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = AppDelegate.h; sourceTree = "<group>"; };
 		3BFC9764ADB68EBD94DBC30D /* fakkassets */ = {isa = PBXFileReference; includeInIndex = 0; path = fakkassets; sourceTree = BUILT_PRODUCTS_DIR; };
+		3C54E230F83D702E2D0139B6 /* save.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = save.h; sourceTree = "<group>"; };
 		3DB6A37EEDACEEDF75711BE1 /* bytes.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = bytes.h; sourceTree = "<group>"; };
+		53F52983732C8A50E4F92DF1 /* save.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = save.cpp; sourceTree = "<group>"; };
 		53FB81101C88466BCA85AA8D /* ftx.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = ftx.h; sourceTree = "<group>"; };
 		5B7FB3B7497619015AA9A7A3 /* libfakkformats.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = libfakkformats.a; sourceTree = BUILT_PRODUCTS_DIR; };
 		6255BE0E667CD26325301ED6 /* AppDelegate.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = AppDelegate.mm; sourceTree = "<group>"; };
@@ -111,7 +118,9 @@
 		BB837E2BE678D121170B7315 /* OpenFAKK2UITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = OpenFAKK2UITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		BBDE18C333C51AAF28FD55CC /* FormatHeaderTests.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = FormatHeaderTests.mm; sourceTree = "<group>"; };
 		D96A8A1F775F342B98F92380 /* bsp.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = bsp.cpp; sourceTree = "<group>"; };
+		DBF2FCEA280C0D1CF84E5911 /* SaveFormatTests.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = SaveFormatTests.mm; sourceTree = "<group>"; };
 		EB505B49357231322108F94E /* VulkanProbeTests.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = VulkanProbeTests.mm; sourceTree = "<group>"; };
+		F22300CA894011B7F65C9A5E /* RetailSaveTests.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = RetailSaveTests.mm; sourceTree = "<group>"; };
 		FBF0A3C1848F99B9E17709AF /* GameDataTests.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = GameDataTests.mm; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -183,6 +192,7 @@
 				1BFDACDEAFCE92DDC6B8F872 /* ftx.cpp */,
 				866184D670D9D32BDABF49D5 /* gamedata.cpp */,
 				A1D2E506A11D51FD65556556 /* pak.cpp */,
+				53F52983732C8A50E4F92DF1 /* save.cpp */,
 			);
 			path = src;
 			sourceTree = "<group>";
@@ -195,6 +205,7 @@
 				53FB81101C88466BCA85AA8D /* ftx.h */,
 				A32F46C43B3911D2112EAB37 /* gamedata.h */,
 				9A2F0A54C1E81B485D5ABB46 /* pak.h */,
+				3C54E230F83D702E2D0139B6 /* save.h */,
 			);
 			path = fakk;
 			sourceTree = "<group>";
@@ -242,6 +253,8 @@
 				FBF0A3C1848F99B9E17709AF /* GameDataTests.mm */,
 				86717683F471488475A41031 /* PakTests.mm */,
 				B93BDA5822EEDF8EE0F32AA4 /* RetailDataTests.mm */,
+				F22300CA894011B7F65C9A5E /* RetailSaveTests.mm */,
+				DBF2FCEA280C0D1CF84E5911 /* SaveFormatTests.mm */,
 				A79C4B6448519AAEA19F7519 /* TestSupport.h */,
 				2A514EDDC408B5494F6C6529 /* TestSupport.mm */,
 				EB505B49357231322108F94E /* VulkanProbeTests.mm */,
@@ -454,6 +467,8 @@
 				2FB84A5D5ABB68C48A517C6F /* GameDataTests.mm in Sources */,
 				DCBD714D4E41EEF3F38E3063 /* PakTests.mm in Sources */,
 				25787E42E99BC1C741C3A75C /* RetailDataTests.mm in Sources */,
+				B9CE0D210FD44E488FB87BFC /* RetailSaveTests.mm in Sources */,
+				9AB2A40E6353094647A1F2D0 /* SaveFormatTests.mm in Sources */,
 				32FF9962349C804973D28C4E /* TestSupport.mm in Sources */,
 				6D3F200BB723FB708CD08BC3 /* VulkanProbeTests.mm in Sources */,
 			);
@@ -467,6 +482,7 @@
 				BFDF1AEE68568A313F1CC43B /* ftx.cpp in Sources */,
 				9F241CB59E06CCC36CE82D9C /* gamedata.cpp in Sources */,
 				F9BDB2761C493704E71623E2 /* pak.cpp in Sources */,
+				BF2548792ACC1F138A2E6340 /* save.cpp in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

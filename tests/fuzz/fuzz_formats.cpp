@@ -5,11 +5,12 @@
 // UndefinedBehaviorSanitizer by scripts/fuzz.sh. Any sanitizer report aborts
 // the run with a non-zero exit, and the crashing input is kept.
 //
-//   fuzz_formats <pk3|bsp|ftx> <seconds> <work-dir> [seed]
+//   fuzz_formats <pk3|bsp|ftx|sav|spv|ssv> <seconds> <work-dir> [seed]
 
 #include "fakk/bsp.h"
 #include "fakk/ftx.h"
 #include "fakk/pak.h"
+#include "fakk/save.h"
 
 #include <chrono>
 #include <cstdio>
@@ -144,6 +145,74 @@ Bytes SeedFtx()
     return out;
 }
 
+void PutString(Bytes &out, const std::string &s)
+{
+    PutU32(out, static_cast<uint32_t>(s.size()));
+    out.insert(out.end(), s.begin(), s.end());
+}
+
+void PutObject(Bytes &out, const std::string &cls, uint32_t index, uint32_t size, int32_t entnum)
+{
+    PutU32(out, entnum >= 0 ? fakk::kArchiveTypeEntity : fakk::kArchiveTypeObject);
+    PutU32(out, size);
+    PutString(out, cls);
+    if (entnum >= 0) {
+        PutU32(out, static_cast<uint32_t>(entnum));
+        PutU32(out, 0);
+    }
+    PutU32(out, index);
+    out.insert(out.end(), size, 0x33);
+}
+
+void PutArchiveHeader(Bytes &out)
+{
+    PutU32(out, fakk::kArchiveIdent);
+    PutU32(out, fakk::kArchiveVersion);
+    PutString(out, "FAKK Archive Version 4");
+    PutU32(out, 32);
+}
+
+Bytes SeedSav()
+{
+    Bytes out;
+    PutArchiveHeader(out);
+    PutU32(out, 4);
+    PutU32(out, static_cast<uint32_t>(fakk::kSavegameVersion));
+    PutU32(out, 1);
+    out.insert(out.end(), 9, 0x01);
+    uint32_t index = 1;
+    for (const char *cls : fakk::kLevelGlobalClasses) {
+        PutObject(out, cls, index++, 6, -1);
+    }
+    PutU32(out, 8);
+    PutU32(out, 2);
+    PutObject(out, "World", index++, 10, 1022);
+    PutObject(out, "Player", index++, 10, 0);
+    PutObject(out, "Entity", index++, 10, 3);
+    out.insert(out.end(), 4, 0x02);
+    return out;
+}
+
+Bytes SeedSpv()
+{
+    Bytes out;
+    PutArchiveHeader(out);
+    PutU32(out, static_cast<uint32_t>(fakk::kPersistentVersion));
+    PutObject(out, "ScriptVariableList", 1, 12, -1);
+    out.insert(out.end(), 6, 0x04);
+    return out;
+}
+
+Bytes SeedSsv()
+{
+    Bytes out(240, 0);
+    const char *map = "training", *slot = "training0000";
+    std::memcpy(&out[72], map, std::strlen(map));
+    std::memcpy(&out[136], slot, std::strlen(slot));
+    out[200] = 3;
+    return out;
+}
+
 void Mutate(Bytes &data, std::mt19937_64 &rng)
 {
     static const uint32_t kInteresting[] = {0u, 1u, 0x7Fu, 0x80u, 0xFFu, 0x7FFFu, 0xFFFFu, 0x7FFFFFFFu,
@@ -210,6 +279,21 @@ void RunPk3(const std::string &path)
     }
 }
 
+void RunSave(const std::string &target, const Bytes &data)
+{
+    std::string error;
+    if (target == "sav") {
+        fakk::LevelSave save;
+        fakk::ParseLevelSave(data.data(), data.size(), save, &error);
+    } else if (target == "spv") {
+        fakk::PersistentSave save;
+        fakk::ParsePersistentSave(data.data(), data.size(), save, &error);
+    } else {
+        fakk::ServerSaveInfo info;
+        fakk::ParseServerSaveInfo(data.data(), data.size(), info, &error);
+    }
+}
+
 void RunBsp(const Bytes &data)
 {
     fakk::BspHeader header;
@@ -249,6 +333,12 @@ int main(int argc, char **argv)
         base = SeedBsp();
     } else if (target == "ftx") {
         base = SeedFtx();
+    } else if (target == "sav") {
+        base = SeedSav();
+    } else if (target == "spv") {
+        base = SeedSpv();
+    } else if (target == "ssv") {
+        base = SeedSsv();
     } else {
         std::fprintf(stderr, "unknown target %s\n", target.c_str());
         return 2;
@@ -270,7 +360,13 @@ int main(int argc, char **argv)
                 RunPk3(input);
             } else {
                 WriteFile(input, data);
-                target == "bsp" ? RunBsp(data) : RunFtx(data);
+                if (target == "bsp") {
+                    RunBsp(data);
+                } else if (target == "ftx") {
+                    RunFtx(data);
+                } else {
+                    RunSave(target, data);
+                }
             }
         }
     }

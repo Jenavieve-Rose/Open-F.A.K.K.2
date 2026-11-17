@@ -44,6 +44,14 @@ The UI test (T0.8) drives the app, so the first run asks for permission to contr
 
 Tests that read retail data look for `Heavy Metal - FAKK 2/fakk` beside this folder and are skipped when it is absent. Set `FAKK2_DATA_DIR` to use another location.
 
+## Behaviour oracle
+
+The retail game's save files record the state Ritual's game code produced under the original engine. `tests/oracle/retail-saves.txt` lists every object in each save slot; regenerate it after adding saves with:
+
+```bash
+build/DerivedData/Build/Products/Debug/fakkassets saves "../Heavy Metal - FAKK 2/fakk" > tests/oracle/retail-saves.txt
+```
+
 ## Donor engine check
 
 Builds the untouched openmohaa snapshot for arm64 and checks it reaches its console (chunk 0.8). Needs `brew install cmake ninja bison sdl2 openal-soft`.
@@ -57,10 +65,12 @@ Builds the untouched openmohaa snapshot for arm64 and checks it reaches its cons
 | Path | Contents |
 | --- | --- |
 | `app/macos` | App entry point and data-folder picker |
-| `engine/formats` | Bounds-checked readers for `pk3`, BSP v12 and FTX |
-| `tools/fakkassets` | `census` and `verify` commands over a `fakk` folder |
+| `engine/formats` | Bounds-checked readers for `pk3`, BSP v12, FTX and retail save games |
+| `tools/fakkassets` | `census`, `verify` and `saves` commands over a `fakk` folder |
 | `tests/unit` | XCTest suite T0, including the Vulkan probe |
 | `tests/ui` | XCUITest for the app shell (T0.8) |
+| `tests/oracle` | Retail save-game manifest, the behaviour oracle (T0.9) |
+| `tests/fuzz` | Mutation fuzzer for every format reader (`scripts/fuzz.sh`) |
 | `scripts` | Project generation, test, audit, vendor-hash and openmohaa build scripts |
 | `vendor` | Pristine Ritual, openmohaa and Quake3e sources, never edited ([docs/UPSTREAM.md](docs/UPSTREAM.md)) |
 | `game` | Ritual's licence now; the ported game modules from phase 3 |

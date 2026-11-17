@@ -19,7 +19,7 @@ clang++ -std=c++17 -O1 -g -fno-omit-frame-pointer -arch arm64 \
     -o "$OUT/fuzz_formats"
 
 STATUS=0
-for target in pk3 bsp ftx; do
+for target in pk3 bsp ftx sav spv ssv; do
     mkdir -p "$OUT/$target"
     if ! "$OUT/fuzz_formats" "$target" "$SECONDS_PER_TARGET" "$OUT/$target"; then
         echo "FAIL: $target crashed; input kept in $OUT/$target" >&2
