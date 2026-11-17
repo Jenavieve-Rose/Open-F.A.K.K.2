@@ -1,0 +1,19 @@
+# Build output
+build/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+
+# macOS
+.DS_Store
+
+# Retail game data and Windows binaries must never be committed.
+*.pk3
+*.exe
+*.dll
+*.sav
+*.ssv
+*.spv
+
+# Coverage output
+*.profraw

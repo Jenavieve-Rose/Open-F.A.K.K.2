@@ -1,0 +1,947 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		1A2A9463A70CC2D63F9C9D7F /* pak.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = 9A2F0A54C1E81B485D5ABB46 /* pak.h */; };
+		1C4464310B152813BA7EC1A7 /* main.mm in Sources */ = {isa = PBXBuildFile; fileRef = 8A825C571448DF0E2006D7FA /* main.mm */; };
+		2551F3834BE349C364A363EB /* libfakkformats.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 5B7FB3B7497619015AA9A7A3 /* libfakkformats.a */; };
+		25787E42E99BC1C741C3A75C /* RetailDataTests.mm in Sources */ = {isa = PBXBuildFile; fileRef = B93BDA5822EEDF8EE0F32AA4 /* RetailDataTests.mm */; };
+		28CF1530CC716B8E50B3CB99 /* bsp.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D96A8A1F775F342B98F92380 /* bsp.cpp */; };
+		32FF9962349C804973D28C4E /* TestSupport.mm in Sources */ = {isa = PBXBuildFile; fileRef = 2A514EDDC408B5494F6C6529 /* TestSupport.mm */; };
+		397D46C1E2CF427FEF7983C6 /* AppDelegate.mm in Sources */ = {isa = PBXBuildFile; fileRef = 6255BE0E667CD26325301ED6 /* AppDelegate.mm */; };
+		3AE764005F20223797AD1BD2 /* libfakkformats.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 5B7FB3B7497619015AA9A7A3 /* libfakkformats.a */; };
+		64595FFD175487EC89949ABA /* libz.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = 14EF5497821DC5AECA9D2CCD /* libz.tbd */; };
+		656CFAB5A2192CFA7BFA2C07 /* FormatHeaderTests.mm in Sources */ = {isa = PBXBuildFile; fileRef = BBDE18C333C51AAF28FD55CC /* FormatHeaderTests.mm */; };
+		692BBEDA0969B6314380B361 /* bytes.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = 3DB6A37EEDACEEDF75711BE1 /* bytes.h */; };
+		6D3F200BB723FB708CD08BC3 /* VulkanProbeTests.mm in Sources */ = {isa = PBXBuildFile; fileRef = EB505B49357231322108F94E /* VulkanProbeTests.mm */; };
+		748CB7BC8E0F714FDD6891F3 /* bsp.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = 6567CFC641FADA057CE46E7B /* bsp.h */; };
+		8D6E64DF397512B398D93F35 /* gamedata.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = A32F46C43B3911D2112EAB37 /* gamedata.h */; };
+		9052D83F03482B1AB96F477E /* main.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 3052B3C378AF47CE44E63688 /* main.cpp */; };
+		95D3941DE4EBA406B3F9D5FB /* libz.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = 14EF5497821DC5AECA9D2CCD /* libz.tbd */; };
+		9F241CB59E06CCC36CE82D9C /* gamedata.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 866184D670D9D32BDABF49D5 /* gamedata.cpp */; };
+		A427D8FD2E3DE1FC0F7E8A85 /* libfakkformats.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 5B7FB3B7497619015AA9A7A3 /* libfakkformats.a */; };
+		B4581FD7D5451EB16E3C6155 /* ftx.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = 53FB81101C88466BCA85AA8D /* ftx.h */; };
+		BC6618FE84DF785611979C89 /* AppShellUITests.m in Sources */ = {isa = PBXBuildFile; fileRef = 760AB14D9FFD4FADA853704C /* AppShellUITests.m */; };
+		BFDF1AEE68568A313F1CC43B /* ftx.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 1BFDACDEAFCE92DDC6B8F872 /* ftx.cpp */; };
+		C45E9287A38DE0FD8746E413 /* libz.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = 14EF5497821DC5AECA9D2CCD /* libz.tbd */; };
+		DCBD714D4E41EEF3F38E3063 /* PakTests.mm in Sources */ = {isa = PBXBuildFile; fileRef = 86717683F471488475A41031 /* PakTests.mm */; };
+		F9BDB2761C493704E71623E2 /* pak.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A1D2E506A11D51FD65556556 /* pak.cpp */; };
+		FD22FBEA8DB4688A9305F9D8 /* Cocoa.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A6F6E4B009D653DDDDDB0EF9 /* Cocoa.framework */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		4CF3B790C4B988768ADDC2B1 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = E429CBDBC35EE4D6FD5FF2D3 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 50B654876133105D0E8A378A;
+			remoteInfo = fakkformats;
+		};
+		89FDCA59D47C3972966BF1E9 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = E429CBDBC35EE4D6FD5FF2D3 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 5CA62A1A560315E4E71A8788;
+			remoteInfo = "Open-F.A.K.K.2";
+		};
+		90804A7848939B6F0BC1CFEF /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = E429CBDBC35EE4D6FD5FF2D3 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 50B654876133105D0E8A378A;
+			remoteInfo = fakkformats;
+		};
+		9DDACF9E9CCC232744CD2DA4 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = E429CBDBC35EE4D6FD5FF2D3 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 50B654876133105D0E8A378A;
+			remoteInfo = fakkformats;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		3E322EFE66D04BC1AD987A9A /* CopyFiles */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "include/$(PRODUCT_NAME)";
+			dstSubfolderSpec = 16;
+			files = (
+				748CB7BC8E0F714FDD6891F3 /* bsp.h in CopyFiles */,
+				692BBEDA0969B6314380B361 /* bytes.h in CopyFiles */,
+				B4581FD7D5451EB16E3C6155 /* ftx.h in CopyFiles */,
+				8D6E64DF397512B398D93F35 /* gamedata.h in CopyFiles */,
+				1A2A9463A70CC2D63F9C9D7F /* pak.h in CopyFiles */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		14EF5497821DC5AECA9D2CCD /* libz.tbd */ = {isa = PBXFileReference; lastKnownFileType = "sourcecode.text-based-dylib-definition"; name = libz.tbd; path = usr/lib/libz.tbd; sourceTree = SDKROOT; };
+		1BFDACDEAFCE92DDC6B8F872 /* ftx.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = ftx.cpp; sourceTree = "<group>"; };
+		27C65423C44D40EE92A97825 /* OpenFAKK2Tests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = OpenFAKK2Tests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		2A514EDDC408B5494F6C6529 /* TestSupport.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = TestSupport.mm; sourceTree = "<group>"; };
+		3052B3C378AF47CE44E63688 /* main.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = main.cpp; sourceTree = "<group>"; };
+		3066A6A4633FED8DB818058D /* AppDelegate.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = AppDelegate.h; sourceTree = "<group>"; };
+		3BFC9764ADB68EBD94DBC30D /* fakkassets */ = {isa = PBXFileReference; includeInIndex = 0; path = fakkassets; sourceTree = BUILT_PRODUCTS_DIR; };
+		3DB6A37EEDACEEDF75711BE1 /* bytes.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = bytes.h; sourceTree = "<group>"; };
+		53FB81101C88466BCA85AA8D /* ftx.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = ftx.h; sourceTree = "<group>"; };
+		5B7FB3B7497619015AA9A7A3 /* libfakkformats.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = libfakkformats.a; sourceTree = BUILT_PRODUCTS_DIR; };
+		6255BE0E667CD26325301ED6 /* AppDelegate.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = AppDelegate.mm; sourceTree = "<group>"; };
+		6567CFC641FADA057CE46E7B /* bsp.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = bsp.h; sourceTree = "<group>"; };
+		760AB14D9FFD4FADA853704C /* AppShellUITests.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = AppShellUITests.m; sourceTree = "<group>"; };
+		7C330C594A7F8AFE9CDBCF51 /* Open-F.A.K.K.2.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Open-F.A.K.K.2.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		866184D670D9D32BDABF49D5 /* gamedata.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = gamedata.cpp; sourceTree = "<group>"; };
+		86717683F471488475A41031 /* PakTests.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = PakTests.mm; sourceTree = "<group>"; };
+		8A825C571448DF0E2006D7FA /* main.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = main.mm; sourceTree = "<group>"; };
+		9A2F0A54C1E81B485D5ABB46 /* pak.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = pak.h; sourceTree = "<group>"; };
+		A1D2E506A11D51FD65556556 /* pak.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = pak.cpp; sourceTree = "<group>"; };
+		A32F46C43B3911D2112EAB37 /* gamedata.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = gamedata.h; sourceTree = "<group>"; };
+		A6F6E4B009D653DDDDDB0EF9 /* Cocoa.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Cocoa.framework; path = System/Library/Frameworks/Cocoa.framework; sourceTree = SDKROOT; };
+		A79C4B6448519AAEA19F7519 /* TestSupport.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = TestSupport.h; sourceTree = "<group>"; };
+		ADBD8D9A1238388C77522CCF /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		B93BDA5822EEDF8EE0F32AA4 /* RetailDataTests.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = RetailDataTests.mm; sourceTree = "<group>"; };
+		BB837E2BE678D121170B7315 /* OpenFAKK2UITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = OpenFAKK2UITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		BBDE18C333C51AAF28FD55CC /* FormatHeaderTests.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = FormatHeaderTests.mm; sourceTree = "<group>"; };
+		D96A8A1F775F342B98F92380 /* bsp.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = bsp.cpp; sourceTree = "<group>"; };
+		EB505B49357231322108F94E /* VulkanProbeTests.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = VulkanProbeTests.mm; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		7CF8C552BF0D32B76FF562D0 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				2551F3834BE349C364A363EB /* libfakkformats.a in Frameworks */,
+				64595FFD175487EC89949ABA /* libz.tbd in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C0EB49EBD6515E66E9617BC6 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A427D8FD2E3DE1FC0F7E8A85 /* libfakkformats.a in Frameworks */,
+				C45E9287A38DE0FD8746E413 /* libz.tbd in Frameworks */,
+				FD22FBEA8DB4688A9305F9D8 /* Cocoa.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F7C2311D425D7AB9A4C49314 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				3AE764005F20223797AD1BD2 /* libfakkformats.a in Frameworks */,
+				95D3941DE4EBA406B3F9D5FB /* libz.tbd in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		0B09EA99FD371253F855B336 = {
+			isa = PBXGroup;
+			children = (
+				DD4DB229E9EEAD0BA1A1678B /* app */,
+				9979A4ECBC70DA385DDD2A7A /* engine */,
+				B4205A2AE3D4806B1500F747 /* tests */,
+				9EDF9E8E474074C653608579 /* tools */,
+				315150572F1F4BF768772607 /* Frameworks */,
+				CA291842FB57FCBCB6F9D751 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		315150572F1F4BF768772607 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				A6F6E4B009D653DDDDDB0EF9 /* Cocoa.framework */,
+				14EF5497821DC5AECA9D2CCD /* libz.tbd */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		3B8CEBCF82171112AA83ACBE /* ui */ = {
+			isa = PBXGroup;
+			children = (
+				760AB14D9FFD4FADA853704C /* AppShellUITests.m */,
+			);
+			path = ui;
+			sourceTree = "<group>";
+		};
+		3F829DF2FA83DD187D52C7F6 /* src */ = {
+			isa = PBXGroup;
+			children = (
+				D96A8A1F775F342B98F92380 /* bsp.cpp */,
+				1BFDACDEAFCE92DDC6B8F872 /* ftx.cpp */,
+				866184D670D9D32BDABF49D5 /* gamedata.cpp */,
+				A1D2E506A11D51FD65556556 /* pak.cpp */,
+			);
+			path = src;
+			sourceTree = "<group>";
+		};
+		40DB8F39B9ABF1791C813B92 /* fakk */ = {
+			isa = PBXGroup;
+			children = (
+				6567CFC641FADA057CE46E7B /* bsp.h */,
+				3DB6A37EEDACEEDF75711BE1 /* bytes.h */,
+				53FB81101C88466BCA85AA8D /* ftx.h */,
+				A32F46C43B3911D2112EAB37 /* gamedata.h */,
+				9A2F0A54C1E81B485D5ABB46 /* pak.h */,
+			);
+			path = fakk;
+			sourceTree = "<group>";
+		};
+		68BB7DEFAECBC21F6B3FA8FA /* fakkassets */ = {
+			isa = PBXGroup;
+			children = (
+				3052B3C378AF47CE44E63688 /* main.cpp */,
+			);
+			path = fakkassets;
+			sourceTree = "<group>";
+		};
+		6AD89849812888693457B824 /* formats */ = {
+			isa = PBXGroup;
+			children = (
+				9AE2C3F339F1034EDED7EB24 /* include */,
+				3F829DF2FA83DD187D52C7F6 /* src */,
+			);
+			path = formats;
+			sourceTree = "<group>";
+		};
+		88C9F758AAD4A4713D635429 /* macos */ = {
+			isa = PBXGroup;
+			children = (
+				3066A6A4633FED8DB818058D /* AppDelegate.h */,
+				6255BE0E667CD26325301ED6 /* AppDelegate.mm */,
+				ADBD8D9A1238388C77522CCF /* Info.plist */,
+				8A825C571448DF0E2006D7FA /* main.mm */,
+			);
+			path = macos;
+			sourceTree = "<group>";
+		};
+		9979A4ECBC70DA385DDD2A7A /* engine */ = {
+			isa = PBXGroup;
+			children = (
+				6AD89849812888693457B824 /* formats */,
+			);
+			path = engine;
+			sourceTree = "<group>";
+		};
+		9A45316F659AE89BE0DA7D75 /* unit */ = {
+			isa = PBXGroup;
+			children = (
+				BBDE18C333C51AAF28FD55CC /* FormatHeaderTests.mm */,
+				86717683F471488475A41031 /* PakTests.mm */,
+				B93BDA5822EEDF8EE0F32AA4 /* RetailDataTests.mm */,
+				A79C4B6448519AAEA19F7519 /* TestSupport.h */,
+				2A514EDDC408B5494F6C6529 /* TestSupport.mm */,
+				EB505B49357231322108F94E /* VulkanProbeTests.mm */,
+			);
+			path = unit;
+			sourceTree = "<group>";
+		};
+		9AE2C3F339F1034EDED7EB24 /* include */ = {
+			isa = PBXGroup;
+			children = (
+				40DB8F39B9ABF1791C813B92 /* fakk */,
+			);
+			path = include;
+			sourceTree = "<group>";
+		};
+		9EDF9E8E474074C653608579 /* tools */ = {
+			isa = PBXGroup;
+			children = (
+				68BB7DEFAECBC21F6B3FA8FA /* fakkassets */,
+			);
+			path = tools;
+			sourceTree = "<group>";
+		};
+		B4205A2AE3D4806B1500F747 /* tests */ = {
+			isa = PBXGroup;
+			children = (
+				3B8CEBCF82171112AA83ACBE /* ui */,
+				9A45316F659AE89BE0DA7D75 /* unit */,
+			);
+			path = tests;
+			sourceTree = "<group>";
+		};
+		CA291842FB57FCBCB6F9D751 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				3BFC9764ADB68EBD94DBC30D /* fakkassets */,
+				5B7FB3B7497619015AA9A7A3 /* libfakkformats.a */,
+				7C330C594A7F8AFE9CDBCF51 /* Open-F.A.K.K.2.app */,
+				27C65423C44D40EE92A97825 /* OpenFAKK2Tests.xctest */,
+				BB837E2BE678D121170B7315 /* OpenFAKK2UITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		DD4DB229E9EEAD0BA1A1678B /* app */ = {
+			isa = PBXGroup;
+			children = (
+				88C9F758AAD4A4713D635429 /* macos */,
+			);
+			path = app;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		21BA30882DEE8BA3D32D5DFF /* fakkassets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 3AC29373467AC8A5607681CE /* Build configuration list for PBXNativeTarget "fakkassets" */;
+			buildPhases = (
+				5EED5CE52A06D71B0810ECD2 /* Sources */,
+				F7C2311D425D7AB9A4C49314 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				56F82D4EF1EB3F77D1943760 /* PBXTargetDependency */,
+			);
+			name = fakkassets;
+			packageProductDependencies = (
+			);
+			productName = fakkassets;
+			productReference = 3BFC9764ADB68EBD94DBC30D /* fakkassets */;
+			productType = "com.apple.product-type.tool";
+		};
+		32317195368BC1CC01799D12 /* OpenFAKK2Tests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C3CF3CEC29B2212353B0F819 /* Build configuration list for PBXNativeTarget "OpenFAKK2Tests" */;
+			buildPhases = (
+				397DC553E9C256152A938C64 /* Sources */,
+				7CF8C552BF0D32B76FF562D0 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				46B5517A1A8CB5BBAE2C5300 /* PBXTargetDependency */,
+			);
+			name = OpenFAKK2Tests;
+			packageProductDependencies = (
+			);
+			productName = OpenFAKK2Tests;
+			productReference = 27C65423C44D40EE92A97825 /* OpenFAKK2Tests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		50B654876133105D0E8A378A /* fakkformats */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 6C9B2926E7D1C0981347AB18 /* Build configuration list for PBXNativeTarget "fakkformats" */;
+			buildPhases = (
+				3E322EFE66D04BC1AD987A9A /* CopyFiles */,
+				4F011C8C6BCB1DBCF3F065C7 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = fakkformats;
+			packageProductDependencies = (
+			);
+			productName = fakkformats;
+			productReference = 5B7FB3B7497619015AA9A7A3 /* libfakkformats.a */;
+			productType = "com.apple.product-type.library.static";
+		};
+		5CA62A1A560315E4E71A8788 /* Open-F.A.K.K.2 */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B7224E8FAF513056BB48E5F2 /* Build configuration list for PBXNativeTarget "Open-F.A.K.K.2" */;
+			buildPhases = (
+				E892D3457039A1B732640D66 /* Sources */,
+				C0EB49EBD6515E66E9617BC6 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				5E4C50F2032D2AB76A5796D2 /* PBXTargetDependency */,
+			);
+			name = "Open-F.A.K.K.2";
+			packageProductDependencies = (
+			);
+			productName = "Open-F.A.K.K.2";
+			productReference = 7C330C594A7F8AFE9CDBCF51 /* Open-F.A.K.K.2.app */;
+			productType = "com.apple.product-type.application";
+		};
+		C9BF6249F20C3D2E58493EDE /* OpenFAKK2UITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = CF9FF329D218FD6419008B28 /* Build configuration list for PBXNativeTarget "OpenFAKK2UITests" */;
+			buildPhases = (
+				DED21209A3E895AA5F1BD625 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				A84DA3A8B02F53F0602D7038 /* PBXTargetDependency */,
+			);
+			name = OpenFAKK2UITests;
+			packageProductDependencies = (
+			);
+			productName = OpenFAKK2UITests;
+			productReference = BB837E2BE678D121170B7315 /* OpenFAKK2UITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		E429CBDBC35EE4D6FD5FF2D3 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 2700;
+				TargetAttributes = {
+					21BA30882DEE8BA3D32D5DFF = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Manual;
+					};
+					32317195368BC1CC01799D12 = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Manual;
+					};
+					50B654876133105D0E8A378A = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Manual;
+					};
+					5CA62A1A560315E4E71A8788 = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Manual;
+					};
+					C9BF6249F20C3D2E58493EDE = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Manual;
+						TestTargetID = 5CA62A1A560315E4E71A8788;
+					};
+				};
+			};
+			buildConfigurationList = 1D79E0DB17E6977A4C1B58D7 /* Build configuration list for PBXProject "Open-F.A.K.K.2" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 0B09EA99FD371253F855B336;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = CA291842FB57FCBCB6F9D751 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				50B654876133105D0E8A378A /* fakkformats */,
+				21BA30882DEE8BA3D32D5DFF /* fakkassets */,
+				5CA62A1A560315E4E71A8788 /* Open-F.A.K.K.2 */,
+				32317195368BC1CC01799D12 /* OpenFAKK2Tests */,
+				C9BF6249F20C3D2E58493EDE /* OpenFAKK2UITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXSourcesBuildPhase section */
+		397DC553E9C256152A938C64 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				656CFAB5A2192CFA7BFA2C07 /* FormatHeaderTests.mm in Sources */,
+				DCBD714D4E41EEF3F38E3063 /* PakTests.mm in Sources */,
+				25787E42E99BC1C741C3A75C /* RetailDataTests.mm in Sources */,
+				32FF9962349C804973D28C4E /* TestSupport.mm in Sources */,
+				6D3F200BB723FB708CD08BC3 /* VulkanProbeTests.mm in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4F011C8C6BCB1DBCF3F065C7 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				28CF1530CC716B8E50B3CB99 /* bsp.cpp in Sources */,
+				BFDF1AEE68568A313F1CC43B /* ftx.cpp in Sources */,
+				9F241CB59E06CCC36CE82D9C /* gamedata.cpp in Sources */,
+				F9BDB2761C493704E71623E2 /* pak.cpp in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5EED5CE52A06D71B0810ECD2 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				9052D83F03482B1AB96F477E /* main.cpp in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		DED21209A3E895AA5F1BD625 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				BC6618FE84DF785611979C89 /* AppShellUITests.m in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E892D3457039A1B732640D66 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				397D46C1E2CF427FEF7983C6 /* AppDelegate.mm in Sources */,
+				1C4464310B152813BA7EC1A7 /* main.mm in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		46B5517A1A8CB5BBAE2C5300 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 50B654876133105D0E8A378A /* fakkformats */;
+			targetProxy = 4CF3B790C4B988768ADDC2B1 /* PBXContainerItemProxy */;
+		};
+		56F82D4EF1EB3F77D1943760 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 50B654876133105D0E8A378A /* fakkformats */;
+			targetProxy = 90804A7848939B6F0BC1CFEF /* PBXContainerItemProxy */;
+		};
+		5E4C50F2032D2AB76A5796D2 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 50B654876133105D0E8A378A /* fakkformats */;
+			targetProxy = 9DDACF9E9CCC232744CD2DA4 /* PBXContainerItemProxy */;
+		};
+		A84DA3A8B02F53F0602D7038 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 5CA62A1A560315E4E71A8788 /* Open-F.A.K.K.2 */;
+			targetProxy = 89FDCA59D47C3972966BF1E9 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		00073E002E11F09ED3090693 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				HEADER_SEARCH_PATHS = (
+					"$(SRCROOT)/engine/formats/include",
+					"$(VULKAN_HEADERS_INCLUDE)",
+				);
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-ObjC",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = org.openfakk2.OpenFAKK2Tests;
+				PRODUCT_NAME = OpenFAKK2Tests;
+				SDKROOT = macosx;
+				VULKAN_HEADERS_INCLUDE = "/opt/homebrew/opt/vulkan-headers/include";
+			};
+			name = Release;
+		};
+		3C19928C91D0A4EE5AA1CA1F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = org.openfakk2.OpenFAKK2UITests;
+				PRODUCT_NAME = OpenFAKK2UITests;
+				SDKROOT = macosx;
+				TEST_TARGET_NAME = "Open-F.A.K.K.2";
+			};
+			name = Release;
+		};
+		4C43511A9DC60F63AA7E9D22 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ARCHS = arm64;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "c++17";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = "";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = c11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 2;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"NDEBUG=1",
+				);
+				GCC_TREAT_WARNINGS_AS_ERRORS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 0.1.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				OTHER_CFLAGS = "-ffp-contract=off";
+				OTHER_CPLUSPLUSFLAGS = "$(OTHER_CFLAGS)";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+				WARNING_CFLAGS = (
+					"-Wall",
+					"-Wextra",
+					"-Wshorten-64-to-32",
+					"-Wpointer-to-int-cast",
+					"-Wint-to-pointer-cast",
+					"-Wconversion",
+					"-Wno-sign-conversion",
+				);
+			};
+			name = Release;
+		};
+		58F9DA25A070EA4F0947EFA2 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				HEADER_SEARCH_PATHS = "$(SRCROOT)/engine/formats/include";
+				INFOPLIST_FILE = app/macos/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-ObjC",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "org.openfakk2.Open-FAKK2";
+				PRODUCT_MODULE_NAME = OpenFAKK2;
+				PRODUCT_NAME = "Open-F.A.K.K.2";
+				SDKROOT = macosx;
+			};
+			name = Release;
+		};
+		6EF4A8011498AB3798355AB8 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				COMBINE_HIDPI_IMAGES = YES;
+				HEADER_SEARCH_PATHS = "$(SRCROOT)/engine/formats/include";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = org.openfakk2.fakkformats;
+				PRODUCT_NAME = fakkformats;
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+			};
+			name = Release;
+		};
+		86745D18BA4C2C4BC84C32A1 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				COMBINE_HIDPI_IMAGES = YES;
+				HEADER_SEARCH_PATHS = "$(SRCROOT)/engine/formats/include";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = org.openfakk2.fakkformats;
+				PRODUCT_NAME = fakkformats;
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+			};
+			name = Debug;
+		};
+		8C37EBB8608FF5B3DC119CE1 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				HEADER_SEARCH_PATHS = "$(SRCROOT)/engine/formats/include";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-ObjC",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = org.openfakk2.fakkassets;
+				PRODUCT_NAME = fakkassets;
+				SDKROOT = macosx;
+			};
+			name = Debug;
+		};
+		96E35E7D2066D97E10764147 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				HEADER_SEARCH_PATHS = "$(SRCROOT)/engine/formats/include";
+				INFOPLIST_FILE = app/macos/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-ObjC",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "org.openfakk2.Open-FAKK2";
+				PRODUCT_MODULE_NAME = OpenFAKK2;
+				PRODUCT_NAME = "Open-F.A.K.K.2";
+				SDKROOT = macosx;
+			};
+			name = Debug;
+		};
+		ADCA7C104658C010874057D8 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ARCHS = arm64;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "c++17";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = c11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_TREAT_WARNINGS_AS_ERRORS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 0.1.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				OTHER_CFLAGS = "-ffp-contract=off";
+				OTHER_CPLUSPLUSFLAGS = "$(OTHER_CFLAGS)";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				WARNING_CFLAGS = (
+					"-Wall",
+					"-Wextra",
+					"-Wshorten-64-to-32",
+					"-Wpointer-to-int-cast",
+					"-Wint-to-pointer-cast",
+					"-Wconversion",
+					"-Wno-sign-conversion",
+				);
+			};
+			name = Debug;
+		};
+		AE9428E030F434FD4FD13EC4 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = org.openfakk2.OpenFAKK2UITests;
+				PRODUCT_NAME = OpenFAKK2UITests;
+				SDKROOT = macosx;
+				TEST_TARGET_NAME = "Open-F.A.K.K.2";
+			};
+			name = Debug;
+		};
+		C45EFB536D60BB2D69540DFC /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				HEADER_SEARCH_PATHS = "$(SRCROOT)/engine/formats/include";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-ObjC",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = org.openfakk2.fakkassets;
+				PRODUCT_NAME = fakkassets;
+				SDKROOT = macosx;
+			};
+			name = Release;
+		};
+		D70409DAD5B477D015CC89BF /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				HEADER_SEARCH_PATHS = (
+					"$(SRCROOT)/engine/formats/include",
+					"$(VULKAN_HEADERS_INCLUDE)",
+				);
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-ObjC",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = org.openfakk2.OpenFAKK2Tests;
+				PRODUCT_NAME = OpenFAKK2Tests;
+				SDKROOT = macosx;
+				VULKAN_HEADERS_INCLUDE = "/opt/homebrew/opt/vulkan-headers/include";
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		1D79E0DB17E6977A4C1B58D7 /* Build configuration list for PBXProject "Open-F.A.K.K.2" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				ADCA7C104658C010874057D8 /* Debug */,
+				4C43511A9DC60F63AA7E9D22 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		3AC29373467AC8A5607681CE /* Build configuration list for PBXNativeTarget "fakkassets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				8C37EBB8608FF5B3DC119CE1 /* Debug */,
+				C45EFB536D60BB2D69540DFC /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		6C9B2926E7D1C0981347AB18 /* Build configuration list for PBXNativeTarget "fakkformats" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				86745D18BA4C2C4BC84C32A1 /* Debug */,
+				6EF4A8011498AB3798355AB8 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		B7224E8FAF513056BB48E5F2 /* Build configuration list for PBXNativeTarget "Open-F.A.K.K.2" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				96E35E7D2066D97E10764147 /* Debug */,
+				58F9DA25A070EA4F0947EFA2 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		C3CF3CEC29B2212353B0F819 /* Build configuration list for PBXNativeTarget "OpenFAKK2Tests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D70409DAD5B477D015CC89BF /* Debug */,
+				00073E002E11F09ED3090693 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		CF9FF329D218FD6419008B28 /* Build configuration list for PBXNativeTarget "OpenFAKK2UITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AE9428E030F434FD4FD13EC4 /* Debug */,
+				3C19928C91D0A4EE5AA1CA1F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = E429CBDBC35EE4D6FD5FF2D3 /* Project object */;
+}

@@ -1,0 +1,198 @@
+# Open-F.A.K.K.2 - XcodeGen project specification.
+#
+# The .xcodeproj is generated from this file:  ./scripts/gen-xcodeproj.sh
+# Edit this file, not the project, then regenerate.
+#
+# Targets are added phase by phase (see the design doc). Phase 0 ships:
+#   Open-F.A.K.K.2   macOS app shell (data-folder picker)
+#   fakkformats      static library: bounds-checked file-format readers
+#   fakkassets       command-line asset validator
+#   OpenFAKK2Tests   unit-test bundle (includes the Vulkan probe, T0.11)
+#   OpenFAKK2UITests UI-test bundle for the app shell (T0.8)
+#
+# Planned targets, in the phase that introduces them:
+#   Phase 1  fakkengine   static library  engine/qcommon, engine/server, engine/sys
+#            fakkded      tool            headless engine for tests
+#   Phase 3  fgame        dynamic library game/fgame  (Ritual source, ported)
+#            cgame        dynamic library game/cgame  (Ritual source, ported)
+#   Phase 4  fakkcompat   static library  engine/fakkcompat
+#   Phase 5  fakkrenderer static library  engine/renderer_vk (Vulkan on MoltenVK; GLSL to SPIR-V build phase)
+#   Phase 6  fakkclient   static library  engine/client, engine/uilib
+#   Phase 7  fakksound    static library  engine/sound
+
+name: Open-F.A.K.K.2
+
+options:
+  bundleIdPrefix: org.openfakk2
+  deploymentTarget:
+    macOS: "14.0"
+  createIntermediateGroups: true
+  groupSortPosition: top
+  developmentLanguage: en
+  xcodeVersion: "27.0"
+
+settings:
+  base:
+    ARCHS: arm64
+    ONLY_ACTIVE_ARCH: YES
+    MACOSX_DEPLOYMENT_TARGET: "14.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    CLANG_CXX_LANGUAGE_STANDARD: "c++17"
+    CLANG_CXX_LIBRARY: "libc++"
+    GCC_C_LANGUAGE_STANDARD: c11
+    CLANG_ENABLE_OBJC_ARC: YES
+    CODE_SIGN_STYLE: Manual
+    CODE_SIGN_IDENTITY: "-"
+    DEVELOPMENT_TEAM: ""
+    # Keep floating point free of fused multiply-add so game simulation does
+    # not depend on optimiser choices (design doc, section 5).
+    OTHER_CFLAGS: "-ffp-contract=off"
+    OTHER_CPLUSPLUSFLAGS: "$(OTHER_CFLAGS)"
+    # Warning policy for all new code. Standard audit item S1.
+    GCC_TREAT_WARNINGS_AS_ERRORS: YES
+    WARNING_CFLAGS:
+      - -Wall
+      - -Wextra
+      - -Wshorten-64-to-32
+      - -Wpointer-to-int-cast
+      - -Wint-to-pointer-cast
+      - -Wconversion
+      - -Wno-sign-conversion
+    CLANG_ANALYZER_NONNULL: YES
+    CLANG_WARN_SUSPICIOUS_MOVE: YES
+    ENABLE_STRICT_OBJC_MSGSEND: YES
+    GCC_NO_COMMON_BLOCKS: YES
+  configs:
+    Debug:
+      GCC_OPTIMIZATION_LEVEL: "0"
+      GCC_PREPROCESSOR_DEFINITIONS:
+        - "$(inherited)"
+        - "DEBUG=1"
+    Release:
+      GCC_OPTIMIZATION_LEVEL: "2"
+      GCC_PREPROCESSOR_DEFINITIONS:
+        - "$(inherited)"
+        - "NDEBUG=1"
+
+targets:
+  fakkformats:
+    type: library.static
+    platform: macOS
+    sources:
+      - path: engine/formats
+    settings:
+      base:
+        HEADER_SEARCH_PATHS: "$(SRCROOT)/engine/formats/include"
+        PRODUCT_NAME: fakkformats
+        SKIP_INSTALL: YES
+
+  fakkassets:
+    type: tool
+    platform: macOS
+    sources:
+      - path: tools/fakkassets
+    dependencies:
+      - target: fakkformats
+      - sdk: libz.tbd
+    settings:
+      base:
+        HEADER_SEARCH_PATHS: "$(SRCROOT)/engine/formats/include"
+        PRODUCT_NAME: fakkassets
+        ENABLE_HARDENED_RUNTIME: YES
+
+  Open-F.A.K.K.2:
+    type: application
+    platform: macOS
+    sources:
+      - path: app/macos
+    dependencies:
+      - target: fakkformats
+      - sdk: libz.tbd
+      - sdk: Cocoa.framework
+    info:
+      path: app/macos/Info.plist
+      properties:
+        CFBundleDisplayName: Open-F.A.K.K.2
+        CFBundleName: Open-F.A.K.K.2
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        LSMinimumSystemVersion: "$(MACOSX_DEPLOYMENT_TARGET)"
+        LSApplicationCategoryType: public.app-category.action-games
+        NSHighResolutionCapable: true
+        NSPrincipalClass: NSApplication
+        NSSupportsAutomaticGraphicsSwitching: true
+        NSHumanReadableCopyright: "Open-F.A.K.K.2 is free software under the GNU GPL v2. It contains no game data."
+    settings:
+      base:
+        HEADER_SEARCH_PATHS: "$(SRCROOT)/engine/formats/include"
+        PRODUCT_NAME: Open-F.A.K.K.2
+        PRODUCT_MODULE_NAME: OpenFAKK2
+        PRODUCT_BUNDLE_IDENTIFIER: org.openfakk2.Open-FAKK2
+        ENABLE_HARDENED_RUNTIME: YES
+        COMBINE_HIDPI_IMAGES: YES
+
+  OpenFAKK2Tests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: tests/unit
+    dependencies:
+      - target: fakkformats
+      - sdk: libz.tbd
+    settings:
+      base:
+        # Vulkan headers only; the loader is opened at run time (VulkanProbeTests.mm).
+        HEADER_SEARCH_PATHS:
+          - "$(SRCROOT)/engine/formats/include"
+          - "$(VULKAN_HEADERS_INCLUDE)"
+        VULKAN_HEADERS_INCLUDE: /opt/homebrew/opt/vulkan-headers/include
+        PRODUCT_NAME: OpenFAKK2Tests
+        PRODUCT_BUNDLE_IDENTIFIER: org.openfakk2.OpenFAKK2Tests
+        GENERATE_INFOPLIST_FILE: YES
+
+  OpenFAKK2UITests:
+    type: bundle.ui-testing
+    platform: macOS
+    sources:
+      - path: tests/ui
+    dependencies:
+      - target: Open-F.A.K.K.2
+    settings:
+      base:
+        PRODUCT_NAME: OpenFAKK2UITests
+        PRODUCT_BUNDLE_IDENTIFIER: org.openfakk2.OpenFAKK2UITests
+        TEST_TARGET_NAME: Open-F.A.K.K.2
+        GENERATE_INFOPLIST_FILE: YES
+
+schemes:
+  Open-F.A.K.K.2:
+    build:
+      targets:
+        Open-F.A.K.K.2: all
+        fakkassets: all
+        OpenFAKK2Tests: [test]
+        OpenFAKK2UITests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      gatherCoverageData: true
+      coverageTargets:
+        - fakkformats
+      targets:
+        - OpenFAKK2Tests
+        - OpenFAKK2UITests
+    profile:
+      config: Release
+    analyze:
+      config: Debug
+    archive:
+      config: Release
+
+  fakkassets:
+    build:
+      targets:
+        fakkassets: all
+    run:
+      config: Debug

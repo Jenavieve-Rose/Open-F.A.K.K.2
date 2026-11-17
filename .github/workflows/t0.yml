@@ -1,0 +1,40 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Suite T0 on every push (chunk 0.10, test T0.10).
+# Retail-data tests skip themselves here: the runner has no game data.
+name: T0
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  t0:
+    runs-on: macos-26   # Apple Silicon (arm64)
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select newest Xcode
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_*.app | sort -V | tail -n 1)
+          sudo xcode-select -s "$XCODE/Contents/Developer"
+          xcodebuild -version
+
+      - name: Install tools
+        run: brew install xcodegen vulkan-headers vulkan-loader molten-vk
+
+      - name: Generate project
+        run: ./scripts/gen-xcodeproj.sh
+
+      - name: Audit A0 (scripted checks)
+        run: ./scripts/audit.sh
+
+      - name: Tests (plain)
+        run: ./scripts/run-tests.sh
+
+      - name: Tests (AddressSanitizer + UBSan)
+        run: ./scripts/run-tests.sh --sanitize
+
+      - name: Static analyzer
+        run: ./scripts/run-tests.sh --analyze
