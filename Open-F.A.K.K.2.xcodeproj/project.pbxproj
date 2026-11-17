@@ -12,6 +12,7 @@
 		2551F3834BE349C364A363EB /* libfakkformats.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 5B7FB3B7497619015AA9A7A3 /* libfakkformats.a */; };
 		25787E42E99BC1C741C3A75C /* RetailDataTests.mm in Sources */ = {isa = PBXBuildFile; fileRef = B93BDA5822EEDF8EE0F32AA4 /* RetailDataTests.mm */; };
 		28CF1530CC716B8E50B3CB99 /* bsp.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D96A8A1F775F342B98F92380 /* bsp.cpp */; };
+		2FB84A5D5ABB68C48A517C6F /* GameDataTests.mm in Sources */ = {isa = PBXBuildFile; fileRef = FBF0A3C1848F99B9E17709AF /* GameDataTests.mm */; };
 		32FF9962349C804973D28C4E /* TestSupport.mm in Sources */ = {isa = PBXBuildFile; fileRef = 2A514EDDC408B5494F6C6529 /* TestSupport.mm */; };
 		397D46C1E2CF427FEF7983C6 /* AppDelegate.mm in Sources */ = {isa = PBXBuildFile; fileRef = 6255BE0E667CD26325301ED6 /* AppDelegate.mm */; };
 		3AE764005F20223797AD1BD2 /* libfakkformats.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 5B7FB3B7497619015AA9A7A3 /* libfakkformats.a */; };
@@ -111,6 +112,7 @@
 		BBDE18C333C51AAF28FD55CC /* FormatHeaderTests.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = FormatHeaderTests.mm; sourceTree = "<group>"; };
 		D96A8A1F775F342B98F92380 /* bsp.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = bsp.cpp; sourceTree = "<group>"; };
 		EB505B49357231322108F94E /* VulkanProbeTests.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = VulkanProbeTests.mm; sourceTree = "<group>"; };
+		FBF0A3C1848F99B9E17709AF /* GameDataTests.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = GameDataTests.mm; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -237,6 +239,7 @@
 			isa = PBXGroup;
 			children = (
 				BBDE18C333C51AAF28FD55CC /* FormatHeaderTests.mm */,
+				FBF0A3C1848F99B9E17709AF /* GameDataTests.mm */,
 				86717683F471488475A41031 /* PakTests.mm */,
 				B93BDA5822EEDF8EE0F32AA4 /* RetailDataTests.mm */,
 				A79C4B6448519AAEA19F7519 /* TestSupport.h */,
@@ -448,6 +451,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				656CFAB5A2192CFA7BFA2C07 /* FormatHeaderTests.mm in Sources */,
+				2FB84A5D5ABB68C48A517C6F /* GameDataTests.mm in Sources */,
 				DCBD714D4E41EEF3F38E3063 /* PakTests.mm in Sources */,
 				25787E42E99BC1C741C3A75C /* RetailDataTests.mm in Sources */,
 				32FF9962349C804973D28C4E /* TestSupport.mm in Sources */,
