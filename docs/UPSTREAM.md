@@ -53,7 +53,7 @@ Chunk 1.1 copied `code/qcommon`, `code/server`, `code/sys`, `code/sdl` and `code
 | `qcommon/cm_trace.c` | `code/qcommon/cm_trace.c` | modified | +10 −17 |
 | `qcommon/cm_trace_obfuscation.cpp` | `code/qcommon/cm_trace_obfuscation.cpp` | unchanged |  |
 | `qcommon/cmd.c` | `code/qcommon/cmd.c` | unchanged |  |
-| `qcommon/common.c` | `code/qcommon/common.c` | modified | +38 −362 |
+| `qcommon/common.c` | `code/qcommon/common.c` | modified | +43 −362 |
 | `qcommon/crc.c` | `code/qcommon/crc.c` | unchanged |  |
 | `qcommon/crc.h` | `code/qcommon/crc.h` | unchanged |  |
 | `qcommon/cvar.c` | `code/qcommon/cvar.c` | modified | +3 −10 |
@@ -64,7 +64,7 @@ Chunk 1.1 copied `code/qcommon`, `code/server`, `code/sys`, `code/sdl` and `code
 | `qcommon/md4.c` | `code/qcommon/md4.c` | unchanged |  |
 | `qcommon/md5.c` | `code/qcommon/md5.c` | modified | +2 −2 |
 | `qcommon/memory.c` | `code/qcommon/memory.c` | modified | +146 −35 |
-| `qcommon/msg.cpp` | `code/qcommon/msg.cpp` | modified | +651 −3064 |
+| `qcommon/msg.cpp` | `code/qcommon/msg.cpp` | modified | +663 −3070 |
 | `qcommon/net_chan.c` | `code/qcommon/net_chan.c` | modified | +11 −22 |
 | `qcommon/net_ip.c` | `code/qcommon/net_ip.c` | modified | +12 −137 |
 | `qcommon/q_math.c` | `code/qcommon/q_math.c` | modified | +9 −79 |
