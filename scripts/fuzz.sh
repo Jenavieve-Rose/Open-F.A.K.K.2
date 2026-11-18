@@ -27,7 +27,7 @@ ENGINE_SOURCES=$(find engine/qcommon engine/server engine/null engine/sys \
 ENGINE_OBJ="$OUT/engine-obj"
 mkdir -p "$ENGINE_OBJ"
 ENGINE_FLAGS="-O1 -g -fno-omit-frame-pointer -arch arm64 -fsanitize=address,undefined -fno-sanitize-recover=all \
-    -ffp-contract=off -DDEDICATED -DAPP_MODULE -DFUZZING_BUILD_MODE_UNSAFE_FOR_PRODUCTION \
+    -ffp-contract=off -fno-common -DDEDICATED -DAPP_MODULE -DFUZZING_BUILD_MODE_UNSAFE_FOR_PRODUCTION \
     -Iengine/qcommon -Iengine/server -Iengine/sys"
 OBJS=""
 for src in $ENGINE_SOURCES; do

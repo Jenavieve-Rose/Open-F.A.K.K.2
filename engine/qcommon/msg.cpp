@@ -264,14 +264,20 @@ int MSG_ReadBits( msg_t *msg, int bits ) {
 				return 0;
 			}
 			for(i=0;i<nbits;i++) {
-				value |= (Huff_getBit(msg->data, &msg->bit)<<i);
+				value |= (int)((unsigned int)Huff_getBit(msg->data, &msg->bit)<<i);
 			}
 			bits = bits - nbits;
 		}
 		if (bits) {
 			for(i=0;i<bits;i+=8) {
 				Huff_offsetReceive (msgHuff.decompressor.tree, &get, msg->data, &msg->bit, (int)(msg->cursize<<3));
-				value |= (get<<(i+nbits));
+				// corrupt data can decode to the tree's NYT symbol (256):
+				// treat it like reading past the end (found by fuzzing)
+				if (get < 0 || get > 255) {
+					msg->readcount = (int)(msg->cursize + 1);
+					return 0;
+				}
+				value |= (int)((unsigned int)get << (i+nbits));
 
 				if (msg->bit > msg->cursize<<3) {
 					msg->readcount = (int)(msg->cursize + 1);
@@ -285,8 +291,8 @@ int MSG_ReadBits( msg_t *msg, int bits ) {
 	// Sign-extend using the full width. Upstream used 'bits' here after the
 	// loop above had taken the odd low bits off it, so a signed field whose
 	// width was not a multiple of 8 came back unsigned.
-	if ( sgn && width < 32 && ( value & ( 1 << ( width - 1 ) ) ) ) {
-		value |= -1 ^ ( ( 1 << width ) - 1 );
+	if ( sgn && width < 32 && ( (unsigned int)value & ( 1u << ( width - 1 ) ) ) ) {
+		value = (int)( (unsigned int)value | ~( ( 1u << width ) - 1u ) );
 	}
 
 	return value;
