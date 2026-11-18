@@ -367,11 +367,7 @@ enum svc_ops_e {
 	svc_centerprint,
 	svc_locprint,
 	svc_cgameMessage,
-	svc_EOF,
-
-// new commands, supported only by ioquake3 protocol but not legacy
-	svc_voipSpeex,     // not wrapped in USE_VOIP, so this value is reserved.
-	svc_voipOpus,      //
+	svc_EOF
 };
 
 //
@@ -383,11 +379,7 @@ enum clc_ops_e {
 	clc_move,				// [[usercmd_t]
 	clc_moveNoDelta,		// [[usercmd_t]
 	clc_clientCommand,		// [string] message
-	clc_EOF,
-
-// new commands, supported only by ioquake3 protocol but not legacy
-	clc_voipSpeex,   // not wrapped in USE_VOIP, so this value is reserved.
-	clc_voipOpus,    //
+	clc_EOF
 };
 
 /*
@@ -962,7 +954,7 @@ int			Com_RealTime(qtime_t *qtime);
 qboolean	Com_SafeMode( void );
 void		Com_RunAndTimeServerPacket(netadr_t *evFrom, msg_t *buf);
 
-qboolean	Com_IsVoipTarget(uint8_t *voipTargets, int voipTargetsSize, int clientNum);
+
 
 void		Com_StartupVariable( const char *match );
 // checks for and removes command line "+set var arg" constructs
