@@ -1,7 +1,7 @@
 #!/bin/sh
 # Mechanical checks for the per-phase code audit (design doc, section 6).
-# Covers the scriptable parts of standard audit items S4, S6, S7 and S8, and
-# the phase 0 audit items A0.1, A0.2 and A0.4.
+# Covers the scriptable parts of standard audit items S4, S6, S7 and S8, the
+# phase 0 items A0.1, A0.2 and A0.4, and the phase 1 items T1.1 and A1.1 to A1.5.
 # Exit status is the number of failed checks.
 set -u
 cd "$(dirname "$0")/.."
@@ -17,6 +17,19 @@ find_sources() {
     find $SOURCE_DIRS -type f \( -name '*.c' -o -name '*.cpp' -o -name '*.h' -o -name '*.m' -o -name '*.mm' \) 2>/dev/null
 }
 
+# Files forked from openmohaa keep their upstream licence notice instead of an
+# SPDX line (docs/UPSTREAM.md lists them). A file in a forked folder that
+# carries an SPDX line is new code and follows every rule.
+FORKED_DIRS="engine/qcommon engine/server engine/sys engine/null engine/sdl"
+is_upstream_file() {
+    case "$1" in
+        engine/qcommon/*|engine/server/*|engine/sys/*|engine/null/*|engine/sdl/*)
+            head -n 3 "$1" | grep -q 'SPDX-License-Identifier' && return 1
+            return 0 ;;
+    esac
+    return 1
+}
+
 section "S4  64-bit: pointer/integer casts"
 HITS=$(find_sources | xargs grep -nE '\((int|unsigned|long|unsigned int|unsigned long|uint32_t|int32_t)\) *\(? *(this|&[A-Za-z_])' 2>/dev/null || true)
 if [ -n "$HITS" ]; then printf '%s\n' "$HITS"; fail "pointer cast to a 32-bit integer"; else pass "no pointer-to-integer casts"; fi
@@ -27,19 +40,37 @@ if [ -n "$HITS" ]; then printf '%s\n' "$HITS"; fail "'long' used in the file-for
 
 section "S6  licence: SPDX header on every source file"
 MISSING=""
+UNLICENSED=""
 for f in $(find_sources); do
     case "$f" in game/fgame/*|game/cgame/*|vendor/*) continue ;; esac   # Ritual files keep their original headers
+    if is_upstream_file "$f"; then
+        head -n 40 "$f" | grep -qiE 'GNU General Public License|zlib|Gilles Vollant|RSA Data Security|public domain' || UNLICENSED="$UNLICENSED $f"
+        continue
+    fi
     head -n 3 "$f" | grep -q 'SPDX-License-Identifier' || MISSING="$MISSING $f"
 done
 if [ -n "$MISSING" ]; then printf '%s\n' $MISSING; fail "source files without an SPDX header"; else pass "all new source files carry an SPDX header"; fi
+if [ -n "$UNLICENSED" ]; then printf '%s\n' $UNLICENSED; fail "forked files without their upstream licence notice"; else pass "every forked file keeps its upstream licence notice"; fi
 
 section "S6  licence: no game data or retail binaries in the tree"
 HITS=$(find . -path ./build -prune -o -type f \( -iname '*.pk3' -o -iname '*.exe' -o -iname '*.dll' -o -iname '*.bsp' -o -iname '*.ftx' -o -iname '*.mp3' \) -print 2>/dev/null || true)
 if [ -n "$HITS" ]; then printf '%s\n' "$HITS"; fail "retail data or Windows binaries found"; else pass "no retail data in the project tree"; fi
 
 section "S8  hygiene: TODO/FIXME without an issue number"
-HITS=$(find_sources | xargs grep -nE '(TODO|FIXME|XXX)' 2>/dev/null | grep -vE '(TODO|FIXME)\(#[0-9]+\)' || true)
-if [ -n "$HITS" ]; then printf '%s\n' "$HITS"; fail "untracked TODO/FIXME"; else pass "every TODO carries an issue number"; fi
+HITS=""
+UPSTREAM_TODOS=0
+for f in $(find_sources); do
+    LINES=$(grep -nE '(TODO|FIXME|XXX)' "$f" 2>/dev/null | grep -vE '(TODO|FIXME)\(#[0-9]+\)' || true)
+    [ -z "$LINES" ] && continue
+    if is_upstream_file "$f"; then
+        UPSTREAM_TODOS=$((UPSTREAM_TODOS + $(printf '%s\n' "$LINES" | wc -l)))
+    else
+        HITS="$HITS$(printf '%s\n' "$LINES" | sed "s|^|$f:|")
+"
+    fi
+done
+if [ -n "$HITS" ]; then printf '%s' "$HITS"; fail "untracked TODO/FIXME"; else pass "every TODO in new code carries an issue number"; fi
+printf 'info: %d upstream TODO/FIXME lines left as written in forked files\n' "$UPSTREAM_TODOS"
 
 section "S8  hygiene: x86 assembly and Windows-only constructs"
 HITS=$(find_sources | xargs grep -nE '__asm|_asm *\{|__declspec|__stdcall|<windows\.h>' 2>/dev/null || true)
@@ -81,6 +112,54 @@ else
     section "A0.1, A0.4"
     fail "not a git checkout"
 fi
+
+section "Version: q_version.h matches MARKETING_VERSION"
+MARKETING=$(sed -n 's/^ *MARKETING_VERSION: "\(.*\)"$/\1/p' project.yml)
+ENGINE=$(awk '/#define PRODUCT_VERSION_(MAJOR|MINOR|PATCH)[ \t]/{v[$2]=$3} END{print v["PRODUCT_VERSION_MAJOR"]"."v["PRODUCT_VERSION_MINOR"]"."v["PRODUCT_VERSION_PATCH"]}' engine/qcommon/q_version.h)
+if [ "$MARKETING" = "$ENGINE" ]; then pass "engine version $ENGINE"; else fail "q_version.h says $ENGINE, project.yml says $MARKETING"; fi
+
+section "T1.1 no GameSpy, botlib, VM, cURL, Mumble or VoIP symbols"
+PRODUCTS=build/DerivedData/Build/Products/Debug
+if [ -f "$PRODUCTS/libfakkengine.a" ] && [ -x "$PRODUCTS/fakkded" ]; then
+    SYMS='gamespy|GameSpy|_qr2_|_gcd_|_gt2|botlib|BotLib|_Bot(Lib|AI|Client)|_VM_(Create|Call|Free|Restart)|vmMain|QVM|_curl_|[Mm]umble|_opus_|VoIP|Recast|Detour|_dt[A-Z]'
+    HITS=$(nm -j "$PRODUCTS/libfakkengine.a" "$PRODUCTS/fakkded" 2>/dev/null | grep -E "$SYMS" | sort -u || true)
+    if [ -n "$HITS" ]; then printf '%s\n' "$HITS"; fail "removed subsystems still in the binaries"; else pass "nm finds none in libfakkengine.a or fakkded"; fi
+else
+    fail "build fakkded first (scripts/run-tests.sh builds it)"
+fi
+
+section "A1.1 no stubs, ifdefs or cvars from removed subsystems"
+REMOVED_RE='gamespy|botlib|cl_cdkey|CDKey|\bcurl|USE_CURL|mumble|USE_MUMBLE|voip|USE_VOIP|\bopus|\bqvm\b|Q3_VM|\bVM_(Create|Call|Free)|vmMain|recast|detour|LEGACY_PROTOCOL|PROTOCOL_MOH|ProtocolVersion15|target_game|com_target|sv_master|heartbeat|AUTOUPDATE|update_check|localization\.h|_WIN32|_MSC_VER'
+HITS=$(for d in $FORKED_DIRS; do grep -rniE "$REMOVED_RE" "$d"; done 2>/dev/null | grep -v '^engine/qcommon/unzip.h:.*STRICT of WIN32' || true)
+if [ -n "$HITS" ]; then printf '%s\n' "$HITS"; fail "remnants of removed subsystems"; else pass "none in the forked engine"; fi
+
+section "A1.2 no long or pointer-sized fields in network or file structures"
+STRUCTS="entityState_t playerState_t usercmd_t trajectory_t trace_t cplane_t gameState_t"
+HITS=""
+for s in $STRUCTS; do
+    BODY=$(awk -v s="$s" '/^typedef struct/{b=""; on=1} on{b=b"\n"$0} /^}/{if (on && $0 ~ s";") print b; on=0}' engine/qcommon/q_shared.h)
+    BAD=$(printf '%s\n' "$BODY" | sed 's|//.*||' | grep -nE '\blong\b|size_t|intptr_t|ptrdiff_t|\*' | grep -v 'struct gentity_s \*ent;' || true)
+    [ -n "$BAD" ] && HITS="$HITS$s: $BAD
+"
+done
+QFILES=$(sed 's|//.*||' engine/qcommon/qfiles.h | grep -nE '\blong\b|size_t|intptr_t|ptrdiff_t' || true)
+[ -n "$QFILES" ] && HITS="${HITS}qfiles.h: $QFILES
+"
+if [ -n "$HITS" ]; then printf '%s' "$HITS"; fail "pointer-sized or long fields"; else pass "none, apart from trace_t.ent (in memory only, never sent or saved)"; fi
+
+section "A1.3 engine builds under -Wformat=2"
+if awk '/^engineSettings:/{on=1} on && /-Wformat=2/{f=1} /^targets:/{on=0} END{exit !f}' project.yml; then pass "-Wformat=2 in the engine warning set"; else fail "-Wformat=2 missing from engineSettings"; fi
+
+section "A1.4 every filesystem write goes through the path guard"
+for fn in FS_OSPath_FOpenFileWrite FS_FOpenFileAppend_HomeData FS_FCreateOpenPipeFile FS_OSPath_FOpenTextFileWrite FS_BaseDir_Rename_HomeData FS_Remove_HomeData FS_PrepFileWrite; do
+    BODY=$(awk -v fn="$fn" '$0 ~ "^[a-zA-Z].*[ *]"fn"\\(" {on=1} on{print} on && /^}/{exit}' engine/qcommon/files.cpp)
+    printf '%s' "$BODY" | grep -q 'FS_RefuseUnsafeWrite' || fail "$fn does not check its path"
+done
+grep -q 'testWritesOutsideTheWritePathAreRefused' tests/unit/EngineFilesystemTests.mm || fail "write-guard test missing"
+pass "guard check done"
+
+section "A1.5 docs/UPSTREAM.md lists every forked file"
+if ./scripts/list-forks.py --check; then pass "forked-file list is current"; else fail "forked-file list is stale"; fi
 
 printf '\n%d check(s) failed\n' "$FAILED"
 exit "$FAILED"
