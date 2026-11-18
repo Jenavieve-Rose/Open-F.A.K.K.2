@@ -26,10 +26,12 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 
 //
 // Version
-// 
-// The version is defined in cmake/identity.cmake
+//
+// Keep in step with MARKETING_VERSION in project.yml (scripts/audit.sh checks).
 
-#include <q_version.generated.h>
+#define PRODUCT_VERSION_MAJOR 0
+#define PRODUCT_VERSION_MINOR 1
+#define PRODUCT_VERSION_PATCH 0
 
 //
 // Generated version info

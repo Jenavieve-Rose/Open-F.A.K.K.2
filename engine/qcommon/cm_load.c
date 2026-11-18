@@ -868,7 +868,7 @@ void CM_LoadMap( const char *name, qboolean clientload, int *checksum ) {
 	// load the file
 	//
 #ifndef BSPC
-	length = FS_FOpenFileRead( name, &h, qtrue, qtrue );
+	length = (int)(FS_FOpenFileRead( name, &h, qtrue, qtrue ));
 #else
 	length = LoadQuakeFile((quakefile_t *) name, (void **)&buf);
 #endif

@@ -59,6 +59,7 @@ char *Sys_BinaryPathRelative( const char *relative );
 
 #ifdef __APPLE__
 char *Sys_StripAppBundle( char *pwd );
+const char *Sys_RetailBasePath( void );
 #endif
 
 void Sys_GLimpSafeInit( void );

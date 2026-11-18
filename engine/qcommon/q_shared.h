@@ -29,58 +29,21 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 extern "C" {
 #endif
 
-#define PRODUCT_NAME					"OpenMoHAA"
-#define PRODUCT_DATE					__DATE__
+#define PRODUCT_NAME			"Open-F.A.K.K.2"
+#define PRODUCT_DATE			__DATE__
 
-#define BASEGAME				"main"
+// The retail game folder, holding pak0.pk3 to pak5.pk3, and the folder the
+// write path mirrors under the home path.
+#define BASEGAME				"fakk"
 // We're always legacy
 #define LEGACY_PROTOCOL
 
-#define GAME_EXTENSION_MOH				"main"
-#define PRODUCT_EXTENSION_MOH			"Allied Assault"
-#define TARGET_GAME_VERSION_MOH			"1.12"
-#define TARGET_GAME_PROTOCOL_DEMO_MOH	6
-#define TARGET_GAME_PROTOCOL_MOH		8
-#define TARGET_GAME_NAME_MOH			"mohaa"
+// ~/Library/Application Support/Open-F.A.K.K.2 on macOS
+#define HOMEPATH_NAME			"Open-F.A.K.K.2"
+#define HOMEPATH_NAME_UNIX_LEGACY	".openfakk2"
 
-#define HOMEPATH_NAME_UNIX_MOH		".moh"
-#define HOMEPATH_NAME_WIN_MOH		"moh"
-#define HOMEPATH_NAME_MACOSX_MOH	HOMEPATH_NAME_WIN_MOH
-
-#define GAME_EXTENSION_MOHTA			"mainta"
-#define PRODUCT_EXTENSION_MOHTA			"Spearhead"
-#define TARGET_GAME_VERSION_MOHTA		"2.16"
-#define TARGET_GAME_PROTOCOL_MIN_MOHTA	16
-#define TARGET_GAME_PROTOCOL_MOHTA		17
-#define TARGET_GAME_NAME_MOHTA			"mohaas"
-
-#define HOMEPATH_NAME_UNIX_MOHTA	".mohta"
-#define HOMEPATH_NAME_WIN_MOHTA		"mohta"
-#define HOMEPATH_NAME_MACOSX_MOHTA	HOMEPATH_NAME_WIN_MOHTA
-
-#define GAME_EXTENSION_BASE_MOHTT		"maintt"
-#define PRODUCT_EXTENSION_MOHTT			"Breakthrough"
-// The version string must be equal or above 2.0 to be able to connect to breakthrough servers
-#define	TARGET_GAME_VERSION_MOHTT		"2.41"
-#define	TARGET_GAME_VERSION_MOHTT_DEMO	"0.31"
-#define TARGET_GAME_PROTOCOL_MIN_MOHTT	16
-#define TARGET_GAME_PROTOCOL_MOHTT		17
-#define TARGET_GAME_NAME_MOHTT			"mohaab"
-
-#define HOMEPATH_NAME_UNIX_MOHTT	".mohtt"
-#define HOMEPATH_NAME_WIN_MOHTT		"mohtt"
-#define HOMEPATH_NAME_MACOSX_MOHTT	HOMEPATH_NAME_WIN_MOHTT
-
-//
-// The target type specifies which content pack the engine targets.
-// 
-// Note: An universal client is not currently possible without refactoring the network and the file system.
-//       Pak files must be reloaded on-the-fly depending on the server the client is connecting to.
-//
- #define HOMEPATH_NAME_UNIX_LEGACY	".openmohaa"
- #define HOMEPATH_NAME				"openmohaa"
-
-#define CONFIG_PREFIX			"omconfig"
+// config.cfg, as the retail game names it; the headless server keeps its own
+#define CONFIG_PREFIX			"config"
 
 #define CLIENT_WINDOW_TITLE		PRODUCT_NAME
 #define CLIENT_WINDOW_MIN_TITLE PRODUCT_NAME
@@ -256,13 +219,6 @@ typedef int		clipHandle_t;
 #define stricmp strcasecmp
 #define strnicmp strncasecmp
 #endif
-
-typedef enum {
-    TG_MOH,
-    TG_MOHTA,
-    TG_MOHTT,
-    TG_INVALID
-} target_game_e;
 
 typedef enum {
     PROTOCOL_MOH_MIN = 6,
@@ -1472,7 +1428,7 @@ typedef struct savegamestruct_s {
 	// Modified in OPM
 	//===
 	short version;
-	// The type matches com_target_game
+	// Always 0: Open-F.A.K.K.2 has a single target game
 	byte type;
 	// Currently unused
 	byte flags;

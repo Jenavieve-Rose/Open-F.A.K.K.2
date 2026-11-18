@@ -45,7 +45,7 @@ void SV_GamePrint( const char *string ) {
 int	SV_NumForGentity( gentity_t *ent ) {
 	int		num;
 
-	num = ( (byte *)ent - (byte *)sv.gentities ) / sv.gentitySize;
+	num = (int)(( (byte *)ent - (byte *)sv.gentities ) / sv.gentitySize);
 
 	return num;
 }
@@ -76,7 +76,7 @@ svEntity_t	*SV_SvEntityForGentity( gentity_t *gEnt ) {
 gentity_t *SV_GEntityForSvEntity( svEntity_t *svEnt ) {
 	int		num;
 
-	num = svEnt - sv.svEntities;
+	num = (int)(svEnt - sv.svEntities);
 	return SV_GentityNum( num );
 }
 
@@ -160,7 +160,7 @@ void SV_InitAllCGMessages ()
 static void MSG_HandleCGMBufferOverflow(cgm_t* pCGM, qboolean isDatum) {
 	int index;
 
-	index = pCGM - g_CGMessages;
+	index = (int)(pCGM - g_CGMessages);
 	if (!nextTime[index] || nextTime[index] < svs.time)
 	{
 		if (isDatum) {
@@ -513,7 +513,7 @@ void SV_WriteCGMToClient (client_t *client, msg_t *msg)
 //	int i;
 	int clientNum;
 
-	clientNum = client - svs.clients;;
+	clientNum = (int)(client - svs.clients);;
 	pCGMMsg = &g_CGMessages[clientNum];
 	if ( pCGMMsg->data )
 	{
@@ -911,7 +911,7 @@ SV_Malloc
 */
 void *SV_Malloc( size_t size )
 {
-	return Z_TagMalloc( size, TAG_GAME );
+	return Z_TagMalloc( (int)size, TAG_GAME );
 }
 
 void SV_Free( void* ptr )

@@ -127,14 +127,6 @@ cvar_t  *con_autochat;
 
 cvar_t	*precache;
 
-cvar_t	*com_target_game;
-cvar_t	*com_target_shortversion;
-cvar_t	*com_target_version;
-cvar_t	*com_target_extension;
-cvar_t	*com_target_demo;
-
-int protocol_version_demo;
-int protocol_version_full;
 
 // com_speeds times
 int		time_game;
@@ -154,17 +146,9 @@ qboolean    com_firstConfig = qfalse;
 
 char	com_errorMessage[MAXPRINTMSG];
 
-static const char *target_game_names[] =
-{
-	"moh",
-	"mohta",
-	"mohtt"
-};
-
 void Com_WriteConfig_f( void );
 void CIN_CloseAllVideos(void);
 
-void Com_InitTargetGame();
 void Com_InitHunkMemory( void );
 void Z_InitMemory( void );
 
@@ -284,7 +268,6 @@ void QDECL Com_Printf( const char *fmt, ... ) {
 			{
 				Com_Printf( "logfile opened on %s\n", asctime( newtime ) );
 				Com_Printf( "=> game is version %s\n", PRODUCT_NAME " " PRODUCT_VERSION_FULL " " PLATFORM_STRING " " PRODUCT_VERSION_DATE );
-                Com_Printf( "=> targeting game ID %d\n", Cvar_VariableIntegerValue( "com_target_game" ) );
 
 				if ( com_logfile->integer > 1 )
 				{
@@ -730,7 +713,7 @@ void Info_Print( const char *s ) {
 		while (*s && *s != '\\')
 			*o++ = *s++;
 
-		l = o - key;
+		l = (int)(o - key);
 		if (l < 20)
 		{
 			Com_Memset (o, ' ', 20-l);
@@ -911,7 +894,7 @@ int Com_RealTime(qtime_t *qtime) {
 
 	t = time(NULL);
 	if (!qtime)
-		return t;
+		return (int)t;
 	tms = localtime(&t);
 	if (tms) {
 		qtime->tm_sec = tms->tm_sec;
@@ -924,7 +907,7 @@ int Com_RealTime(qtime_t *qtime) {
 		qtime->tm_yday = tms->tm_yday;
 		qtime->tm_isdst = tms->tm_isdst;
 	}
-	return t;
+	return (int)t;
 }
 
 /*
@@ -949,7 +932,7 @@ char *CopyString( const char *in ) {
 	}
 #endif
 
-	out = ( char * )Z_Malloc( strlen( in ) + 1 );
+	out = ( char * )Z_Malloc( (int)(strlen( in ) + 1) );
 	strcpy( out, in );
 	return out;
 }
@@ -960,7 +943,7 @@ B_Malloc
 ====================
 */
 void *B_Malloc( size_t size ) {
-	return Z_Malloc( size );
+	return Z_Malloc( (int)size );
 }
 
 /*
@@ -1116,7 +1099,7 @@ sysEvent_t Com_GetSystemEvent(void)
 		char  *b;
 		int   len;
 
-		len = strlen( s ) + 1;
+		len = (int)(strlen( s ) + 1);
 		b = Z_Malloc( len );
 		strcpy( b, s );
 		Com_QueueEvent( 0, SE_CONSOLE, 0, 0, len, b );
@@ -1147,13 +1130,13 @@ sysEvent_t	Com_GetRealEvent( void ) {
 
 	// either get an event from the system or the journal file
 	if ( com_journal->integer == 2 ) {
-		r = FS_Read( &ev, sizeof(ev), com_journalFile );
+		r = (int)(FS_Read( &ev, sizeof(ev), com_journalFile ));
 		if ( r != sizeof(ev) ) {
 			Com_Error( ERR_FATAL, "Error reading from journal file" );
 		}
 		if ( ev.evPtrLength ) {
-			ev.evPtr = Z_Malloc( ev.evPtrLength );
-			r = FS_Read( ev.evPtr, ev.evPtrLength, com_journalFile );
+			ev.evPtr = Z_Malloc( (int)ev.evPtrLength );
+			r = (int)(FS_Read( ev.evPtr, ev.evPtrLength, com_journalFile ));
 			if ( r != ev.evPtrLength ) {
 				Com_Error( ERR_FATAL, "Error reading from journal file" );
 			}
@@ -1163,12 +1146,12 @@ sysEvent_t	Com_GetRealEvent( void ) {
 
 		// write the journal value out if needed
 		if ( com_journal->integer == 1 ) {
-			r = FS_Write( &ev, sizeof(ev), com_journalFile );
+			r = (int)(FS_Write( &ev, sizeof(ev), com_journalFile ));
 			if ( r != sizeof(ev) ) {
 				Com_Error( ERR_FATAL, "Error writing to journal file" );
 			}
 			if ( ev.evPtrLength ) {
-				r = FS_Write( ev.evPtr, ev.evPtrLength, com_journalFile );
+				r = (int)(FS_Write( ev.evPtr, ev.evPtrLength, com_journalFile ));
 				if ( r != ev.evPtrLength ) {
 					Com_Error( ERR_FATAL, "Error writing to journal file" );
 				}
@@ -1564,7 +1547,7 @@ static void Com_InitRand(void)
 	if(Sys_RandomBytes((byte *) &seed, sizeof(seed)))
 		srand(seed);
 	else
-		srand(time(NULL));
+		srand((unsigned int)(time(NULL)));
 }
 
 /*
@@ -1637,17 +1620,10 @@ void Com_Init( char *commandLine ) {
 	// done early so bind command exists
 	CL_InitKeyCommands();
 
-	Com_InitTargetGame();
 
 	com_standalone = Cvar_Get("com_standalone", "0", CVAR_ROM);
 	com_basegame = Cvar_Get("com_basegame", BASEGAME, CVAR_INIT);
-    if (com_target_demo->integer) {
-		// As full and demo are different products,
-		// it's better for them to have separate location for configs and saves
-	    com_homepath = Cvar_Get("com_homepath", va("%s-demo", HOMEPATH_NAME), CVAR_INIT|CVAR_PROTECTED);
-    } else {
-	    com_homepath = Cvar_Get("com_homepath", "", CVAR_INIT|CVAR_PROTECTED);
-    }
+	com_homepath = Cvar_Get("com_homepath", "", CVAR_INIT|CVAR_PROTECTED);
 
 	FS_InitFilesystem ();
 
@@ -1816,10 +1792,7 @@ void Com_Init( char *commandLine ) {
 		}
 	}
 
-    // Make the original game version appear first for backward compatibility.
-    // => Some software rely on the beginning of the string starting with "Medal of Honor [...]".
-    //    There are mods that also check for this.
-	s = va( "%s (%s %s) %s %s", com_target_version->string, PRODUCT_NAME, PRODUCT_VERSION_FULL, PLATFORM_STRING, PRODUCT_VERSION_DATE);
+	s = va( "%s %s %s %s", PRODUCT_NAME, PRODUCT_VERSION_FULL, PLATFORM_STRING, PRODUCT_VERSION_DATE);
     com_version = Cvar_Get( "version", s, CVAR_ROM | CVAR_SERVERINFO );
 	com_gamename = Cvar_Get("com_gamename", "", CVAR_SERVERINFO | CVAR_INIT | CVAR_USERINFO | CVAR_SERVERINFO);
 	com_shortversion = Cvar_Get( "shortversion", PRODUCT_VERSION, CVAR_ROM | CVAR_USERINFO | CVAR_SERVERINFO );
@@ -1912,7 +1885,7 @@ void Com_ReadFromPipe( void )
 	if( !pipefile )
 		return;
 
-	while( ( read = FS_Read( buf + accu, sizeof( buf ) - accu - 1, pipefile ) ) > 0 )
+	while( ( read = (int)(FS_Read( buf + accu, sizeof( buf ) - accu - 1, pipefile )) ) > 0 )
 	{
 		char *brk = NULL;
 		int i;
@@ -2644,12 +2617,12 @@ static qboolean Field_Complete(void)
     if (matchCount == 0)
         return qtrue;
 
-    completionOffset = strlen(completionField->buffer) - strlen(completionString);
+    completionOffset = (int)(strlen(completionField->buffer) - strlen(completionString));
 
     Q_strncpyz(&completionField->buffer[completionOffset], shortestMatch,
         sizeof(completionField->buffer) - completionOffset);
 
-    completionField->cursor = strlen(completionField->buffer);
+    completionField->cursor = (int)(strlen(completionField->buffer));
 
     if (matchCount == 1)
     {
@@ -2868,12 +2841,12 @@ static qboolean Field_CompletePlayerNameFinal( qboolean whitespace )
 	if( matchCount == 0 )
 		return qtrue;
 
-	completionOffset = strlen( completionField->buffer ) - strlen( completionString );
+	completionOffset = (int)(strlen( completionField->buffer ) - strlen( completionString ));
 
 	Q_strncpyz( &completionField->buffer[ completionOffset ], shortestMatch,
 		sizeof( completionField->buffer ) - completionOffset );
 
-	completionField->cursor = strlen( completionField->buffer );
+	completionField->cursor = (int)(strlen( completionField->buffer ));
 
 	if( matchCount == 1 && whitespace )
 	{
@@ -3028,99 +3001,6 @@ int QDECL Com_strCompare( const void *a, const void *b )
     const char **pa = (const char **)a;
     const char **pb = (const char **)b;
     return strcmp( *pa, *pb );
-}
-
-void Com_InitTargetGameWithType(target_game_e target_game, qboolean bIsDemo)
-{
-    switch (target_game)
-    {
-    case TG_MOH:
-		if (!bIsDemo) {
-			Cvar_Set("com_protocol", va("%i", PROTOCOL_MOH));
-			Cvar_Set("com_legacyprotocol", va("%i", PROTOCOL_MOH));
-		} else {
-			Cvar_Set("com_protocol", va("%i", PROTOCOL_MOH_DEMO));
-			Cvar_Set("com_legacyprotocol", va("%i", PROTOCOL_MOH_DEMO));
-        }
-		protocol_version_demo = protocol_version_full = PROTOCOL_MOH;
-		Cvar_Set("com_target_shortversion", va("%s+%s", TARGET_GAME_VERSION_MOH, PRODUCT_VERSION));
-		Cvar_Set("com_target_extension", PRODUCT_EXTENSION_MOH);
-        Cvar_Set("com_target_version", va("Medal of Honor %s %s", com_target_extension->string, com_target_shortversion->string));
-		Cvar_Set("com_gamename", TARGET_GAME_NAME_MOH);
-		// "main" is already used as first argument of FS_Startup
-		Cvar_Set("fs_basegame", "");
-        break;
-
-    case TG_MOHTA:
-		if (!bIsDemo) {
-			Cvar_Set("com_protocol", va("%i", PROTOCOL_MOHTA));
-            Cvar_Set("com_legacyprotocol", va("%i", PROTOCOL_MOHTA));
-		} else {
-			Cvar_Set("com_protocol", va("%i", PROTOCOL_MOHTA_DEMO));
-            Cvar_Set("com_legacyprotocol", va("%i", PROTOCOL_MOHTA_DEMO));
-		}
-		protocol_version_demo = PROTOCOL_MOHTA_DEMO;
-		protocol_version_full = PROTOCOL_MOHTA;
-		Cvar_Set("com_target_shortversion", va("%s+%s", TARGET_GAME_VERSION_MOHTA, PRODUCT_VERSION));
-		Cvar_Set("com_target_extension", PRODUCT_EXTENSION_MOHTA);
-        Cvar_Set("com_target_version", va("Medal of Honor %s %s", com_target_extension->string, com_target_shortversion->string));
-		Cvar_Set("com_gamename", TARGET_GAME_NAME_MOHTA);
-		if (!bIsDemo) {
-			Cvar_Set("fs_basegame", "mainta");
-		} else {
-			// Targeting a demo
-			Cvar_Set("fs_basegame", "demota");
-		}
-        break;
-
-    case TG_MOHTT:
-		// mohta and mohtt use the same protocol version number
-		if (!bIsDemo) {
-			Cvar_Set("com_protocol", va("%i", PROTOCOL_MOHTA));
-            Cvar_Set("com_legacyprotocol", va("%i", PROTOCOL_MOHTA));
-            Cvar_Set("com_protocol_alt", va("%i", PROTOCOL_MOHTA_DEMO));
-            Cvar_Set("com_target_shortversion", va("%s+%s", TARGET_GAME_VERSION_MOHTT, PRODUCT_VERSION));
-		} else {
-			Cvar_Set("com_protocol", va("%i", PROTOCOL_MOHTA_DEMO));
-            Cvar_Set("com_legacyprotocol", va("%i", PROTOCOL_MOHTA_DEMO));
-            Cvar_Set("com_protocol_alt", va("%i", PROTOCOL_MOHTA));
-            Cvar_Set("com_target_shortversion", va("%s+%s", TARGET_GAME_VERSION_MOHTT_DEMO, PRODUCT_VERSION));
-        }
-        protocol_version_demo = PROTOCOL_MOHTA_DEMO;
-        protocol_version_full = PROTOCOL_MOHTA;
-        Cvar_Set("com_protocol_alt", va("%i", PROTOCOL_MOHTA));
-		Cvar_Set("com_target_extension", PRODUCT_EXTENSION_MOHTT);
-        Cvar_Set("com_target_version", va("Medal of Honor: %s %s", com_target_extension->string, com_target_shortversion->string));
-		Cvar_Set("com_gamename", TARGET_GAME_NAME_MOHTT);
-		if (!bIsDemo) {
-			Cvar_Set("fs_basegame", "maintt");
-		} else {
-			// Targeting a demo
-			Cvar_Set("fs_basegame", "demott");
-		}
-        break;
-
-    default:
-		Com_Error(ERR_FATAL, "Invalid target game '%d'", target_game);
-		return;
-	}
-
-	Cvar_Set("protocol", Cvar_VariableString("com_protocol"));
-}
-
-/*
-===============
-Com_InitTargetGame
-===============
-*/
-void Com_InitTargetGame() {
-	com_target_game = Cvar_Get("com_target_game", "0", CVAR_INIT|CVAR_PROTECTED);
-	com_target_demo = Cvar_Get("com_target_demo", "0", CVAR_INIT|CVAR_PROTECTED);
-	com_target_shortversion = Cvar_Get("com_target_shortversion", "0.00", CVAR_ROM);
-	com_target_version = Cvar_Get("com_target_version", "", CVAR_ROM);
-	com_target_extension = Cvar_Get("com_target_extension", "", CVAR_ROM);
-
-	Com_InitTargetGameWithType((target_game_e)com_target_game->integer, com_target_demo->integer);
 }
 
 #ifdef __cplusplus

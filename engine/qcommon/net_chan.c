@@ -108,7 +108,7 @@ void NetProfileAddPacket(netprofpacketlist_t* list, size_t size, int type)
 {
     list->index = (list->index + 1) % 64;
     list->packets[list->index].updateTime = Com_Milliseconds();
-    list->packets[list->index].size = size;
+    list->packets[list->index].size = (int)size;
     list->packets[list->index].flags = type;
 }
 
@@ -349,7 +349,7 @@ void Netchan_TransmitNextFragment( netchan_t *chan, netprofpacketlist_t *packetl
 	
 	// Store send time and size of this packet for rate control
 	chan->lastSentTime = Sys_Milliseconds();
-	chan->lastSentSize = send.cursize;
+	chan->lastSentSize = (int)send.cursize;
 
 	if ( showpackets->integer ) {
 		Com_Printf ("%s send %4zu : s=%i fragment=%zu,%zu\n"
@@ -428,7 +428,7 @@ void Netchan_Transmit( netchan_t *chan, size_t length, const byte *data, netprof
 
 	// Store send time and size of this packet for rate control
 	chan->lastSentTime = Sys_Milliseconds();
-	chan->lastSentSize = send.cursize;
+	chan->lastSentSize = (int)send.cursize;
 
 	if ( showpackets->integer ) {
 		Com_Printf( "%s send %4zu : s=%i ack=%i\n"
@@ -711,7 +711,7 @@ static void NET_QueuePacket( size_t length, const void *data, netadr_t to,
 		offset = 999;
 
 	new = Z_Malloc( sizeof( packetQueue_t ) );
-	new->data = Z_Malloc( length );
+	new->data = Z_Malloc( (int)length );
 	Com_Memcpy(new->data, data, length);
 	new->length = length;
 	new->to = to;
@@ -740,7 +740,7 @@ void NET_FlushPacketQueue(void)
 		now = Sys_Milliseconds();
 		if(packetQueue->release >= now)
 			break;
-		Sys_SendPacket(packetQueue->length, packetQueue->data,
+		Sys_SendPacket((int)packetQueue->length, packetQueue->data,
 			packetQueue->to);
 		last = packetQueue;
 		packetQueue = packetQueue->next;
@@ -772,7 +772,7 @@ void NET_SendPacket( netsrc_t sock, size_t length, const void *data, netadr_t to
 	} else if( sock == NS_SERVER && sv_packetdelay->integer > 0 ) {
 		NET_QueuePacket( length, data, to, sv_packetdelay->integer );
 	} else {
-		Sys_SendPacket( length, data, to );
+		Sys_SendPacket( (int)length, data, to );
 	}
 }
 

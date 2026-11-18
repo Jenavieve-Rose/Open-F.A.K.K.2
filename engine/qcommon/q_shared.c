@@ -457,7 +457,7 @@ int COM_Compress( char *data_p ) {
 		}
 	}
 	*out = 0;
-	return out - data_p;
+	return (int)(out - data_p);
 }
 
 char *COM_ParseExt( char **data_p, qboolean allowLineBreaks )

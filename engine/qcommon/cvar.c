@@ -532,7 +532,7 @@ cvar_t *Cvar_Get( const char *var_name, const char *var_value, int flags ) {
 	cvar_modifiedFlags |= var->flags;
 
 	hash = generateHashValue(var_name);
-	var->hashIndex = hash;
+	var->hashIndex = (int)hash;
 
 	var->hashNext = hashTable[hash];
 	if(hashTable[hash])
@@ -1680,7 +1680,7 @@ void Cvar_Register(vmCvar_t *vmCvar, const char *varName, const char *defaultVal
 	if (!vmCvar)
 		return;
 
-	vmCvar->handle = cv - cvar_indexes;
+	vmCvar->handle = (cvarHandle_t)(cv - cvar_indexes);
 	vmCvar->modificationCount = -1;
 	Cvar_Update( vmCvar );
 }

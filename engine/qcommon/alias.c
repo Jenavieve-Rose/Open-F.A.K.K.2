@@ -236,7 +236,7 @@ void Alias_ListAddParms(AliasListNode_t *node, const char *parameters)
             }
 
             size           = strlen(token) + 1;
-            node->subtitle = Z_TagMalloc(size, TAG_TIKI);
+            node->subtitle = Z_TagMalloc((int)size, TAG_TIKI);
             memcpy(node->subtitle, token, size);
         } else if (!Q_stricmp(token, "pitch")) {
             token = COM_GetToken((char **)&parameters, qtrue);

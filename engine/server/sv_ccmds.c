@@ -242,28 +242,6 @@ static void SV_Map_f( void ) {
 
 	Cvar_SaveGameRestart_f();
 
-	//
-	// in 2.0 and above, ignore training / mohaa mission maps
-	//
-	// FIXME: is this really necessary?
-	/*
-	if (com_target_game->integer != TG_MOH && g_gametype->integer == GT_SINGLE_PLAYER) {
-		if (mapname[0] == 'm' && mapname[1] - '1' <= 5) {
-			return;
-		}
-
-		if (!Q_stricmp(mapname, "training")) {
-			return;
-		} else if (!Q_stricmp(mapname, "training.bsp")) {
-			return;
-		} else if (!Q_stricmp(mapname, "void")) {
-			return;
-		} else if (!Q_stricmp(mapname, "void.bsp")) {
-			return;
-		}
-	}
-	*/
-
 	// start up the map
 	SV_SpawnServer( mapname, qfalse, qfalse, qfalse );
 
@@ -491,7 +469,7 @@ static void SV_RehashBans_f(void)
 
 	Com_sprintf(filepath, sizeof(filepath), "%s/%s", FS_GetCurrentGameDir(), sv_banFile->string);
 
-	if((filelen = FS_BaseDir_FOpenFileRead(filepath, &readfrom)) >= 0)
+	if((filelen = (int)(FS_BaseDir_FOpenFileRead(filepath, &readfrom))) >= 0)
 	{
 		if(filelen < 2)
 		{
@@ -502,7 +480,7 @@ static void SV_RehashBans_f(void)
 
 		curpos = textbuf = Z_Malloc(filelen);
 		
-		filelen = FS_Read(textbuf, filelen, readfrom);
+		filelen = (int)(FS_Read(textbuf, filelen, readfrom));
 		FS_FCloseFile(readfrom);
 		
 		endpos = textbuf + filelen;
@@ -1128,11 +1106,11 @@ static void SV_Status_f(void) {
 	//
 
 	colName[0] = "num";
-	colSize[0] = strlen(colName[0]);
+	colSize[0] = (unsigned int)(strlen(colName[0]));
 	colName[1] = "score";
-	colSize[1] = strlen(colName[1]);
+	colSize[1] = (unsigned int)(strlen(colName[1]));
 	colName[2] = "ping";
-	colSize[2] = strlen(colName[2]);
+	colSize[2] = (unsigned int)(strlen(colName[2]));
 	colName[3] = "name";
 	colSize[3] = 15;
 	colName[4] = "lastmsg";
@@ -2191,13 +2169,7 @@ qboolean SV_ArchiveServerFile(qboolean loading, qboolean autosave)
 		if (autosave) {
 			Com_sprintf(comment, sizeof(comment), "%s - %s", sv.configstrings[CS_MESSAGE], "Starting");
 		} else if (sv.configstrings[CS_SAVENAME] && *sv.configstrings[CS_SAVENAME]) {
-			if (com_target_game->integer >= TG_MOHTA) {
-				// Fixed in 2.0
-				//  In 2.0 and above, the full save name is set by the level
-				Com_sprintf(comment, sizeof(comment), "%s", sv.configstrings[CS_SAVENAME]);
-			} else {
-				Com_sprintf(comment, sizeof(comment), "%s - %s", sv.configstrings[CS_MESSAGE], sv.configstrings[CS_SAVENAME]);
-			}
+			Com_sprintf(comment, sizeof(comment), "%s - %s", sv.configstrings[CS_MESSAGE], sv.configstrings[CS_SAVENAME]);
 		} else {
 			Com_sprintf(comment, sizeof(comment), "%s", sv.configstrings[CS_MESSAGE]);
 		}
@@ -2211,7 +2183,7 @@ qboolean SV_ArchiveServerFile(qboolean loading, qboolean autosave)
 		SV_SetConfigstring(CS_SAVENAME, "");
 
 		save.version = SAVEGAME_STRUCT_VERSION;
-		save.type    = com_target_game->integer;
+		save.type    = 0;
 		save.flags   = 0;
 
 		save.time = aclock;

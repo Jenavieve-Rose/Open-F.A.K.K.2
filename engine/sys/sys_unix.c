@@ -71,7 +71,7 @@ Sys_AppendToExecBuffer
 static void Sys_AppendToExecBuffer( const char *text )
 {
 	size_t size = sizeof( execBuffer ) - ( execBufferPointer - execBuffer );
-	int length = strlen( text ) + 1;
+	int length = (int)(strlen( text ) + 1);
 
 	if( length > size || execArgc >= ARRAY_LEN( execArgv ) )
 		return;
@@ -541,7 +541,7 @@ int Sys_Milliseconds (void)
 		return tp.tv_usec/1000;
 	}
 
-	curtime = (tp.tv_sec - sys_timeBase)*1000 + tp.tv_usec/1000;
+	curtime = (int)((tp.tv_sec - sys_timeBase)*1000 + tp.tv_usec/1000);
 
 	return curtime;
 }

@@ -602,7 +602,7 @@ static void SV_AddEntitiesVisibleFromPoint(const vec3_t origin, clientSnapshot_t
 		return;
 	}
 
-	ps = SV_GameClientNum(client - svs.clients);
+	ps = SV_GameClientNum((int)(client - svs.clients));
 
 	num = 1;
 	if (sv_drawentities->integer) {
@@ -786,7 +786,7 @@ static void SV_AddEntitiesVisibleFromPoint(const vec3_t origin, clientSnapshot_t
 		}
 
 		if (g_gametype->integer != GT_SINGLE_PLAYER && ent->s.number < svs.iNumClients) {
-			if (!SV_ClientIsVisible(ent->s.number, client - svs.clients, check, forward, right)) {
+			if (!SV_ClientIsVisible(ent->s.number, (int)(client - svs.clients), check, forward, right)) {
 				SV_AddNonPVSSound(client, ent);
 				continue;
 			}
@@ -851,7 +851,7 @@ static void SV_BuildClientSnapshot( client_t *client ) {
 	}
 
 	// grab the current playerState_t
-	ps = SV_GameClientNum( client - svs.clients );
+	ps = SV_GameClientNum( (int)(client - svs.clients) );
 	frame->ps = *ps;
 
 	//SV_SvEntityForGentity
@@ -879,7 +879,7 @@ static void SV_BuildClientSnapshot( client_t *client ) {
 		VectorCopy(ps->viewangles, ang);
 	}
 
-	SV_AddEntToSnapshot(svEnt, SV_GentityNum(client - svs.clients), &entityNumbers, NULL, qfalse);
+	SV_AddEntToSnapshot(svEnt, SV_GentityNum((int)(client - svs.clients)), &entityNumbers, NULL, qfalse);
 
 	// add all the entities directly visible to the eye, which
 	// may include portal entities that merge other viewpoints
@@ -974,7 +974,7 @@ Called by SV_SendClientSnapshot and SV_SendClientGameState
 void SV_SendMessageToClient(msg_t *msg, client_t *client)
 {
 	// record information about the message
-	client->frames[client->netchan.outgoingSequence & PACKET_MASK].messageSize = msg->cursize;
+	client->frames[client->netchan.outgoingSequence & PACKET_MASK].messageSize = (int)msg->cursize;
 	client->frames[client->netchan.outgoingSequence & PACKET_MASK].messageSent = svs.time;
 	client->frames[client->netchan.outgoingSequence & PACKET_MASK].messageAcked = -1;
 

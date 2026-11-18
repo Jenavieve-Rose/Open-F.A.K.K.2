@@ -952,10 +952,10 @@ void CM_TracePointThroughTerrainCollide(pointtrace_t *pt)
 
     fx = (pt->vStart[0] - pt->tc->vBounds[0][0]) * (SURFACE_CLIP_EPSILON / 8);
     fy = (pt->vStart[1] - pt->tc->vBounds[0][1]) * (SURFACE_CLIP_EPSILON / 8);
-    i0 = (int64_t)floor(fx);
-    j0 = (int64_t)floor(fy);
-    i1 = (int64_t)floor((pt->vEnd[0] - pt->tc->vBounds[0][0]) * (SURFACE_CLIP_EPSILON / 8));
-    j1 = (int64_t)floor((pt->vEnd[1] - pt->tc->vBounds[0][1]) * (SURFACE_CLIP_EPSILON / 8));
+    i0 = (int)((int64_t)floor(fx));
+    j0 = (int)((int64_t)floor(fy));
+    i1 = (int)((int64_t)floor((pt->vEnd[0] - pt->tc->vBounds[0][0]) * (SURFACE_CLIP_EPSILON / 8)));
+    j1 = (int)((int64_t)floor((pt->vEnd[1] - pt->tc->vBounds[0][1]) * (SURFACE_CLIP_EPSILON / 8)));
 
     const float dfx = fx - i0;
     const float dfy = fy - j0;

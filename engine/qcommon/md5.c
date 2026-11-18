@@ -271,7 +271,7 @@ char *Com_MD5File( const char *fn, int length, const char *prefix, int prefix_le
 
 	Q_strncpyz( final, "", sizeof( final ) );
 
-	filelen = FS_BaseDir_FOpenFileRead( fn, &f );
+	filelen = (int)(FS_BaseDir_FOpenFileRead( fn, &f ));
 
 	if( !f ) {
 		return final;
@@ -290,7 +290,7 @@ char *Com_MD5File( const char *fn, int length, const char *prefix, int prefix_le
 		MD5Update(&md5 , (unsigned char *)prefix, prefix_len);
 
 	for(;;) {
-		r = FS_Read(buffer, sizeof(buffer), f);
+		r = (int)(FS_Read(buffer, sizeof(buffer), f));
 		if(r < 1)
 			break;
 		if(r + total > length)

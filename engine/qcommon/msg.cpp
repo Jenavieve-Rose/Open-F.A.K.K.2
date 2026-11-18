@@ -296,7 +296,7 @@ void MSG_WriteBits( msg_t *msg, int value, int bits ) {
 #if NET_MESSAGE_PROFILING
 				huffstats[value % ARRAY_LEN(huffstats)]++;
 #endif
-				Huff_offsetTransmit( &msgHuff.compressor, (value & 0xff), msg->data, &msg->bit, msg->maxsize << 3 );
+				Huff_offsetTransmit( &msgHuff.compressor, (value & 0xff), msg->data, &msg->bit, (int)(msg->maxsize << 3) );
 				value = (value>>8);
 
 				if ( msg->bit >= msg->maxsize << 3 ) {
@@ -330,7 +330,7 @@ int MSG_ReadBits( msg_t *msg, int bits ) {
 
 	if (msg->oob) {
 		if (msg->readcount + (bits >> 3) > msg->cursize) {
-			msg->readcount = msg->cursize + 1;
+			msg->readcount = (int)(msg->cursize + 1);
 			return 0;
 		}
 
@@ -362,7 +362,7 @@ int MSG_ReadBits( msg_t *msg, int bits ) {
 		if (bits&7) {
 			nbits = bits&7;
 			if (msg->bit + nbits > msg->cursize << 3) {
-				msg->readcount = msg->cursize + 1;
+				msg->readcount = (int)(msg->cursize + 1);
 				return 0;
 			}
 			for(i=0;i<nbits;i++) {
@@ -372,11 +372,11 @@ int MSG_ReadBits( msg_t *msg, int bits ) {
 		}
 		if (bits) {
 			for(i=0;i<bits;i+=8) {
-				Huff_offsetReceive (msgHuff.decompressor.tree, &get, msg->data, &msg->bit, msg->cursize<<3);
+				Huff_offsetReceive (msgHuff.decompressor.tree, &get, msg->data, &msg->bit, (int)(msg->cursize<<3));
 				value |= (get<<(i+nbits));
 
 				if (msg->bit > msg->cursize<<3) {
-					msg->readcount = msg->cursize + 1;
+					msg->readcount = (int)(msg->cursize + 1);
 					return 0;
 				}
 			}

@@ -235,28 +235,6 @@ challenge_t* FindExistingChallenge(netadr_t from) {
 
 /*
 ==================
-SV_IsDemoClient
-
-Returns whether or not the client is using the demo version of the game
-==================
-*/
-
-qboolean SV_IsDemoClient(const char *userinfo)
-{
-	int version;
-
-	if (protocol_version_demo == protocol_version_full) {
-		// Older versions don't check for network demo
-		return qfalse;
-	}
-
-    version = atoi(Info_ValueForKey(userinfo, "protocol"));
-
-	return version == protocol_version_demo;
-}
-
-/*
-==================
 SV_DirectConnect
 
 A "connect" OOB command has been received
@@ -300,31 +278,7 @@ void SV_DirectConnect( netadr_t from ) {
 		return;
 	}
 
-	if (com_target_game->integer >= TG_MOHTT) {
-		const char* clientType;
-
-		clientType = Info_ValueForKey(userinfo, "clientType");
-		// Added in 2.30
-		//  Only allow breakthrough clients when targeting mohaab
-		if (strcmp(clientType, "Breakthrough")) {
-			SV_NET_OutOfBandPrint( &svs.netprofile, from, "droperror\nRequires Medal of Honor Allied Assault Breakthrough\n");
-			Com_DPrintf("    rejected connect - only Breakthrough clients allowed.\n");
-			return;
-		}
-    }
-
     version = atoi(Info_ValueForKey(userinfo, "protocol"));
-
-	if (!com_target_demo->integer && SV_IsDemoClient(userinfo)) {
-        SV_NET_OutOfBandPrint(&svs.netprofile, from, "print\nThe Multiplayer Demo can not connect to full version games.\n");
-		Com_DPrintf("    rejected connect from version %i\n", version);
-		return;
-    }
-
-    if (com_target_demo->integer && version == protocol_version_full) {
-		// Make sure to make the full game compatible with the demo game protocol
-        version = com_protocol->integer;
-    }
 	
 #ifdef LEGACY_PROTOCOL
 	if(version > 0 && com_legacyprotocol->integer == version)
@@ -513,7 +467,7 @@ gotnewcl:
 	// accept the new client
 	// this is the only place a client_t is ever initialized
 	*newcl = temp;
-	clientNum = newcl - svs.clients;
+	clientNum = (int)(newcl - svs.clients);
 	ent = SV_GentityNum( clientNum );
 	newcl->gentity = ent;
 	newcl->number_of_server_sounds = 0;
@@ -660,7 +614,7 @@ void SV_DropClient( client_t *drop, const char *reason ) {
 
 	// call the prog function for removing a client
 	// this will remove the body, among other things
-	ge->ClientDisconnect( ( gentity_t * )SV_GentityNum( drop - svs.clients ) );
+	ge->ClientDisconnect( ( gentity_t * )SV_GentityNum( (int)(drop - svs.clients) ) );
 
 	// add the disconnect command
 	SV_SendServerCommand( drop, "disconnect \"%s\"", reason);
@@ -676,7 +630,7 @@ void SV_DropClient( client_t *drop, const char *reason ) {
 	}
 
 	// nuke user info
-	SV_SetUserinfo( drop - svs.clients, "" );
+	SV_SetUserinfo( (int)(drop - svs.clients), "" );
 
 }
 
@@ -755,7 +709,7 @@ static void SV_SendClientGameState( client_t *client ) {
 
 	MSG_WriteByte( &msg, svc_EOF );
 
-	MSG_WriteLong( &msg, client - svs.clients);
+	MSG_WriteLong( &msg, (int)(client - svs.clients));
 
 	// write the checksum feed
 	MSG_WriteLong( &msg, sv.checksumFeed);
@@ -785,7 +739,7 @@ void SV_ClientEnterWorld( client_t *client, usercmd_t *cmd ) {
 	SV_UpdateConfigstrings( client );
 
 	// set up the entity for the client
-	clientNum = client - svs.clients;
+	clientNum = (int)(client - svs.clients);
 	ent = SV_GentityNum( clientNum );
 	ent->s.number = clientNum;
 	client->gentity = ent;
@@ -984,7 +938,7 @@ int SV_WriteDownloadToClient(client_t *cl, msg_t *msg)
 		if ( !(sv_allowDownload->integer & DLF_ENABLE) ||
 			(sv_allowDownload->integer & DLF_NO_UDP) ||
 			idPack || unreferenced ||
-			( cl->downloadSize = FS_BaseDir_FOpenFileRead( cl->downloadName, &cl->download ) ) < 0 ) {
+			( cl->downloadSize = (int)(FS_BaseDir_FOpenFileRead( cl->downloadName, &cl->download )) ) < 0 ) {
 			// cannot auto-download file
 			if(unreferenced)
 			{
@@ -1047,7 +1001,7 @@ int SV_WriteDownloadToClient(client_t *cl, msg_t *msg)
 		if (!cl->downloadBlocks[curindex])
 			cl->downloadBlocks[curindex] = Z_Malloc(MAX_DOWNLOAD_BLKSIZE);
 
-		cl->downloadBlockSize[curindex] = FS_Read( cl->downloadBlocks[curindex], MAX_DOWNLOAD_BLKSIZE, cl->download );
+		cl->downloadBlockSize[curindex] = (int)(FS_Read( cl->downloadBlocks[curindex], MAX_DOWNLOAD_BLKSIZE, cl->download ));
 
 		if (cl->downloadBlockSize[curindex] < 0) {
 			// EOF right now
@@ -1404,9 +1358,9 @@ void SV_UserinfoChanged( client_t *cl ) {
     //
     if (cl->state != CS_FREE) {
         if (!oldname[0]) {
-            SV_PrintfClient(cl - svs.clients, "is using this name\n");
+            SV_PrintfClient((int)(cl - svs.clients), "is using this name\n");
         } else if (strcmp(oldname, cl->name)) {
-            SV_PrintfClient(cl - svs.clients, "has changed name (old name was '%s')\n", oldname);
+            SV_PrintfClient((int)(cl - svs.clients), "has changed name (old name was '%s')\n", oldname);
         }
     }
 
@@ -1484,9 +1438,9 @@ void SV_UserinfoChanged( client_t *cl ) {
 
 	val = Info_ValueForKey( cl->userinfo, "ip" );
 	if( val[0] )
-		len = strlen( ip ) - strlen( val ) + strlen( cl->userinfo );
+		len = (int)(strlen( ip ) - strlen( val ) + strlen( cl->userinfo ));
 	else
-		len = strlen( ip ) + 4 + strlen( cl->userinfo );
+		len = (int)(strlen( ip ) + 4 + strlen( cl->userinfo ));
 
 	if( len >= MAX_INFO_STRING )
 		SV_DropClient( cl, "userinfo string length exceeded" );
@@ -1506,7 +1460,7 @@ static void SV_UpdateUserinfo_f( client_t *cl ) {
 
 	SV_UserinfoChanged( cl );
 	// call prog code to allow overrides
-	ge->ClientUserinfoChanged( ( gentity_t * )SV_GentityNum( cl - svs.clients ), cl->userinfo );
+	ge->ClientUserinfoChanged( ( gentity_t * )SV_GentityNum( (int)(cl - svs.clients) ), cl->userinfo );
 }
 
 
@@ -1599,7 +1553,7 @@ void SV_ExecuteClientCommand( client_t *cl, const char *s, qboolean clientOK ) {
 		// pass unknown strings to the game
 		if (!u->name && sv.state == SS_GAME && (cl->state == CS_ACTIVE || cl->state == CS_PRIMED)) {
 			Cmd_Args_Sanitize();
-			ge->ClientCommand( ( gentity_t * )SV_GentityNum( cl - svs.clients ) );
+			ge->ClientCommand( ( gentity_t * )SV_GentityNum( (int)(cl - svs.clients) ) );
 
 			if (ge->errorMessage)
 			{
@@ -1699,7 +1653,7 @@ void SV_ClientThink (client_t *cl, usercmd_t *cmd) {
 		return;		// may have been kicked during the last usercmd
 	}
 
-	ge->ClientThink( ( gentity_t * )SV_GentityNum( cl - svs.clients ), cmd, &cl->lastEyeinfo );
+	ge->ClientThink( ( gentity_t * )SV_GentityNum( (int)(cl - svs.clients) ), cmd, &cl->lastEyeinfo );
 
 	err = ge->errorMessage;
 	if( err )

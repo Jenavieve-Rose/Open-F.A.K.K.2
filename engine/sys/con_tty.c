@@ -341,7 +341,7 @@ char *CON_Input( void )
 
 	if(ttycon_on)
 	{
-		avail = read(STDIN_FILENO, &key, 1);
+		avail = (int)(read(STDIN_FILENO, &key, 1));
 		if (avail != -1)
 		{
 			// we have something
@@ -408,13 +408,13 @@ char *CON_Input( void )
 					CON_Show();
 					return NULL;
 				}
-				avail = read(STDIN_FILENO, &key, 1);
+				avail = (int)(read(STDIN_FILENO, &key, 1));
 				if (avail != -1)
 				{
 					// VT 100 keys
 					if (key == '[' || key == 'O')
 					{
-						avail = read(STDIN_FILENO, &key, 1);
+						avail = (int)(read(STDIN_FILENO, &key, 1));
 						if (avail != -1)
 						{
 							switch (key)
@@ -480,7 +480,7 @@ char *CON_Input( void )
 		if(select (STDIN_FILENO + 1, &fdset, NULL, NULL, &timeout) == -1 || !FD_ISSET(STDIN_FILENO, &fdset))
 			return NULL;
 
-		len = read(STDIN_FILENO, text, sizeof(text));
+		len = (int)(read(STDIN_FILENO, text, sizeof(text)));
 		if (len == 0)
 		{ // eof!
 			stdin_active = qfalse;

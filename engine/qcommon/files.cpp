@@ -248,6 +248,7 @@ static	cvar_t		*fs_microsoftstorepath;
 
 static	cvar_t		*fs_basepath;
 static	cvar_t		*fs_basegame;
+static	cvar_t		*fs_language;		// fakk/<fs_language>/pak1.pk3 overlays pak1.pk3
 static	searchpath_t	*fs_searchpaths;
 static	int			fs_readCount;			// total bytes read
 static	int			fs_loadCount;			// total files read
@@ -1232,7 +1233,7 @@ qboolean FS_IsExt(const char *filename, const char *ext, int namelen)
 {
 	int extlen;
 
-	extlen = strlen(ext);
+	extlen = (int)(strlen(ext));
 
 	if(extlen > namelen)
 		return qfalse;
@@ -1373,7 +1374,7 @@ long FS_FOpenFileReadDir(const char *filename, searchpath_t *search, fileHandle_
 
 			if(filep)
 			{
-				len = FS_fplength(filep);
+				len = (int)(FS_fplength(filep));
 				fclose(filep);
 
 				if(len)
@@ -1418,7 +1419,7 @@ long FS_FOpenFileReadDir(const char *filename, searchpath_t *search, fileHandle_
 					// shaders, txt, arena files  by themselves do not count as a reference as 
 					// these are loaded from all pk3s 
 					// from every pk3 file.. 
-					len = strlen(filename);
+					len = (int)(strlen(filename));
 
 					if (!(pak->referenced & FS_GENERAL_REF))
 					{
@@ -1460,8 +1461,8 @@ long FS_FOpenFileReadDir(const char *filename, searchpath_t *search, fileHandle_
 
 					// open the file in the zip
 					unzOpenCurrentFile(fsh[*file].handleFiles.file.z);
-					fsh[*file].zipFilePos = pakFile->pos;
-					fsh[*file].zipFileLen = pakFile->len;
+					fsh[*file].zipFilePos = (int)pakFile->pos;
+					fsh[*file].zipFileLen = (int)pakFile->len;
 
 					if(fs_debug->integer)
 					{
@@ -1482,7 +1483,7 @@ long FS_FOpenFileReadDir(const char *filename, searchpath_t *search, fileHandle_
 
 		// if we are running restricted, the only files we
 		// will allow to come from the directory are .cfg files
-		len = strlen(filename);
+		len = (int)(strlen(filename));
 		// FIXME TTimo I'm not sure about the fs_numServerPaks test
 		// if you are using FS_ReadFile to find out if a file exists,
 		//   this test can make the search fail although the file is in the directory
@@ -1731,11 +1732,11 @@ int FS_Seek( fileHandle_t f, long offset, int origin ) {
 		if ( offset < 0 ) {
 			switch( origin ) {
 				case FS_SEEK_END:
-					remainder = fsh[f].zipFileLen + offset;
+					remainder = (int)(fsh[f].zipFileLen + offset);
 					break;
 
 				case FS_SEEK_CUR:
-					remainder = currentPosition + offset;
+					remainder = (int)(currentPosition + offset);
 					break;
 
 				case FS_SEEK_SET:
@@ -1751,16 +1752,16 @@ int FS_Seek( fileHandle_t f, long offset, int origin ) {
 			origin = FS_SEEK_SET;
 		} else {
 			if ( origin == FS_SEEK_END ) {
-				remainder = fsh[f].zipFileLen - currentPosition + offset;
+				remainder = (int)(fsh[f].zipFileLen - currentPosition + offset);
 			} else {
-				remainder = offset;
+				remainder = (int)offset;
 			}
 		}
 
 		switch( origin ) {
 			case FS_SEEK_SET:
 				if ( remainder == currentPosition ) {
-					return offset;
+					return (int)offset;
 				}
 				unzSetOffset(fsh[f].handleFiles.file.z, fsh[f].zipFilePos);
 				unzOpenCurrentFile(fsh[f].handleFiles.file.z);
@@ -1773,7 +1774,7 @@ int FS_Seek( fileHandle_t f, long offset, int origin ) {
 					remainder -= PK3_SEEK_BUFFER_SIZE;
 				}
 				FS_Read( buffer, remainder, f );
-				return offset;
+				return (int)offset;
 
 			default:
 				Com_Error( ERR_FATAL, "Bad origin in FS_Seek" );
@@ -1947,7 +1948,7 @@ long FS_ReadFileEx( const char *qpath, void **buffer, qboolean quiet ) {
 	}
 
 	// look for it in the filesystem or pack files
-	len = FS_FOpenFileRead( qpath, &h, qfalse, qtrue );
+	len = (int)(FS_FOpenFileRead( qpath, &h, qfalse, qtrue ));
 	if ( h == 0 ) {
 		if ( buffer ) {
 			*buffer = NULL;
@@ -2086,7 +2087,7 @@ int FS_WriteFile( const char *qpath, const void *buffer, int size ) {
 
 	FS_FCloseFile( f );
 
-	return len;
+	return (int)len;
 }
 
 /*
@@ -2164,9 +2165,9 @@ static pack_t *FS_LoadZipFile( const char *zipfile, const char *basename )
 		unzGoToNextFile(uf);
 	}
 
-	buildBuffer = (fileInPack_t*)Z_Malloc( (gi.number_entry * sizeof( fileInPack_t )) + len );
+	buildBuffer = (fileInPack_t*)Z_Malloc( (int)((gi.number_entry * sizeof( fileInPack_t )) + len) );
 	namePtr = ((char *) buildBuffer) + gi.number_entry * sizeof( fileInPack_t );
-	fs_headerLongs = (int*)Z_Malloc( ( gi.number_entry + 1 ) * sizeof(int) );
+	fs_headerLongs = (int*)Z_Malloc( (int)(( gi.number_entry + 1 ) * sizeof(int)) );
 	fs_headerLongs[ fs_numHeaderLongs++ ] = LittleLong( fs_checksumFeed );
 
 	// get the hash table size from the number of files in the zip
@@ -2193,7 +2194,7 @@ static pack_t *FS_LoadZipFile( const char *zipfile, const char *basename )
 	}
 
 	pack->handle = uf;
-	pack->numfiles = gi.number_entry;
+	pack->numfiles = (int)gi.number_entry;
 	unzGoToFirstFile(uf);
 
 	for (i = 0; i < gi.number_entry; i++)
@@ -2203,7 +2204,7 @@ static pack_t *FS_LoadZipFile( const char *zipfile, const char *basename )
 			break;
 		}
 		if (file_info.uncompressed_size > 0) {
-			fs_headerLongs[fs_numHeaderLongs++] = LittleLong(file_info.crc);
+			fs_headerLongs[fs_numHeaderLongs++] = LittleLong((int)file_info.crc);
 		}
 		Q_strlwr( filename_inzip );
 		hash = FS_HashFileName(filename_inzip, pack->hashSize);
@@ -2371,11 +2372,11 @@ char **FS_ListFilteredFiles( const char *path, const char *extension, const char
 		pExtension = "";
 	}
 
-	pathLength = strlen( path );
+	pathLength = (int)(strlen( path ));
 	if ( path[pathLength-1] == '\\' || path[pathLength-1] == '/' ) {
 		pathLength--;
 	}
-	extensionLength = strlen( extension );
+	extensionLength = (int)(strlen( extension ));
 	nfiles = 0;
 	FS_ReturnPath(path, zpath, &pathDepth);
 
@@ -2383,14 +2384,14 @@ char **FS_ListFilteredFiles( const char *path, const char *extension, const char
 		// enumerate extensions
 		pExtToken = strstr(pExtension, ";");
 		if (pExtToken) {
-			extensionLength = pExtToken - pExtension;
+			extensionLength = (int)(pExtToken - pExtension);
 			strncpy(currentExtension, pExtension, extensionLength);
 			currentExtension[extensionLength] = 0;
 			pExtToken++;
 		}
 		else {
 			strcpy(currentExtension, pExtension);
-			extensionLength = strlen(currentExtension);
+			extensionLength = (int)(strlen(currentExtension));
 		}
 
 		bDirSearch = qfalse;
@@ -2443,7 +2444,7 @@ char **FS_ListFilteredFiles( const char *path, const char *extension, const char
 					}
 					else {
 						// check for extension match
-						length = strlen( name );
+						length = (int)(strlen( name ));
 						if ( length < extensionLength ) {
 							continue;
 						}
@@ -2652,12 +2653,12 @@ void FS_GetModDescription( const char *modDir, char *description, int descriptio
 	FILE			*file;
 
 	Com_sprintf( descPath, sizeof ( descPath ), "%s%cdescription.txt", modDir, PATH_SEP );
-	nDescLen = FS_BaseDir_FOpenFileRead( descPath, &descHandle );
+	nDescLen = (int)(FS_BaseDir_FOpenFileRead( descPath, &descHandle ));
 
 	if ( nDescLen > 0 ) {
 		file = FS_FileForHandle(descHandle);
 		Com_Memset( description, 0, descriptionLen );
-		nDescLen = fread(description, 1, descriptionLen, file);
+		nDescLen = (int)(fread(description, 1, descriptionLen, file));
 		if (nDescLen >= 0) {
 			description[nDescLen] = '\0';
 		}
@@ -2743,7 +2744,7 @@ int	FS_GetModList( char *listbuf, int bufsize ) {
 			pDirs = Sys_ListFiles(path, "/", NULL, &nDirs, qfalse);
 			for (k = 0; k < nDirs; k++) {
 				// we only want to count directories ending with ".pk3dir"
-				if (FS_IsExt(pDirs[k], ".pk3dir", strlen(pDirs[k]))) {
+				if (FS_IsExt(pDirs[k], ".pk3dir", (int)(strlen(pDirs[k])))) {
 					nPakDirs++;
 				}
 			}
@@ -2757,11 +2758,11 @@ int	FS_GetModList( char *listbuf, int bufsize ) {
 		}
 
 		if (nPaks > 0 || nPakDirs > 0) {
-			nLen = strlen(name) + 1;
+			nLen = (int)(strlen(name) + 1);
 			// nLen is the length of the mod path
 			// we need to see if there is a description available
 			FS_GetModDescription(name, description, sizeof(description));
-			nDescLen = strlen(description) + 1;
+			nDescLen = (int)(strlen(description) + 1);
 
 			if (nTotal + nLen + 1 + nDescLen + 1 < bufsize) {
 				strcpy(listbuf, name);
@@ -3051,13 +3052,99 @@ void FS_Which_f( void ) {
 //===========================================================================
 
 
+/*
+================
+paksort
+
+Orders pk3 names so that digit runs compare by value: pak2 before pak10.
+The FAKK2 retail set is pak0, pak1, pak4 and pak5, mounted in that order so
+each later pak overrides the earlier ones.
+================
+*/
 static int QDECL paksort(const void *a, const void *b) {
-	char	*aa, *bb;
+	const char	*aa, *bb;
 
-	aa = *(char **)a;
-	bb = *(char **)b;
+	aa = *(const char * const *)a;
+	bb = *(const char * const *)b;
 
-	return FS_PathCmp( aa, bb );
+	while ( *aa && *bb ) {
+		if ( isdigit( (unsigned char)*aa ) && isdigit( (unsigned char)*bb ) ) {
+			const char *ea = aa, *eb = bb;
+			size_t la, lb;
+			int c;
+
+			while ( *aa == '0' && isdigit( (unsigned char)aa[1] ) ) aa++;
+			while ( *bb == '0' && isdigit( (unsigned char)bb[1] ) ) bb++;
+			for ( ea = aa; isdigit( (unsigned char)*ea ); ea++ ) {}
+			for ( eb = bb; isdigit( (unsigned char)*eb ); eb++ ) {}
+			la = (size_t)( ea - aa );
+			lb = (size_t)( eb - bb );
+			if ( la != lb ) {
+				return la < lb ? -1 : 1;
+			}
+			c = strncmp( aa, bb, la );
+			if ( c ) {
+				return c;
+			}
+			aa = ea;
+			bb = eb;
+			continue;
+		}
+		{
+			int ca = tolower( (unsigned char)*aa ), cb = tolower( (unsigned char)*bb );
+			if ( ca == '\\' ) ca = '/';
+			if ( cb == '\\' ) cb = '/';
+			if ( ca != cb ) {
+				return ca < cb ? -1 : 1;
+			}
+		}
+		aa++;
+		bb++;
+	}
+	return (unsigned char)*aa - (unsigned char)*bb;
+}
+
+/*
+================
+FS_AddLanguagePak
+
+FAKK2 ships one pak1.pk3 per language in fakk/<language>/; the retail
+installer copies the chosen one over fakk/pak1.pk3. Instead of copying, the
+pak named by fs_language is mounted directly above pak1.pk3, so its files
+override pak1 while pak4 and pak5 still override both.
+================
+*/
+qboolean FS_InvalidGameDir( const char *gamedir );
+
+static void FS_AddLanguagePak( const char *path, const char *dir, const char *curpath ) {
+	char		language[MAX_QPATH];
+	char		*pakfile;
+	pack_t		*pak;
+	searchpath_t *search;
+
+	if ( !fs_language || !fs_language->string[0] ) {
+		return;
+	}
+	Q_strncpyz( language, fs_language->string, sizeof( language ) );
+	if ( FS_InvalidGameDir( language ) ) {
+		Com_Printf( S_COLOR_YELLOW "WARNING: ignoring invalid fs_language '%s'\n", language );
+		return;
+	}
+
+	pakfile = FS_BuildOSPath( path, dir, va( "%s/pak1.pk3", language ) );
+	if ( ( pak = FS_LoadZipFile( pakfile, "pak1.pk3" ) ) == 0 ) {
+		Com_Printf( S_COLOR_YELLOW "WARNING: no %s/pak1.pk3 for fs_language '%s'\n", dir, language );
+		return;
+	}
+
+	Q_strncpyz( pak->pakPathname, curpath, sizeof( pak->pakPathname ) );
+	Q_strncpyz( pak->pakGamename, dir, sizeof( pak->pakGamename ) );
+	fs_packFiles += pak->numfiles;
+
+	search = (searchpath_t*)Z_Malloc( sizeof( searchpath_t ) );
+	search->pack = pak;
+	search->next = fs_searchpaths;
+	fs_searchpaths = search;
 }
 
 static void FS_SortOriginalPaks(char **pakfiles, int numfiles, const char** originalPaks, int numOriginalPaks)
@@ -3177,12 +3264,16 @@ void FS_AddGameDirectory(const char *path, const char *dir) {
 			search->next = fs_searchpaths;
 			fs_searchpaths = search;
 
+			if ( !Q_stricmp( pakfiles[pakfilesi], "pak1.pk3" ) ) {
+				FS_AddLanguagePak( path, dir, curpath );
+			}
+
 			pakfilesi++;
 		}
 		else {
 			// The next .pk3dir is before the next .pk3 file
 			// But wait, this could be any directory, we're filtering to only ending with ".pk3dir" here.
-			len = strlen(pakdirs[pakdirsi]);
+			len = (int)(strlen(pakdirs[pakdirsi]));
 			if (!FS_IsExt(pakdirs[pakdirsi], ".pk3dir", len)) {
 				// This isn't a .pk3dir! Next!
 				pakdirsi++;
@@ -3584,6 +3675,7 @@ static void FS_Startup(const char* gameName)
 	fs_homestatepath = Cvar_Get ("fs_homestatepath", statePath, CVAR_INIT|CVAR_PROTECTED );
 	fs_gamedirvar = Cvar_Get ("fs_game", "", CVAR_INIT|CVAR_SYSTEMINFO );
 	fs_restrict = Cvar_Get( "fs_restrict", "", CVAR_INIT );
+	fs_language = Cvar_Get( "fs_language", "", CVAR_INIT|CVAR_ARCHIVE );
 	fs_steampath = Cvar_Get ("fs_steampath", Sys_SteamPath(), CVAR_INIT|CVAR_PROTECTED );
 	fs_gogpath = Cvar_Get ("fs_gogpath", Sys_GogPath(), CVAR_INIT|CVAR_PROTECTED );
 	fs_microsoftstorepath = Cvar_Get ("fs_microsoftstorepath", Sys_MicrosoftStorePath(), CVAR_INIT|CVAR_PROTECTED );
@@ -4164,7 +4256,7 @@ int		FS_FOpenFileByMode( const char *qpath, fileHandle_t *f, fsMode_t mode ) {
 
 	switch( mode ) {
 		case FS_READ:
-			r = FS_FOpenFileRead( qpath, f, qtrue, qfalse );
+			r = (int)(FS_FOpenFileRead( qpath, f, qtrue, qfalse ));
 			break;
 		case FS_WRITE:
 			*f = FS_FOpenFileWrite_HomeData( qpath );
@@ -4202,9 +4294,9 @@ int		FS_FOpenFileByMode( const char *qpath, fileHandle_t *f, fsMode_t mode ) {
 int		FS_FTell( fileHandle_t f ) {
 	int pos;
 	if (fsh[f].zipFile == qtrue) {
-		pos = unztell(fsh[f].handleFiles.file.z);
+		pos = (int)(unztell(fsh[f].handleFiles.file.z));
 	} else {
-		pos = ftell(fsh[f].handleFiles.file.o);
+		pos = (int)(ftell(fsh[f].handleFiles.file.o));
 	}
 	return pos;
 }

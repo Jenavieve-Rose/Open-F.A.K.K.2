@@ -131,7 +131,7 @@ char *SV_GetConfigstring( int index )
 		return NULL;
 	}
 
-	buffer = Hunk_AllocateTempMemory( strlen( sv.configstrings[ index ] ) + 1 );
+	buffer = Hunk_AllocateTempMemory( (int)(strlen( sv.configstrings[ index ] ) + 1) );
 
 	strcpy( buffer, sv.configstrings[index] );
 

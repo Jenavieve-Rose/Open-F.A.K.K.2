@@ -206,7 +206,7 @@ static qboolean Sys_WritePIDFile( const char *gamedir )
 		char  pidBuffer[ 64 ] = { 0 };
 		int   pid;
 
-		pid = fread( pidBuffer, sizeof( char ), sizeof( pidBuffer ) - 1, f );
+		pid = (int)(fread( pidBuffer, sizeof( char ), sizeof( pidBuffer ) - 1, f ));
 		fclose( f );
 
 		if(pid > 0)
@@ -478,7 +478,7 @@ int Sys_FileTime( char *path )
 	if (stat (path,&buf) == -1)
 		return -1;
 
-	return buf.st_mtime;
+	return (int)buf.st_mtime;
 }
 
 /*
@@ -533,7 +533,7 @@ void *Sys_LoadDll(const char *name, qboolean useSystemLib)
 		if(!*topDir)
 			topDir = ".";
 
-		len = Com_sprintf(libPath, sizeof(libPath), "%s%c%s", topDir, PATH_SEP, name);
+		len = (int)(Com_sprintf(libPath, sizeof(libPath), "%s%c%s", topDir, PATH_SEP, name));
 		if(len < sizeof(libPath))
 		{
 			Com_Printf("Trying to load \"%s\" from \"%s\"...\n", name, topDir);
@@ -553,7 +553,7 @@ void *Sys_LoadDll(const char *name, qboolean useSystemLib)
 			
 			if(FS_FilenameCompare(topDir, basePath))
 			{
-				len = Com_sprintf(libPath, sizeof(libPath), "%s%c%s", basePath, PATH_SEP, name);
+				len = (int)(Com_sprintf(libPath, sizeof(libPath), "%s%c%s", basePath, PATH_SEP, name));
 				if(len < sizeof(libPath))
 				{
 					Com_Printf("Trying to load \"%s\" from \"%s\"...\n", name, basePath);
@@ -828,6 +828,11 @@ int main( int argc, char **argv )
 
 	Sys_ParseArgs( argc, argv );
 	Sys_SetBinaryPath( Sys_Dirname( argv[ 0 ] ) );
+#ifdef __APPLE__
+	if ( Sys_RetailBasePath() ) {
+		Sys_SetDefaultInstallPath( Sys_RetailBasePath() );
+	} else
+#endif
 	Sys_SetDefaultInstallPath( DEFAULT_BASEDIR );
 
 	// Concatenate the command line for passing to Com_Init

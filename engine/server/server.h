@@ -416,7 +416,10 @@ void SV_RemoveOperatorCommands (void);
 
 int SV_RateMsec(client_t *client);
 
-void SV_PrintfClient(int clientNum, const char *fmt, ...);
+void SV_PrintfClient(int clientNum, const char *fmt, ...) Q_PRINTF_FUNC(2, 3);
+void SV_GameSendServerCommand( int clientNum, const char *text, ... ) Q_PRINTF_FUNC(2, 3);
+void PF_centerprintf( gentity_t *ent, const char *fmt, ... ) Q_PRINTF_FUNC(2, 3);
+void PF_locationprintf( gentity_t *ent, int x, int y, const char *fmt, ... ) Q_PRINTF_FUNC(4, 5);
 
 void SV_ArchiveHudDrawElements( qboolean loading );
 void SV_HudDrawShader( int iInfo, const char *name );
@@ -615,7 +618,7 @@ void SV_Netchan_Transmit( client_t *client, msg_t *msg);
 int SV_Netchan_TransmitNextFragment( client_t *client );
 qboolean SV_Netchan_Process( client_t *client, msg_t *msg );
 void SV_Netchan_FreeQueue(client_t *client);
-void SV_NET_OutOfBandPrint(netprofclient_t* netprof, netadr_t adr, const char* format, ...);
+void SV_NET_OutOfBandPrint(netprofclient_t* netprof, netadr_t adr, const char* format, ...) Q_PRINTF_FUNC(3, 4);
 void SV_NET_UpdateClientNetProfileInfo(netprofclient_t* netprofile, int rate);
 void SV_NET_UpdateAllNetProfileInfo();
 void SV_NET_CalcTotalNetProfile(netprofclient_t* netprofile, qboolean server);

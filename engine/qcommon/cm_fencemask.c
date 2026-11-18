@@ -38,7 +38,7 @@ qboolean CM_LoadFTX(const char *name, byte **pic, int *width, int *height)
     ftx_t        header;
 
     *pic   = NULL;
-    length = FS_FOpenFileRead(name, &h, qtrue, qtrue);
+    length = (int)(FS_FOpenFileRead(name, &h, qtrue, qtrue));
     if (length <= 0) {
         return qtrue;
     }
@@ -87,7 +87,7 @@ qboolean CM_LoadTGA(const char *name, byte **pic, int *width, int *height)
     //
     // load the file
     //
-    length = FS_ReadFile(name, (void **)&buffer);
+    length = (int)(FS_ReadFile(name, (void **)&buffer));
     if (!buffer) {
         return qfalse;
     }
@@ -280,7 +280,7 @@ qboolean CM_LoadFCM(const char *szName, cfencemask_t **pMask)
     COM_StripExtension(szName, tempName, sizeof(tempName));
     strcat(tempName, ".fcm");
 
-    length = FS_FOpenFileRead(tempName, &h, qtrue, qtrue);
+    length = (int)(FS_FOpenFileRead(tempName, &h, qtrue, qtrue));
     if (length <= 0) {
         return qfalse;
     }

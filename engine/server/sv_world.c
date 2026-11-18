@@ -419,7 +419,7 @@ static void SV_AreaEntities_r( worldSector_t *node, areaParms_t *ap ) {
 					return;
 				}
 
-				ap->list[ ap->count ] = check - sv.svEntities;
+				ap->list[ ap->count ] = (int)(check - sv.svEntities);
 				ap->count++;
 			}
 
