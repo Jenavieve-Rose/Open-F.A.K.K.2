@@ -53,7 +53,7 @@ void MSG_InitOOB( msg_t *buf, byte *data, size_t length );
 void MSG_Clear (msg_t *buf);
 void MSG_WriteData (msg_t *buf, const void *data, size_t length);
 void MSG_Bitstream(msg_t* buf);
-qboolean MSG_IsProtocolVersion15();
+qboolean MSG_IsProtocolVersion15(void);
 
 // TTimo
 // copy a msg_t in case we need to store it as is for a bit
@@ -762,6 +762,7 @@ void FS_PureServerSetLoadedPaks( const char *pakSums, const char *pakNames );
 
 qboolean FS_CheckDirTraversal(const char *checkdir);
 qboolean FS_IsSafeWritePath( const char *qpath );
+int		FS_PackFileCount( void );
 qboolean FS_idPak(const char *pak, const char *base);
 qboolean FS_ComparePaks( char *neededpaks, int len, qboolean dlstring );
 
@@ -771,7 +772,7 @@ void FS_Remove_HomeData( const char *homePath );
 void	FS_FilenameCompletion( const char *dir, const char *ext,
 		qboolean stripExt, void(*callback)(const char *s), qboolean allowNonPureFilesOnDisk );
 
-const char* FS_GetCurrentGameDir();
+const char* FS_GetCurrentGameDir(void);
 void	FS_GetRelativeFilename( const char *currentDirectory, const char *absoluteFilename, char *out, size_t destlen );
 
 void FS_FileTime(const char* filename, char* date, char* size);
@@ -1070,7 +1071,7 @@ void Com_Shutdown( void );
 
 qboolean Com_SanitizeName( const char *pszOldName, char *pszNewName, size_t bufferSize );
 const char *Com_GetArchiveFileName( const char *filename, const char *extension );
-const char *Com_GetArchiveFolder();
+const char *Com_GetArchiveFolder(void);
 void Com_WipeSavegame( const char *savename );
 qboolean Com_ShiftedStrStr(const char* shifted, const char* name, int offset);
 qboolean COM_IsMapValid(const char* name);
@@ -1093,8 +1094,8 @@ void CL_InitKeyCommands( void );
 // config files, but the rest of client startup will happen later
 
 void CL_Init( void );
-void CL_Disconnect();
-void CL_AbnormalDisconnect();
+void CL_Disconnect(void);
+void CL_AbnormalDisconnect(void);
 void CL_Shutdown(const char *finalmsg, qboolean disconnect, qboolean quit);
 qboolean CL_FinishedIntro(void);
 void CL_FinishedStartStage(void);
@@ -1191,17 +1192,17 @@ void IN_GetMousePosition(int *x, int *y);
 
 typedef void (*pCursorFree)(byte *pic);
 qboolean IN_SetCursorFromImage(const byte *pic, int width, int height, pCursorFree cursorFreeFn);
-void IN_FreeCursor();
-qboolean IN_IsCursorActive();
+void IN_FreeCursor(void);
+qboolean IN_IsCursorActive(void);
 
-void Com_Pause();
-void Com_Unpause();
-void Com_FakePause();
-void Com_FakeUnpause();
-void Com_Pause_f();
+void Com_Pause(void);
+void Com_Unpause(void);
+void Com_FakePause(void);
+void Com_FakeUnpause(void);
+void Com_Pause_f(void);
 void SV_SoundCallback( int entnum, int channel_number, const char *name );
 
-int R_CountTextureMemory();
+int R_CountTextureMemory(void);
 /*
 ==============================================================
 

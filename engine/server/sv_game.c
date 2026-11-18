@@ -107,7 +107,7 @@ void SV_ClearCGMessage (int iClient)
 	g_CGMRecieve[iClient] = 0;
 }
 
-void SV_ClearAllCGMessages ()
+void SV_ClearAllCGMessages (void)
 {
 	cgm_t *pCGM;
 	int i;
@@ -148,7 +148,7 @@ void SV_InitCGMessage (int iClient)
 	g_CGMRecieve[iClient] = 0;
 }
 
-void SV_InitAllCGMessages ()
+void SV_InitAllCGMessages (void)
 {
 	int i;
 
@@ -395,7 +395,7 @@ void PF_MSG_StartCGM (int type)
 	}
 }
 
-void PF_MSG_EndCGM ()
+void PF_MSG_EndCGM (void)
 {
 	memset(g_CGMRecieve,0,sizeof(g_CGMRecieve));
 }
@@ -409,7 +409,7 @@ void PF_MSG_SetClient (int iClient)
 	}
 }
 
-void MSG_SetBroadcastAll()
+void MSG_SetBroadcastAll(void)
 {
 	cgm_t *pCGM;
 	client_t* client;

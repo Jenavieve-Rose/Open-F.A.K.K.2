@@ -236,7 +236,7 @@ typedef struct gameImport_s {
     void (*DPrintf2)(const char *format, ...);
     void (*DebugPrintf)(const char *format, ...);
     void (*Error)(int level, const char *format, ...);
-    int (*Milliseconds)();
+    int (*Milliseconds)(void);
     const char *(*LV_ConvertString)(const char *string);
 
     // Added in 2.0
@@ -250,9 +250,9 @@ typedef struct gameImport_s {
     cvar_t *(*NextCvar)(cvar_t *var);
     void (*Cvar_CheckRange)(cvar_t* var, float min, float max, qboolean integral);
 
-    int (*Argc)();
+    int (*Argc)(void);
     char *(*Argv)(int arg);
-    char *(*Args)();
+    char *(*Args)(void);
     void (*AddCommand)(const char *cmdName, xcommand_t cmdFunction);
     long (*FS_ReadFile)(const char *qpath, void **buffer, qboolean quiet);
     void (*FS_FreeFile)(void *buffer);
@@ -293,11 +293,11 @@ typedef struct gameImport_s {
     void (*MSG_WriteCoord)(float f);
     void (*MSG_WriteDir)(vec3_t dir);
     void (*MSG_StartCGM)(int type);
-    void (*MSG_EndCGM)();
+    void (*MSG_EndCGM)(void);
     void (*MSG_SetClient)(int client);
     void (*SetBroadcastVisible)(const vec3_t pos, const vec3_t posB);
     void (*SetBroadcastHearable)(const vec3_t pos, const vec3_t posB);
-    void (*SetBroadcastAll)();
+    void (*SetBroadcastAll)(void);
     void (*setConfigstring)(int index, const char *val);
     char *(*getConfigstring)(int index);
     void (*SetUserinfo)(int index, const char *val);
@@ -368,7 +368,7 @@ typedef struct gameImport_s {
     dtiki_t *(*modeltiki)(const char *name);
     dtikianim_t *(*modeltikianim)(const char *name);
     void (*SetLightStyle)(int index, const char *data);
-    const char *(*GameDir)();
+    const char *(*GameDir)(void);
     qboolean (*setmodel)(gentity_t *ent, const char *name);
     void (*clearmodel)(gentity_t *ent);
     int (*TIKI_NumAnims)(dtiki_t *tiki);
@@ -427,8 +427,8 @@ typedef struct gameImport_s {
 
     qboolean (*GlobalAlias_Add)(const char *alias, const char *name, const char *parameters);
     const char *(*GlobalAlias_FindRandom)(const char *alias, AliasListNode_t **ret);
-    void (*GlobalAlias_Dump)();
-    void (*GlobalAlias_Clear)();
+    void (*GlobalAlias_Dump)(void);
+    void (*GlobalAlias_Clear)(void);
 
     void (*centerprintf)(gentity_t *ent, const char *format, ...);
     void (*locationprintf)(gentity_t *ent, int x, int y, const char *format, ...);
@@ -465,9 +465,9 @@ typedef struct gameImport_s {
     void (*Pushmenu)(int client, const char *name);
     void (*HideMouseCursor)(int client);
     void (*ShowMouseCursor)(int client);
-    const char *(*MapTime)();
+    const char *(*MapTime)(void);
     void (*LoadResource)(const char *name);
-    void (*ClearResource)();
+    void (*ClearResource)(void);
     int (*Key_StringToKeynum)(const char *str);
     const char *(*Key_KeynumToBindString)(int keyNum);
     void (*Key_GetKeysForCommand)(const char *command, int *key1, int *key2);
@@ -517,7 +517,7 @@ typedef struct gameExport_s {
     void (*Precache)(void);
 
     void (*SetMap)(const char *mapName);
-    void (*Restart)();
+    void (*Restart)(void);
     void (*SetTime)(int svsStartTime, int svsTime);
 
     // each new level entered will cause a call to SpawnEntities
@@ -541,8 +541,8 @@ typedef struct gameExport_s {
 
     void (*ServerSpawned)(void);
 
-    void (*RegisterSounds)();
-    qboolean (*AllowPaused)();
+    void (*RegisterSounds)(void);
+    qboolean (*AllowPaused)(void);
 
     // ConsoleCommand will be called when a command has been issued
     // that is not recognized as a builtin function.
@@ -573,8 +573,8 @@ typedef struct gameExport_s {
     //
 
     /** Add more information related to game */
-    unsigned int (*GetNumSimulatedPlayers)();
-    const char * (*GetSimulatedPlayersSkill)();
+    unsigned int (*GetNumSimulatedPlayers)(void);
+    const char * (*GetSimulatedPlayersSkill)(void);
 
     //
     // global variables shared between game and server

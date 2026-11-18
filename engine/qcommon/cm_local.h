@@ -273,7 +273,7 @@ cfencemask_t *CM_GetFenceMask( const char *szMaskName );
 qboolean CM_TraceThroughFence( traceWork_t *tw, cbrush_t *brush, cbrushside_t *side, float fTraceFraction );
 
 // cm_trace_obfuscation.cpp
-obfuscation_t* CM_SetupObfuscationMapping();
+obfuscation_t* CM_SetupObfuscationMapping(void);
 void CM_ReleaseObfuscationMapping(obfuscation_t* obfuscation);
 void CM_ObfuscationForShader(obfuscation_t* list, const char* shaderName, float* widthDensity, float* heightDensity);
 

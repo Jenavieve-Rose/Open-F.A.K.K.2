@@ -2384,7 +2384,7 @@ SV_DoSaveGame
 static qboolean bSavegame;
 #endif
 
-qboolean SV_DoSaveGame()
+qboolean SV_DoSaveGame(void)
 {
 #ifndef DEDICATED
 	if (bSavegame) {

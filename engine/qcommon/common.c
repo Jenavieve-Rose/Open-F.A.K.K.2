@@ -2418,7 +2418,7 @@ const char *Com_GetArchiveFileName( const char *filename, const char *extension 
 	return name;
 }
 
-const char *Com_GetArchiveFolder()
+const char *Com_GetArchiveFolder(void)
 {
 	static char name[ 256 ];
 	char trimmedconfig[ 256 ];

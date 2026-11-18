@@ -4270,7 +4270,7 @@ SSE2 and above --> `3640.00269` (int `1164148747`).
 SSE and below  --> `3640.00293` (int `1164148748`).
 =================
 */
-qboolean FloatRoundedBitError() {
+qboolean FloatRoundedBitError(void) {
     float a, b, c;
     float value;
 

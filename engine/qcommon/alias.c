@@ -31,7 +31,7 @@ static AliasList_t *Aliases;
 // Changed in OPM
 static AliasListNode_t *foundlist[256];
 
-AliasListNode_t *AliasListNode_New()
+AliasListNode_t *AliasListNode_New(void)
 {
     AliasListNode_t *node = Z_TagMalloc(sizeof(AliasListNode_t), TAG_TIKI);
 
@@ -447,7 +447,7 @@ AliasListNode_t *Alias_ListFindNode(AliasList_t *list, const char *alias)
     return NULL;
 }
 
-float randweight()
+float randweight(void)
 {
     return ((float)(rand() & 0x7fff)) / ((float)0x8000);
 }
@@ -528,6 +528,7 @@ void Alias_ListFindRandomRange(
 
     convalias[length] = 0;
 
+    index = 0;
     l = 0;
     r = list->num_in_list - 1;
     while (r >= l) {
@@ -636,7 +637,7 @@ const char *Alias_FindRandom(const char *alias, AliasListNode_t **ret)
     return Alias_ListFindRandom(Aliases, alias, ret);
 }
 
-void Alias_Dump()
+void Alias_Dump(void)
 {
     if (!Aliases) {
         Aliases = AliasList_New("Global");
@@ -644,7 +645,7 @@ void Alias_Dump()
     Alias_ListDump(Aliases);
 }
 
-void Alias_Clear()
+void Alias_Clear(void)
 {
     if (!Aliases) {
         Aliases = AliasList_New("Global");
@@ -652,7 +653,7 @@ void Alias_Clear()
     Alias_ListClear(Aliases);
 }
 
-AliasList_t *Alias_GetGlobalList()
+AliasList_t *Alias_GetGlobalList(void)
 {
     return Aliases;
 }

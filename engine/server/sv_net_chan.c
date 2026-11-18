@@ -197,7 +197,7 @@ void SV_NET_UpdateClientNetProfileInfo(netprofclient_t* netprofile, int rate) {
 SV_NET_UpdateAllNetProfileInfo
 =================
 */
-void SV_NET_UpdateAllNetProfileInfo() {
+void SV_NET_UpdateAllNetProfileInfo(void) {
 	client_t *client;
 	int i;
 

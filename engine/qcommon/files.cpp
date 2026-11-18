@@ -215,7 +215,8 @@ typedef struct {
 	unzFile			handle;						// handle to zip file
 	unsigned int	checksum;					// regular checksum
 	int				pure_checksum;				// checksum for pure
-	int				numfiles;					// number of files in pk3
+	int				numfiles;					// number of entries in pk3, directories included
+	int				numRealFiles;				// entries that are files, not directories
 	int				referenced;					// referenced file flags
 	int				hashSize;					// hash table size (power of 2)
 	fileInPack_t*	*hashTable;					// hash table
@@ -326,6 +327,17 @@ FILE*		missingFiles = NULL;
 FS_Initialized
 ==============
 */
+
+/*
+================
+FS_PackFileCount
+
+Files (not directory entries) across every mounted pk3.
+================
+*/
+int FS_PackFileCount( void ) {
+	return fs_packFiles;
+}
 
 qboolean FS_Initialized( void ) {
 	return (fs_searchpaths != NULL);
@@ -2195,8 +2207,6 @@ static pack_t *FS_LoadZipFile( const char *zipfile, const char *basename )
 	if (err != UNZ_OK)
 		return NULL;
 
-	fs_packFiles += gi.number_entry;
-
 	len = 0;
 	unzGoToFirstFile(uf);
 	for (i = 0; i < gi.number_entry; i++)
@@ -2239,6 +2249,7 @@ static pack_t *FS_LoadZipFile( const char *zipfile, const char *basename )
 
 	pack->handle = uf;
 	pack->numfiles = (int)gi.number_entry;
+	pack->numRealFiles = 0;
 	unzGoToFirstFile(uf);
 
 	for (i = 0; i < gi.number_entry; i++)
@@ -2251,6 +2262,9 @@ static pack_t *FS_LoadZipFile( const char *zipfile, const char *basename )
 			fs_headerLongs[fs_numHeaderLongs++] = LittleLong((int)file_info.crc);
 		}
 		Q_strlwr( filename_inzip );
+		if ( filename_inzip[0] && filename_inzip[strlen( filename_inzip ) - 1] != '/' ) {
+			pack->numRealFiles++;
+		}
 		hash = FS_HashFileName(filename_inzip, pack->hashSize);
 		buildBuffer[i].name = namePtr;
 		strcpy( buildBuffer[i].name, filename_inzip );
@@ -2991,7 +3005,7 @@ void FS_Path_f( void ) {
 	Com_Printf( "Current search path:\n" );
 	for( s = fs_searchpaths; s; s = s->next ) {
 		if( s->pack ) {
-			Com_Printf( "%s (%i files)\n", s->pack->pakFilename, s->pack->numfiles );
+			Com_Printf( "%s (%i files)\n", s->pack->pakFilename, s->pack->numRealFiles );
 			if( fs_numServerPaks ) {
 				if( !FS_PakIsPure( s->pack ) ) {
 					Com_Printf( "    not on the pure list\n" );
@@ -3183,7 +3197,7 @@ static void FS_AddLanguagePak( const char *path, const char *dir, const char *cu
 
 	Q_strncpyz( pak->pakPathname, curpath, sizeof( pak->pakPathname ) );
 	Q_strncpyz( pak->pakGamename, dir, sizeof( pak->pakGamename ) );
-	fs_packFiles += pak->numfiles;
+	fs_packFiles += pak->numRealFiles;
 
 	search = (searchpath_t*)Z_Malloc( sizeof( searchpath_t ) );
 	search->pack = pak;
@@ -3280,7 +3294,7 @@ void FS_AddGameDirectory(const char *path, const char *dir) {
 			// store the game name for downloading
 			Q_strncpyz(pak->pakGamename, dir, sizeof(pak->pakGamename));
 
-			fs_packFiles += pak->numfiles;
+			fs_packFiles += pak->numRealFiles;
 
 			search = (searchpath_t*)Z_Malloc(sizeof(searchpath_t));
 			search->pack = pak;
@@ -3567,6 +3581,7 @@ void FS_Shutdown( qboolean closemfp ) {
 
 	// any FS_ calls will now be an error until reinitialized
 	fs_searchpaths = NULL;
+	fs_packFiles = 0;
 
 	Cmd_RemoveCommand( "path" );
 	Cmd_RemoveCommand( "dir" );

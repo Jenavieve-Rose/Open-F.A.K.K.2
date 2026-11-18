@@ -47,10 +47,10 @@ void CL_PacketEvent( netadr_t from, msg_t *msg ) {
 void CL_CharEvent( int key ) {
 }
 
-void CL_Disconnect() {
+void CL_Disconnect(void) {
 }
 
-void CL_AbnormalDisconnect() {
+void CL_AbnormalDisconnect(void) {
 }
 
 void CL_MapLoading( qboolean flush, const char *pszMapName ) {
@@ -111,7 +111,7 @@ qboolean CL_FinishedIntro( void ) {
 	return qtrue;
 }
 
-int R_CountTextureMemory() {
+int R_CountTextureMemory(void) {
     return 0;
 }
 

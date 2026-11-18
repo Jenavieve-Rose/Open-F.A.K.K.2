@@ -35,9 +35,9 @@ extern "C" {
 
 
 
-void Sys_PrepareBackTrace();
-void Sys_PrintBackTrace();
-void Sys_PlatformInit_New();
+void Sys_PrepareBackTrace(void);
+void Sys_PrintBackTrace(void);
+void Sys_PlatformInit_New(void);
 
 
 #ifdef __cplusplus

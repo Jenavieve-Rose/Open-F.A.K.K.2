@@ -31,7 +31,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 Sys_PlatformInit_New
 ==================
 */
-void Sys_PlatformInit_New() {
+void Sys_PlatformInit_New(void) {
 
 }
 
@@ -40,7 +40,7 @@ void Sys_PlatformInit_New() {
 Sys_PrepareBackTrace
 ==================
 */
-void Sys_PrepareBackTrace() {
+void Sys_PrepareBackTrace(void) {
 }
 
 /*
@@ -48,7 +48,7 @@ void Sys_PrepareBackTrace() {
 Sys_PrintBackTrace
 ==================
 */
-void Sys_PrintBackTrace() {
+void Sys_PrintBackTrace(void) {
     void* backtrace_arr[128];
     char** backtrace_symbols_arr;
     size_t backtrace_size;

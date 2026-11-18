@@ -1302,7 +1302,7 @@ void SV_CleanupNonPVSSound(void)
 SV_HandleNonPVSSound
 ===============
 */
-void SV_HandleNonPVSSound()
+void SV_HandleNonPVSSound(void)
 {
 	gentity_t *ent;
 	int i;
@@ -1323,7 +1323,7 @@ void SV_HandleNonPVSSound()
 SV_ApplyOriginalConfigTweaks
 ===============
 */
-void SV_ApplyOriginalConfigTweaks()
+void SV_ApplyOriginalConfigTweaks(void)
 {
 }
 
@@ -1332,7 +1332,7 @@ void SV_ApplyOriginalConfigTweaks()
 SV_ApplyFirstConfigTweaks
 ===============
 */
-void SV_ApplyFirstConfigTweaks()
+void SV_ApplyFirstConfigTweaks(void)
 {
     cvar_t *var;
     cvar_t *next;

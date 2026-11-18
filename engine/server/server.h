@@ -409,7 +409,7 @@ qboolean SV_ArchiveServerFile( qboolean loading, qboolean autosave );
 void SV_Loadgame_f( void );
 void SV_SavegameFilename( const char *name, char *fileName, int length );
 qboolean SV_AllowSaveGame( void );
-qboolean SV_DoSaveGame();
+qboolean SV_DoSaveGame(void);
 void SV_SaveGame( const char *gamename, qboolean autosave );
 void SV_Savegame_f( void );
 void SV_Autosavegame_f( void );
@@ -440,10 +440,10 @@ void SV_SpawnServer( const char *server, qboolean loadgame, qboolean restart, qb
 
 // Added in OPM
 int SV_PVSSoundIndex(const char* name, qboolean streamed);
-void SV_HandleNonPVSSound();
+void SV_HandleNonPVSSound(void);
 
-void SV_ApplyOriginalConfigTweaks();
-void SV_ApplyFirstConfigTweaks();
+void SV_ApplyOriginalConfigTweaks(void);
+void SV_ApplyFirstConfigTweaks(void);
 
 
 //
@@ -512,7 +512,7 @@ void		SV_ShutdownGameProgs ( void );
 qboolean	SV_inPVS (const vec3_t p1, const vec3_t p2);
 // su44: MoHAA game -> cgame messages
 void SV_WriteCGMToClient (client_t *client, msg_t *msg);
-void SV_InitAllCGMessages ();
+void SV_InitAllCGMessages (void);
 
 //
 // sv_snd.c
@@ -588,7 +588,7 @@ qboolean SV_Netchan_Process( client_t *client, msg_t *msg );
 void SV_Netchan_FreeQueue(client_t *client);
 void SV_NET_OutOfBandPrint(netprofclient_t* netprof, netadr_t adr, const char* format, ...) Q_PRINTF_FUNC(3, 4);
 void SV_NET_UpdateClientNetProfileInfo(netprofclient_t* netprofile, int rate);
-void SV_NET_UpdateAllNetProfileInfo();
+void SV_NET_UpdateAllNetProfileInfo(void);
 void SV_NET_CalcTotalNetProfile(netprofclient_t* netprofile, qboolean server);
 
 #ifdef __cplusplus

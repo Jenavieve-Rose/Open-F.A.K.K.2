@@ -57,6 +57,8 @@ unsigned int CON_LogRead( char *out, unsigned int outSize );
 char *Sys_BinaryPath( void );
 char *Sys_BinaryPathRelative( const char *relative );
 
+int Sys_Main( int argc, char **argv );
+
 #ifdef __APPLE__
 char *Sys_StripAppBundle( char *pwd );
 const char *Sys_RetailBasePath( void );

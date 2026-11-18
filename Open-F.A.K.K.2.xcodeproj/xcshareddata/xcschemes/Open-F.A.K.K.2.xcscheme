@@ -63,6 +63,20 @@
                ReferencedContainer = "container:Open-F.A.K.K.2.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
+         <BuildActionEntry
+            buildForTesting = "YES"
+            buildForRunning = "YES"
+            buildForProfiling = "YES"
+            buildForArchiving = "YES"
+            buildForAnalyzing = "YES">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "86A8A031DAE1AE62E650A13A"
+               BuildableName = "fakkded"
+               BlueprintName = "fakkded"
+               ReferencedContainer = "container:Open-F.A.K.K.2.xcodeproj">
+            </BuildableReference>
+         </BuildActionEntry>
       </BuildActionEntries>
    </BuildAction>
    <TestAction
@@ -113,6 +127,13 @@
             BlueprintIdentifier = "50B654876133105D0E8A378A"
             BuildableName = "libfakkformats.a"
             BlueprintName = "fakkformats"
+            ReferencedContainer = "container:Open-F.A.K.K.2.xcodeproj">
+         </BuildableReference>
+         <BuildableReference
+            BuildableIdentifier = "primary"
+            BlueprintIdentifier = "EA77C86379DD7F75E4DD13FC"
+            BuildableName = "libfakkengine.a"
+            BlueprintName = "fakkengine"
             ReferencedContainer = "container:Open-F.A.K.K.2.xcodeproj">
          </BuildableReference>
       </CodeCoverageTargets>

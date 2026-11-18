@@ -449,7 +449,7 @@ void SVC_Status( netadr_t from ) {
 	char	infostring[MAX_INFO_STRING];
 
 	// ignore if we are in single player
-	if ( Cvar_VariableValue( "g_gametype" ) == GT_SINGLE_PLAYER ) {
+	if ( Cvar_VariableIntegerValue( "g_gametype" ) == GT_SINGLE_PLAYER ) {
 		return;
 	}
 
@@ -518,7 +518,7 @@ void SVC_Info( netadr_t from ) {
 	char	infostring[MAX_INFO_STRING];
 
 	// ignore if we are in single player
-	if ( Cvar_VariableValue( "g_gametype" ) == GT_SINGLE_PLAYER || Cvar_VariableValue("ui_singlePlayerActive")) {
+	if ( Cvar_VariableIntegerValue( "g_gametype" ) == GT_SINGLE_PLAYER || Cvar_VariableValue("ui_singlePlayerActive")) {
 		return;
 	}
 
@@ -1097,7 +1097,7 @@ void SV_Frame( int msec ) {
 Com_Pause
 ==================
 */
-void Com_Pause()
+void Com_Pause(void)
 {
 	if( deathmatch->integer ) {
 		return;
@@ -1124,7 +1124,7 @@ void Com_Pause()
 Com_Unpause
 ==================
 */
-void Com_Unpause()
+void Com_Unpause(void)
 {
 	if( paused->integer )
 	{
@@ -1142,7 +1142,7 @@ void Com_Unpause()
 Com_FakePause
 ==================
 */
-void Com_FakePause()
+void Com_FakePause(void)
 {
 	if( !paused->integer ) {
 		Cvar_Set( "paused", "2" );
@@ -1154,7 +1154,7 @@ void Com_FakePause()
 Com_FakeUnpause
 ==================
 */
-void Com_FakeUnpause()
+void Com_FakeUnpause(void)
 {
 	if( paused->integer >= 2 )
 	{
@@ -1168,7 +1168,7 @@ void Com_FakeUnpause()
 Com_Pause_f
 ==================
 */
-void Com_Pause_f()
+void Com_Pause_f(void)
 {
 	if( paused->integer == 1 ) {
 		Com_Unpause();
