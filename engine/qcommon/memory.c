@@ -41,14 +41,25 @@ typedef struct zonedebug_s {
 	int allocSize;
 } zonedebug_t;
 
+// Every block is one malloc: header, user data, then a ZONEID trailer that
+// catches writes past the end. The header is padded to 16 bytes so user
+// pointers keep malloc's 16-byte alignment (NEON, SSE, long double).
 typedef struct memblock_s {
-	size_t	size;			// including the header and possibly tiny fragments
+	size_t	size;			// whole block: header, data, trailer and padding
 	struct memblock_s		*next, *prev;
 	int     id;				// should be ZONEID
+	int     tag;			// memtag_t the block is linked on
 #ifdef ZONE_DEBUG
 	zonedebug_t d;
 #endif
-} memblock_t;
+} __attribute__((aligned(16))) memblock_t;
+
+_Static_assert( sizeof( memblock_t ) % 16 == 0, "zone header must keep 16-byte alignment" );
+
+// largest single request; keeps header + trailer + padding inside int range
+#define ZONE_MAX_REQUEST	( 0x7fffffff - ( int )sizeof( memblock_t ) - 32 )
+// stride for paging memory in; 4 KB covers every page size we run on
+#define ZONE_TOUCH_STRIDE	4096
 
 typedef struct memconstant_s {
 	memblock_t b;
@@ -71,6 +82,63 @@ memconstant_t numberstring[] =
 };
 
 static memblock_t mem_blocks[ TAG_NUM_TOTAL_TAGS ];
+static size_t mem_tagBytes[ TAG_NUM_TOTAL_TAGS ];
+static size_t mem_tagBlocks[ TAG_NUM_TOTAL_TAGS ];
+
+static cvar_t *com_hunkmegs;
+static size_t hunk_budget;		// 0 until Com_InitHunkMemory: unlimited
+
+static int Z_ReadTrailer( const memblock_t *block ) {
+	int marker;
+	memcpy( &marker, ( const byte * )block + block->size - sizeof( int ), sizeof( marker ) );
+	return marker;
+}
+
+static void Z_WriteTrailer( memblock_t *block ) {
+	int marker = ZONEID;
+	memcpy( ( byte * )block + block->size - sizeof( int ), &marker, sizeof( marker ) );
+}
+
+/*
+========================
+Z_IsIntact
+
+qfalse if ptr is not a zone allocation or something wrote past its end.
+========================
+*/
+qboolean Z_IsIntact( const void *ptr ) {
+	const memblock_t *block;
+
+	if ( !ptr ) {
+		return qfalse;
+	}
+	block = ( const memblock_t * )( ( const byte * )ptr - sizeof( memblock_t ) );
+	if ( block->id == ZONEID_CONST ) {
+		return qtrue;
+	}
+	return block->id == ZONEID && Z_ReadTrailer( block ) == ZONEID;
+}
+
+/*
+========================
+Z_TagBytes / Z_TagBlocks
+
+Running totals per tag, in size_t so they hold past 2 GB.
+========================
+*/
+size_t Z_TagBytes( int tag ) {
+	if ( tag < 0 || tag >= TAG_NUM_TOTAL_TAGS ) {
+		return 0;
+	}
+	return mem_tagBytes[ tag ];
+}
+
+size_t Z_TagBlocks( int tag ) {
+	if ( tag < 0 || tag >= TAG_NUM_TOTAL_TAGS ) {
+		return 0;
+	}
+	return mem_tagBlocks[ tag ];
+}
 
 /*
 ========================
@@ -111,11 +179,12 @@ void Z_Free( void *ptr )
 	}
 
 	// check the memory trash tester
-#ifndef _DEBUG
-	if( *( int * )( ( byte * )block + block->size - sizeof( int ) ) != ZONEID ) {
+	if( Z_ReadTrailer( block ) != ZONEID ) {
 		Com_Error( ERR_FATAL, "Z_Free: memory block wrote past end" );
 	}
-#endif
+
+	mem_tagBytes[ block->tag ] -= block->size;
+	mem_tagBlocks[ block->tag ]--;
 
 	block->next->prev = block->prev;
 	block->prev->next = block->next;
@@ -158,31 +227,38 @@ void *Z_TagMallocDebug( int size, int tag, const char *label, const char *file, 
 void *Z_TagMalloc( int size, int tag ) {
 #endif
 	memblock_t *block;
+	size_t blockSize;
 
 	if( size <= 0 )
 	{
-		//Z_Meminfo_f();
 		Com_DPrintf( "Z_TagMalloc, Negative or zero size %d tag %i\n", size, tag );
 		return NULL;
 	}
 
-	if( tag == TAG_FREE ) {
-		Com_Error( ERR_FATAL, "Z_TagMalloc: tried to use a 0 tag" );
+	if( tag <= TAG_FREE || tag >= TAG_NUM_TOTAL_TAGS ) {
+		Com_Error( ERR_FATAL, "Z_TagMalloc: bad tag %i", tag );
+	}
+
+	if( size > ZONE_MAX_REQUEST ) {
+		Com_Error( ERR_FATAL, "Z_TagMalloc: %i bytes is too large", size );
 	}
 
 #ifdef ZONE_DEBUG
 	allocSize = size;
 #endif
 
-	size += sizeof( memblock_t );				// account for size of block header
-#ifndef _DEBUG
-	size += sizeof( int );						// space for memory trash tester
-#endif
-	size = PAD( size, sizeof( intptr_t ) );		// align to 32/64 bit boundary
+	// header, data, trailer, rounded so the next header stays 16-byte aligned
+	blockSize = PAD( sizeof( memblock_t ) + ( size_t )size + sizeof( int ), ( size_t )16 );
 
-	block = ( memblock_t * )malloc( size );
+	block = ( memblock_t * )malloc( blockSize );
+	if( !block ) {
+		Com_Error( ERR_FATAL, "Z_TagMalloc: failed on allocation of %zu bytes", blockSize );
+	}
 	block->id = ZONEID;
-	block->size = size;
+	block->tag = tag;
+	block->size = blockSize;
+	mem_tagBytes[ tag ] += blockSize;
+	mem_tagBlocks[ tag ]++;
 	block->next = &mem_blocks[ tag ];
 	block->prev = mem_blocks[ tag ].prev;
 	block->prev->next = block;
@@ -195,10 +271,8 @@ void *Z_TagMalloc( int size, int tag ) {
 	block->d.allocSize = allocSize;
 #endif
 
-#ifndef _DEBUG
 	// marker for memory trash testing
-	*( int * )( ( byte * )block + block->size - sizeof( int ) ) = ZONEID;
-#endif
+	Z_WriteTrailer( block );
 
 	return ( void * )( ( byte * )block + sizeof( memblock_t ) );
 }
@@ -210,7 +284,6 @@ Z_CheckHeap
 */
 void Z_CheckHeap( void )
 {
-#ifndef _DEBUG
 	int k;
 	memblock_t *block;
 
@@ -218,12 +291,11 @@ void Z_CheckHeap( void )
 	{
 		for( block = mem_blocks[ k ].next; block != &mem_blocks[ k ]; block = block->next )
 		{
-			if( *( int * )( ( byte * )block + block->size - 4 ) != ZONEID ) {
+			if( Z_ReadTrailer( block ) != ZONEID ) {
 				Com_Error( ERR_FATAL, "Z_CheckHeap: memory block wrote past end" );
 			}
 		}
 	}
-#endif
 }
 
 /*
@@ -235,7 +307,7 @@ Touch all known used data to make sure it is paged in
 */
 void Z_TouchMemory( void )
 {
-	size_t i, j;
+	size_t i;
 	int k;
 	volatile int sum;	// keeps the page-touch loop from being optimised away
 	int start, end;
@@ -250,9 +322,8 @@ void Z_TouchMemory( void )
 	{
 		for( block = mem_blocks[ k ].next; block != &mem_blocks[ k ]; block = block->next )
 		{
-			j = block->size >> 2;
-			for( i = 0; i < j; i += 64 ) {				// only need to touch each page
-				sum += ( ( int * )block )[ i ];
+			for( i = 0; i < block->size; i += ZONE_TOUCH_STRIDE ) {	// only need to touch each page
+				sum += ( ( volatile byte * )block )[ i ];
 			}
 		}
 	}
@@ -350,7 +421,6 @@ void Z_Meminfo_f( void )
 	}
 
 	Com_Printf( "\n%.2f Kbytes in %zu blocks in all memory pools\n", ( float )totalBytes / 1024.0f, totalBlocks );
-	Com_Printf( "\n%.2f megabytes in 'new' system memory\n", 1.024f );
 
 #ifndef DEDICATED
 	if (re.CountTextureMemory) {
@@ -369,8 +439,10 @@ void Z_InitMemory( void ) {
 	int k;
 
 	memset( &mem_blocks, 0, sizeof( mem_blocks ) );
+	memset( mem_tagBytes, 0, sizeof( mem_tagBytes ) );
+	memset( mem_tagBlocks, 0, sizeof( mem_tagBlocks ) );
 
-	for( k = 0; k < 16; k++ )
+	for( k = 0; k < TAG_NUM_TOTAL_TAGS; k++ )
 	{
 		mem_blocks[ k ].prev = &mem_blocks[ k ];
 		mem_blocks[ k ].next = &mem_blocks[ k ];
@@ -408,8 +480,15 @@ void *Hunk_Alloc( int size, ha_pref preference ) {
 #endif
 	void *ptr;
 
+	if( hunk_budget && size > 0 && mem_tagBytes[ TAG_STATIC ] + ( size_t )size > hunk_budget ) {
+		Com_Error( ERR_DROP, "Hunk_Alloc failed on %i: %zu of %zu bytes in use (raise com_hunkmegs)",
+			size, mem_tagBytes[ TAG_STATIC ], hunk_budget );
+	}
+
 	ptr = Z_TagMalloc( size, TAG_STATIC );
-	memset( ptr, 0, size );
+	if( ptr ) {
+		memset( ptr, 0, size );
+	}
 
 	return ptr;
 }
@@ -484,10 +563,42 @@ void Com_TouchMemory( void ) {
 
 /*
 =================
-Com_InitHunkZoneMemory
+Hunk_MemoryRemaining / Hunk_BytesUsed
+
+The hunk is the TAG_STATIC pool, capped at com_hunkmegs.
+=================
+*/
+size_t Hunk_BytesUsed( void ) {
+	return mem_tagBytes[ TAG_STATIC ];
+}
+
+int Hunk_MemoryRemaining( void ) {
+	size_t left;
+
+	if( !hunk_budget ) {
+		return 0x7fffffff;
+	}
+	left = hunk_budget > mem_tagBytes[ TAG_STATIC ] ? hunk_budget - mem_tagBytes[ TAG_STATIC ] : 0;
+	return left > 0x7fffffff ? 0x7fffffff : ( int )left;
+}
+
+/*
+=================
+Com_InitHunkMemory
+
+Sets the hunk budget from com_hunkmegs (default 256 MB, minimum 64 MB).
 =================
 */
 void Com_InitHunkMemory( void ) {
+	int megs;
+
+	com_hunkmegs = Cvar_Get( "com_hunkmegs", XSTRING( DEF_COMHUNKMEGS ), CVAR_LATCH | CVAR_ARCHIVE );
+	megs = com_hunkmegs->integer;
+	if( megs < MIN_COMHUNKMEGS ) {
+		Com_Printf( "com_hunkmegs %i is below the minimum; using %i\n", megs, MIN_COMHUNKMEGS );
+		megs = MIN_COMHUNKMEGS;
+	}
+	hunk_budget = ( size_t )megs * 1024 * 1024;
 }
 
 /*

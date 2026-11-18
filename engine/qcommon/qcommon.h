@@ -1033,6 +1033,13 @@ void Hunk_ClearTempMemory( void );
 void *Hunk_AllocateTempMemory( int size );
 void Hunk_FreeTempMemory( void *buf );
 int	Hunk_MemoryRemaining( void );
+size_t	Hunk_BytesUsed( void );
+qboolean Z_IsIntact( const void *ptr );
+size_t	Z_TagBytes( int tag );
+size_t	Z_TagBlocks( int tag );
+
+#define DEF_COMHUNKMEGS 256
+#define MIN_COMHUNKMEGS 64
 void Hunk_Log( void);
 
 void Com_TouchMemory( void );
