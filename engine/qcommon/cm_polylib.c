@@ -312,13 +312,18 @@ void	ClipWindingEpsilon (winding_t *in, vec3_t normal, vec_t dist,
 	vec_t	dists[MAX_POINTS_ON_WINDING+4];
 	int		sides[MAX_POINTS_ON_WINDING+4];
 	int		counts[3];
-	static	vec_t	dot;		// VC 4.2 optimizer bug if not static
+	vec_t	dot;
 	int		i, j;
 	vec_t	*p1, *p2;
 	vec3_t	mid;
 	winding_t	*f, *b;
 	int		maxpts;
 	
+	*front = *back = NULL;
+	if ( in->numpoints < 1 ) {
+		return;
+	}
+
 	counts[0] = counts[1] = counts[2] = 0;
 
 // determine sides for each point
@@ -424,7 +429,7 @@ void ChopWindingInPlace (winding_t **inout, vec3_t normal, vec_t dist, vec_t eps
 	vec_t	dists[MAX_POINTS_ON_WINDING+4];
 	int		sides[MAX_POINTS_ON_WINDING+4];
 	int		counts[3];
-	static	vec_t	dot;		// VC 4.2 optimizer bug if not static
+	vec_t	dot;
 	int		i, j;
 	vec_t	*p1, *p2;
 	vec3_t	mid;
@@ -432,6 +437,9 @@ void ChopWindingInPlace (winding_t **inout, vec3_t normal, vec_t dist, vec_t eps
 	int		maxpts;
 
 	in = *inout;
+	if ( in->numpoints < 1 ) {
+		return;
+	}
 	counts[0] = counts[1] = counts[2] = 0;
 
 // determine sides for each point

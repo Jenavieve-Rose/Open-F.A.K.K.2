@@ -156,7 +156,7 @@ const char *Sys_RetailBasePath( void )
 	}
 
 	@autoreleasepool {
-		NSUserDefaults *appSettings = [[NSUserDefaults alloc] initWithSuiteName:@"org.openfakk2.Open-FAKK2"];
+		NSUserDefaults *appSettings = [[[NSUserDefaults alloc] initWithSuiteName:@"org.openfakk2.Open-FAKK2"] autorelease];
 		NSString *saved = [appSettings stringForKey:@"GameDataPath"];
 		if( saved.length > 0 && Sys_IsRetailGameFolder( saved.fileSystemRepresentation ) ) {
 			Q_strncpyz( fakkPath, saved.fileSystemRepresentation, sizeof( fakkPath ) );

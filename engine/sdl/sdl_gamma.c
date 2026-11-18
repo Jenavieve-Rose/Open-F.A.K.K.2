@@ -51,21 +51,6 @@ void GLimp_SetGamma( unsigned char red[256], unsigned char green[256], unsigned 
 		table[2][i] = ( ( ( Uint16 ) blue[i] ) << 8 ) | blue[i];
 	}
 
-#ifdef _WIN32
-	// Windows puts this odd restriction on gamma ramps...
-	ri.Printf( PRINT_DEVELOPER, "performing gamma clamp.\n" );
-	for( j = 0 ; j < 3 ; j++ )
-	{
-		for( i = 0 ; i < 128 ; i++ )
-		{
-			if( table[ j ][ i ] > ( ( 128 + i ) << 8 ) )
-				table[ j ][ i ] = ( 128 + i ) << 8;
-		}
-
-		if( table[ j ][ 127 ] > 254 << 8 )
-			table[ j ][ 127 ] = 254 << 8;
-	}
-#endif
 
 	// enforce constantly increasing
 	for (j = 0; j < 3; j++)

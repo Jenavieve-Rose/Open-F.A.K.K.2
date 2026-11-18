@@ -171,14 +171,13 @@ void Alias_ListAddParms(AliasListNode_t *node, const char *parameters)
 {
     const char *token;
     float       temp_float;
-    const char *nptr;
 
     if (!node || !parameters) {
         return;
     }
 
     for (;;) {
-        token = nptr = COM_GetToken((char **)&parameters, qtrue);
+        token = COM_GetToken((char **)&parameters, qtrue);
         if (!token || !token[0]) {
             break;
         }

@@ -960,6 +960,9 @@ static void CM_PatchCollideFromGrid( cGrid_t *grid, patchCollide_t *pf ) {
 	numPlanes = 0;
 	numFacets = 0;
 
+	// unset entries read as "no plane" if the wrap logic ever reaches them
+	memset( gridPlanes, -1, sizeof( gridPlanes ) );
+
 	// find the planes for each triangle of the grid
 	for ( i = 0 ; i < grid->width - 1 ; i++ ) {
 		for ( j = 0 ; j < grid->height - 1 ; j++ ) {
@@ -1497,7 +1500,6 @@ qboolean CM_PositionTestInPatchCollide( traceWork_t *tw, const struct patchColli
 		}
 	}
 
-	j = 0;
 	facet = pc->facets;
 	for (i = 0; i < pc->numFacets; i++, facet++) {
 		if (cross[facet->surfacePlane] == 2) {

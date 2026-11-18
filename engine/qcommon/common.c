@@ -25,12 +25,8 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include "qcommon.h"
 #include "q_version.h"
 #include <setjmp.h>
-#ifndef _WIN32
 #include <netinet/in.h>
 #include <sys/stat.h> // umask
-#else
-#include <winsock.h>
-#endif
 
 // FPS
 #ifdef __cplusplus
@@ -301,13 +297,8 @@ void QDECL Com_Printf( const char *fmt, ... ) {
                         char buffer[26];
 
                         t = time(NULL);
-    #ifdef WIN32
-                        localtime_s(&tms_local, &t);
-                        gmtime_s(&tms_gm, &t);
-    #else
                         localtime_r(&t, &tms_local);
                         gmtime_r(&t, &tms_gm);
-    #endif
                         t_gmt = mktime(&tms_gm);
                         tz = difftime(t, t_gmt) / 60.0 / 60.0;
 
@@ -442,7 +433,9 @@ void QDECL Com_Error( int code, const char *fmt, ... ) {
 	}
 
 	// if we are getting a solid stream of ERR_DROP, do an ERR_FATAL
+	// (not in fuzz builds, which raise ERR_DROP thousands of times a second)
 	currentTime = Sys_Milliseconds();
+#ifndef FUZZING_BUILD_MODE_UNSAFE_FOR_PRODUCTION
 	if ( currentTime - lastErrorTime < 100 ) {
 		if ( ++errorCount > 3 ) {
 			code = ERR_FATAL;
@@ -450,6 +443,9 @@ void QDECL Com_Error( int code, const char *fmt, ... ) {
 	} else {
 		errorCount = 0;
 	}
+#else
+	(void)errorCount;
+#endif
 	lastErrorTime = currentTime;
 
 	if ( com_errorEntered ) {
@@ -728,19 +724,21 @@ Com_StringContains
 ============
 */
 const char *Com_StringContains(const char *str1, const char *str2, int casesensitive) {
-	intptr_t len;
-	int i, j;
+	int j;
 
-	len = strlen(str1) - strlen(str2);
-	for (i = 0; i <= len; i++, str1++) {
+	// walks str1 to its terminator rather than trusting length arithmetic
+	for (; *str1; str1++) {
 		for (j = 0; str2[j]; j++) {
+			if (!str1[j]) {
+				return NULL;	// str2 runs past the end of str1
+			}
 			if (casesensitive) {
 				if (str1[j] != str2[j]) {
 					break;
 				}
 			}
 			else {
-				if (toupper(str1[j]) != toupper(str2[j])) {
+				if (toupper((unsigned char)str1[j]) != toupper((unsigned char)str2[j])) {
 					break;
 				}
 			}
@@ -749,7 +747,7 @@ const char *Com_StringContains(const char *str1, const char *str2, int casesensi
 			return str1;
 		}
 	}
-	return NULL;
+	return *str2 ? NULL : str1;
 }
 
 /*
@@ -768,6 +766,7 @@ int Com_Filter(const char *filter, const char *name, int casesensitive)
 			filter++;
 			for (i = 0; *filter; i++) {
 				if (*filter == '*' || *filter == '?' || *filter == '[') break;
+				if (i >= (int)sizeof(buf) - 1) return qfalse;	// pattern segment too long
 				buf[i] = *filter;
 				filter++;
 			}
@@ -779,6 +778,7 @@ int Com_Filter(const char *filter, const char *name, int casesensitive)
 			}
 		}
 		else if (*filter == '?') {
+			if (!*name) return qfalse;	// '?' needs a character
 			filter++;
 			name++;
 		}
@@ -786,6 +786,7 @@ int Com_Filter(const char *filter, const char *name, int casesensitive)
 			filter++;
 		}
 		else if (*filter == '[') {
+			if (!*name) return qfalse;	// a set needs a character
 			filter++;
 			found = qfalse;
 			while(*filter && !found) {
@@ -815,7 +816,7 @@ int Com_Filter(const char *filter, const char *name, int casesensitive)
 				if (*filter == ']' && *(filter+1) != ']') break;
 				filter++;
 			}
-			filter++;
+			if (*filter) filter++;	// an unterminated set ends the pattern
 			name++;
 		}
 		else {
@@ -840,8 +841,8 @@ Com_FilterPath
 int Com_FilterPath(const char *filter, const char *name, int casesensitive)
 {
 	int i;
-	char new_filter[MAX_QPATH];
-	char new_name[MAX_QPATH];
+	char new_filter[MAX_QPATH] = { 0 };
+	char new_name[MAX_QPATH] = { 0 };
 
 	for (i = 0; i < MAX_QPATH-1 && filter[i]; i++) {
 		if ( filter[i] == '\\' || filter[i] == ':' ) {
@@ -1366,16 +1367,6 @@ static void Com_Freeze_f (void) {
 	}
 }
 
-/*
-=================
-Com_Crash_f
-
-A way to force a bus error for development reasons
-=================
-*/
-static void Com_Crash_f( void ) {
-	* ( volatile int * ) 0 = 0x12345678;
-}
 
 /*
 ==================
@@ -1701,7 +1692,6 @@ void Com_Init( char *commandLine ) {
 
 	if( developer && developer->integer ) {
 		Cmd_AddCommand( "error", Com_Error_f );
-		Cmd_AddCommand( "crash", Com_Crash_f );
 		Cmd_AddCommand( "freeze", Com_Freeze_f );
 	}
 	Cmd_AddCommand("quit", Com_Quit_f);

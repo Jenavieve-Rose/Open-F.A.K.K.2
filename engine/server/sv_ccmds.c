@@ -1818,7 +1818,7 @@ SV_RemoveOperatorCommands
 void SV_RemoveOperatorCommands(void) {
 #if 0
 	// removing these won't let the server start again
-	Cmd_RemoveCommand("heartbeat");
+
 	Cmd_RemoveCommand("kick");
 	Cmd_RemoveCommand("banUser");
 	Cmd_RemoveCommand("banClient");

@@ -660,7 +660,7 @@ void CM_TraceThroughBrush( traceWork_t *tw, cbrush_t *brush ) {
 		}
 
 		if( enterFrac <= leaveFrac ) {
-			if( enterFrac > -1 && enterFrac < tw->trace.fraction ) {
+			if( enterFrac > -1 && enterFrac < tw->trace.fraction && clipplane ) {
 				if( enterFrac < 0 ) {
 					enterFrac = 0;
 				}
@@ -736,7 +736,7 @@ void CM_TraceThroughBrush( traceWork_t *tw, cbrush_t *brush ) {
 		// completely outside the brush
 		//
 		if( enterFrac <= leaveFrac ) {
-			if( enterFrac > -1 && enterFrac < tw->trace.fraction ) {
+			if( enterFrac > -1 && enterFrac < tw->trace.fraction && clipplane ) {
 				if( enterFrac < 0 ) {
 					enterFrac = 0;
 				}
@@ -750,7 +750,7 @@ void CM_TraceThroughBrush( traceWork_t *tw, cbrush_t *brush ) {
 				}
 			}
 
-			if( ( leaveFrac2 < 1.0 ) && ( leadside2->surfaceFlags & SURF_BACKSIDE ) ) {
+			if( ( leaveFrac2 < 1.0 ) && leadside2 && ( leadside2->surfaceFlags & SURF_BACKSIDE ) ) {
 				if( leaveFrac2 < tw->trace.fraction ) {
 					if( CM_TraceThroughFence( tw, brush, leadside2, leaveFrac ) ) {
 						tw->trace.fraction = leaveFrac2;
@@ -1551,12 +1551,12 @@ qboolean CM_SightTraceThroughBrush( traceWork_t *tw, cbrush_t *brush )
 
 	enterFrac = -1.0;
 	leaveFrac = 1.0;
+	leadside = NULL;	// set only on the fence path; sight traces need no side
 
 	c_brush_traces++;
 
 	startout = qfalse;
 
-	leadside = NULL;
 	if( !( brush->contents & CONTENTS_FENCE ) || !tw->isPoint ) {
 		if( sphere.use ) {
 			//
@@ -1603,7 +1603,6 @@ qboolean CM_SightTraceThroughBrush( traceWork_t *tw, cbrush_t *brush )
 					}
 					if( f > enterFrac ) {
 						enterFrac = f;
-						leadside = side;
 					}
 				}
 				else {	// leave
@@ -1738,7 +1737,7 @@ qboolean CM_SightTraceThroughBrush( traceWork_t *tw, cbrush_t *brush )
 		// completely outside the brush
 		//
 		if( enterFrac <= leaveFrac ) {
-			if( enterFrac > -1 && enterFrac < tw->trace.fraction ) {
+			if( enterFrac > -1 && enterFrac < tw->trace.fraction && leadside ) {
 				if( enterFrac < 0 ) {
 					enterFrac = 0;
 				}
@@ -1748,7 +1747,7 @@ qboolean CM_SightTraceThroughBrush( traceWork_t *tw, cbrush_t *brush )
 				}
 			}
 
-			if( ( leaveFrac2 < 1.0 ) && ( leadside2->surfaceFlags & SURF_BACKSIDE ) ) {
+			if( ( leaveFrac2 < 1.0 ) && leadside2 && ( leadside2->surfaceFlags & SURF_BACKSIDE ) ) {
 				if( leaveFrac2 < tw->trace.fraction ) {
 					if( CM_TraceThroughFence( tw, brush, leadside2, leaveFrac ) ) {
 						return qfalse;

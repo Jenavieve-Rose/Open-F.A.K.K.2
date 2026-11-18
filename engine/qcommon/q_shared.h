@@ -35,8 +35,6 @@ extern "C" {
 // The retail game folder, holding pak0.pk3 to pak5.pk3, and the folder the
 // write path mirrors under the home path.
 #define BASEGAME				"fakk"
-// We're always legacy
-#define LEGACY_PROTOCOL
 
 // ~/Library/Application Support/Open-F.A.K.K.2 on macOS
 #define HOMEPATH_NAME			"Open-F.A.K.K.2"
@@ -52,31 +50,6 @@ extern "C" {
 
 #define DEMOEXT	"dm_"			// standard demo extension
 
-#ifdef _MSC_VER
-
-#pragma warning(disable : 4018)     // signed/unsigned mismatch
-#pragma warning(disable : 4032)
-#pragma warning(disable : 4051)
-#pragma warning(disable : 4057)		// slightly different base types
-#pragma warning(disable : 4100)		// unreferenced formal parameter
-#pragma warning(disable : 4115)
-#pragma warning(disable : 4125)		// decimal digit terminates octal escape sequence
-#pragma warning(disable : 4127)		// conditional expression is constant
-#pragma warning(disable : 4136)
-#pragma warning(disable : 4152)		// nonstandard extension, function/data pointer conversion in expression
-//#pragma warning(disable : 4201)
-//#pragma warning(disable : 4214)
-#pragma warning(disable : 4244)
-#pragma warning(disable : 4142)		// benign redefinition
-//#pragma warning(disable : 4305)		// truncation from const double to float
-//#pragma warning(disable : 4310)		// cast truncates constant value
-//#pragma warning(disable:  4505) 	// unreferenced local function has been removed
-#pragma warning(disable : 4514)
-#pragma warning(disable : 4702)		// unreachable code
-#pragma warning(disable : 4711)		// selected for automatic inline expansion
-#pragma warning(disable : 4220)		// varargs matches remaining parameters
-//#pragma intrinsic( memset, memcpy )
-#endif
 
 #ifdef __GNUC__
 #define Q_UNUSED_VAR __attribute__((unused))
@@ -101,9 +74,7 @@ extern "C" {
 #define Q_ALIGN(x)
 #endif
 
-#if (defined _MSC_VER)
-#define Q_EXPORT __declspec(dllexport)
-#elif (defined __SUNPRO_C)
+#if   (defined __SUNPRO_C)
 #define Q_EXPORT __global
 #elif ((__GNUC__ >= 3) && (!__EMX__) && (!sun))
 #define Q_EXPORT __attribute__((visibility("default")))
@@ -129,11 +100,6 @@ extern "C" {
 
 
 #ifdef _DEBUG_MEM
-#  ifdef WIN32
-#    define _CRTDBG_MAP_ALLOC
-#    include <stdlib.h>
-#    include <crtdbg.h>
-#  endif
 #endif
 
 #include <assert.h>
@@ -148,13 +114,7 @@ extern "C" {
 #include <limits.h>
 #include <stdint.h>
 
-#ifdef _WIN32
-  // vsnprintf is ISO/IEC 9899:1999
-  // abstracting this to make it portable
-  size_t Q_vsnprintf(char *str, size_t size, const char *format, va_list ap) Q_PRINTF_FUNC(3, 0);
-#else
 #define Q_vsnprintf vsnprintf
-#endif
 
 
 #include "q_platform.h"
@@ -213,10 +173,8 @@ typedef int		clipHandle_t;
 #define	YAW					1		// left / right
 #define	ROLL				2		// fall over
 
-#ifndef WIN32
 #define stricmp strcasecmp
 #define strnicmp strncasecmp
-#endif
 
 // plane sides
 typedef enum
@@ -502,14 +460,7 @@ extern matrix_t matrixIdentity;
 
 static ID_INLINE long Q_ftol(float f)
 {
-#if id386_sse && defined(_MSC_VER)
-	static int      tmp;
-	__asm fld f
-	__asm fistp tmp
-	__asm mov eax, tmp
-#else
 	return (long)f;
-#endif
 }
 
 #if idppc
@@ -1145,22 +1096,6 @@ char *Q_CleanStr( char *string );
 int Q_CountChar(const char *string, char tocount);
 
 //=============================================
-
-void	Swap_Init(void);
-
-// 64-bit integers for global rankings interface
-// implemented as a struct for qvm compatibility
-typedef struct
-{
-	byte	b0;
-	byte	b1;
-	byte	b2;
-	byte	b3;
-	byte	b4;
-	byte	b5;
-	byte	b6;
-	byte	b7;
-} qint64;
 
 void	Swap_Init (void);
 
@@ -2092,7 +2027,7 @@ typedef struct {
 #define AS_MPLAYER			99
 #define AS_GLOBAL			2
 #define AS_FAVORITES		3
-#define AS_GAMESPY			1	// wombat: right now we use AS_GLOBAL for GS, too
+
 
 
 // cinematic states
@@ -2140,9 +2075,6 @@ typedef struct {
 #define SAY_ALL		0
 #define SAY_TEAM	1
 #define SAY_TELL	2
-
-#define CDKEY_LEN 16
-#define CDCHKSUM_LEN 2
 
 #define FLOAT_TO_INT( x, fracbits ) ( ( x ) * ( 1 << ( fracbits ) ) )
 

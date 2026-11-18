@@ -600,11 +600,7 @@ extern "C"
 #endif
 
 #ifdef GAME_DLL
-#    ifdef WIN32
-    __declspec(dllexport)
-#    else
 __attribute__((visibility("default")))
-#    endif
 #endif
         game_export_t *GetGameAPI(game_import_t *import);
 

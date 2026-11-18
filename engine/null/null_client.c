@@ -91,7 +91,7 @@ void CL_StartHunkUsers( qboolean rendererOnly ) {
 void CL_ShutdownAll(qboolean shutdownRef) {
 }
 
-qboolean CL_CDKeyValidate( const char *key, const char *checksum ) { return qtrue; }
+
 
 const char *Key_KeynumToString( int keynum ) {
 	return NULL;

@@ -4240,19 +4240,21 @@ float PointToSegmentDistanceSquared(const vec3_t origin, const vec3_t a, const v
 	vec3_t final;
 	float distSqr;
 
+	// final = origin - (closest point on the segment). Upstream declared a
+	// second 'final' in this block, so the result used an uninitialised
+	// vector and ignored the end-point case.
 	VectorSubtract(b, a, delta);
 	VectorSubtract(origin, a, final);
 	distSqr = DotProduct(delta, final);
 	if (distSqr > 0) {
 		float deltaDistSqr = VectorLengthSquared(delta);
-		vec3_t final;
 
 		if (distSqr < deltaDistSqr) {
 			vec3_t tmp;
 			VectorScale(delta, distSqr / deltaDistSqr, tmp);
-			VectorAdd(final, tmp, final);
+			VectorSubtract(final, tmp, final);
 		} else {
-			VectorSubtract(b, origin, final);
+			VectorSubtract(origin, b, final);
 		}
 	}
 

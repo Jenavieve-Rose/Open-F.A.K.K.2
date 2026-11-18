@@ -524,7 +524,6 @@ void SV_WriteCGMToClient (client_t *client, msg_t *msg)
 			// write end of message - single false bit
 			MSG_WriteCGMBits(pCGMMsg, 0, 1);
 			data = pCGMMsg->data;
-			curDTIndex = 0;
 			for(curDTIndex = 0; curDTIndex < pCGMMsg->dtindex; curDTIndex++) {
 				int bits = pCGMMsg->datatypes[curDTIndex];
 				if(bits <= 8) {

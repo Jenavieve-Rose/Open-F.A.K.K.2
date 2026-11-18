@@ -33,18 +33,12 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include "qcommon.h"
 #include "unzip.h"
 
-#ifndef _WIN32
 #   include <sys/types.h>
 #   include <sys/stat.h>
 #   include <errno.h>
 #   include <dirent.h>
-#endif
 
-#ifdef _MSC_VER
-#   include <io.h>
-#else
 #   include <unistd.h>
-#endif
 
 /*
 =============================================================================
@@ -313,14 +307,6 @@ char lastValidGame[MAX_OSPATH];
 FILE*		missingFiles = NULL;
 #endif
 
-/* C99 defines __func__ */
-#if __STDC_VERSION__ < 199901L
-#  if __GNUC__ >= 2 || _MSC_VER >= 1300
-#    define __func__ __FUNCTION__
-#  else
-#    define __func__ "(unknown)"
-#  endif
-#endif
 
 /*
 ==============
@@ -508,9 +494,6 @@ check_filecase
 static int check_filecase( char *Path ) {
     int retval;
 
-#ifdef _WIN32
-    retval = 0;
-#else
 	char *ptr;
 	char *filename;
 	const char *basedir;
@@ -549,7 +532,6 @@ static int check_filecase( char *Path ) {
     if (ptr) {
         *ptr = '/';
     }
-#endif
     return retval;
 }
 
@@ -2434,7 +2416,6 @@ char **FS_ListFilteredFiles( const char *path, const char *extension, const char
 	if ( path[pathLength-1] == '\\' || path[pathLength-1] == '/' ) {
 		pathLength--;
 	}
-	extensionLength = (int)(strlen( extension ));
 	nfiles = 0;
 	FS_ReturnPath(path, zpath, &pathDepth);
 
@@ -2454,7 +2435,7 @@ char **FS_ListFilteredFiles( const char *path, const char *extension, const char
 
 		bDirSearch = qfalse;
 		if (currentExtension[0] == '/') {
-			bDirSearch = extension[1] == 0;
+			bDirSearch = currentExtension[1] == 0;
 		}
 
 		//
@@ -2507,7 +2488,7 @@ char **FS_ListFilteredFiles( const char *path, const char *extension, const char
 							continue;
 						}
 
-						if ( Q_stricmp( name + length - extensionLength, extension ) ) {
+						if ( Q_stricmp( name + length - extensionLength, currentExtension ) ) {
 							continue;
 						}
 						// unique the match
@@ -2538,7 +2519,7 @@ char **FS_ListFilteredFiles( const char *path, const char *extension, const char
 					continue;
 				} else {
 					netpath = FS_BuildOSPath( search->dir->path, search->dir->gamedir, path );
-					sysFiles = Sys_ListFiles( netpath, extension, filter, &numSysFiles, wantSubs );
+					sysFiles = Sys_ListFiles( netpath, currentExtension, filter, &numSysFiles, wantSubs );
 					for ( i = 0 ; i < numSysFiles ; i++ ) {
 						// unique the match
 						name = sysFiles[i];
@@ -3127,7 +3108,7 @@ static int QDECL paksort(const void *a, const void *b) {
 
 	while ( *aa && *bb ) {
 		if ( isdigit( (unsigned char)*aa ) && isdigit( (unsigned char)*bb ) ) {
-			const char *ea = aa, *eb = bb;
+			const char *ea, *eb;
 			size_t la, lb;
 			int c;
 
@@ -3247,6 +3228,8 @@ void FS_AddGameDirectory(const char *path, const char *dir) {
 
 	if ( pakfiles ) {
 		qsort( pakfiles, numfiles, sizeof(char*), paksort );
+	} else {
+		numfiles = 0;
 	}
 
 	if ( fs_numServerPaks ) {

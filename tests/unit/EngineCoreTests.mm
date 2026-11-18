@@ -119,6 +119,38 @@
     XCTAssertEqual(std::strcmp(Cmd_Argv(4), ""), 0);
 }
 
+// MARK: filters and geometry
+
+- (void)testComFilterMatchesWildcardsAndStopsAtTheEnd
+{
+    XCTAssertTrue(Com_Filter("maps/*.bsp", "maps/hub1.bsp", qfalse));
+    XCTAssertTrue(Com_Filter("MAPS/*.BSP", "maps/hub1.bsp", qfalse));
+    XCTAssertFalse(Com_Filter("MAPS/*.BSP", "maps/hub1.bsp", qtrue));
+    XCTAssertTrue(Com_Filter("pak?.pk3", "pak5.pk3", qfalse));
+    XCTAssertTrue(Com_Filter("pak[0-4].pk3", "pak4.pk3", qfalse));
+    XCTAssertFalse(Com_Filter("pak[0-4].pk3", "pak5.pk3", qfalse));
+
+    // '?' and '[...]' need a character; the name must not be read past its end.
+    XCTAssertFalse(Com_Filter("pak??", "pak", qfalse));
+    XCTAssertFalse(Com_Filter("pak[0-9]", "pak", qfalse));
+
+    // A pattern segment longer than the internal buffer is refused, not copied.
+    std::string longPattern = "*" + std::string(MAX_TOKEN_CHARS + 100, 'x');
+    XCTAssertFalse(Com_Filter(longPattern.c_str(), "xxxx", qfalse));
+}
+
+- (void)testPointToSegmentDistance
+{
+    const vec3_t a = {0, 0, 0};
+    const vec3_t b = {10, 0, 0};
+    const vec3_t beside = {5, 3, 0};    // closest point is inside the segment
+    const vec3_t before = {-4, 3, 0};   // closest point is a
+    const vec3_t after = {13, 4, 0};    // closest point is b
+    XCTAssertEqualWithAccuracy(PointToSegmentDistanceSquared(beside, a, b), 9.0f, 1e-4f);
+    XCTAssertEqualWithAccuracy(PointToSegmentDistanceSquared(before, a, b), 25.0f, 1e-4f);
+    XCTAssertEqualWithAccuracy(PointToSegmentDistanceSquared(after, a, b), 25.0f, 1e-4f);
+}
+
 // MARK: info strings
 
 - (void)testInfoStringSetGetReplaceRemove
