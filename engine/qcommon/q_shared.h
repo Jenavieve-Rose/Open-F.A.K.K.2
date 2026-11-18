@@ -218,15 +218,6 @@ typedef int		clipHandle_t;
 #define strnicmp strncasecmp
 #endif
 
-typedef enum {
-    PROTOCOL_MOH_MIN = 6,
-    PROTOCOL_MOH_DEMO = 6,
-    PROTOCOL_MOH = 8,
-    PROTOCOL_MOHTA_MIN = 15,
-    PROTOCOL_MOHTA_DEMO = 16,
-    PROTOCOL_MOHTA = 17,
-} protocol_e;
-
 // plane sides
 typedef enum
 {

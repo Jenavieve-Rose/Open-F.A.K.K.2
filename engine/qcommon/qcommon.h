@@ -53,7 +53,6 @@ void MSG_InitOOB( msg_t *buf, byte *data, size_t length );
 void MSG_Clear (msg_t *buf);
 void MSG_WriteData (msg_t *buf, const void *data, size_t length);
 void MSG_Bitstream(msg_t* buf);
-qboolean MSG_IsProtocolVersion15(void);
 
 // TTimo
 // copy a msg_t in case we need to store it as is for a bit
@@ -77,8 +76,6 @@ void MSG_WriteLong (msg_t *sb, int c);
 void MSG_WriteFloat (msg_t *sb, float f);
 void MSG_WriteString (msg_t *sb, const char *s);
 void MSG_WriteBigString (msg_t *sb, const char *s);
-void MSG_WriteScrambledString(msg_t* sb, const char* s);
-void MSG_WriteScrambledBigString(msg_t* sb, const char* s);
 void MSG_WriteAngle16 (msg_t *sb, float f);
 int MSG_HashKey(const char *string, int maxlen);
 void MSG_WriteEntityNum(msg_t* sb, short number);
@@ -102,8 +99,6 @@ float	MSG_ReadFloat (msg_t *sb);
 char	*MSG_ReadString (msg_t *sb);
 char	*MSG_ReadBigString (msg_t *sb);
 char	*MSG_ReadStringLine( msg_t *sb );
-char* MSG_ReadScrambledString(msg_t* msg);
-char* MSG_ReadScrambledBigString(msg_t* msg);
 float	MSG_ReadAngle8( msg_t *sb );
 float	MSG_ReadAngle16 (msg_t *sb);
 void	MSG_ReadData (msg_t *sb, void *buffer, int size);
@@ -333,8 +328,8 @@ PROTOCOL
 ==============================================================
 */
 
-#define	PROTOCOL_VERSION			17
-#define PROTOCOL_LEGACY_VERSION		PROTOCOL_VERSION
+// FAKK2 network protocol (Ritual qcommon.h)
+#define	PROTOCOL_VERSION			1
 // su44: MoHAA v 1.00 uses protocol version 6
 
 // maintain a list of compatible protocols for demo playing
@@ -1035,6 +1030,8 @@ void *Hunk_AllocateTempMemory( int size );
 void Hunk_FreeTempMemory( void *buf );
 int	Hunk_MemoryRemaining( void );
 size_t	Hunk_BytesUsed( void );
+void	Z_InitMemory( void );
+void	Com_InitHunkMemory( void );
 qboolean Z_IsIntact( const void *ptr );
 size_t	Z_TagBytes( int tag );
 size_t	Z_TagBlocks( int tag );

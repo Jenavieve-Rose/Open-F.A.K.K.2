@@ -41,14 +41,15 @@ typedef struct zonedebug_s {
 	int allocSize;
 } zonedebug_t;
 
-// Every block is one malloc: header, user data, then a ZONEID trailer that
-// catches writes past the end. The header is padded to 16 bytes so user
-// pointers keep malloc's 16-byte alignment (NEON, SSE, long double).
+// Every block is one malloc: header, user data, then a ZONEID trailer right
+// after the data, so even a one-byte overrun is caught. The header is padded
+// to 16 bytes so user pointers keep malloc's 16-byte alignment.
 typedef struct memblock_s {
 	size_t	size;			// whole block: header, data, trailer and padding
 	struct memblock_s		*next, *prev;
-	int     id;				// should be ZONEID
-	int     tag;			// memtag_t the block is linked on
+	unsigned short id;		// should be ZONEID
+	unsigned short tag;		// memtag_t the block is linked on
+	int     dataSize;		// bytes the caller asked for
 #ifdef ZONE_DEBUG
 	zonedebug_t d;
 #endif
@@ -90,13 +91,13 @@ static size_t hunk_budget;		// 0 until Com_InitHunkMemory: unlimited
 
 static int Z_ReadTrailer( const memblock_t *block ) {
 	int marker;
-	memcpy( &marker, ( const byte * )block + block->size - sizeof( int ), sizeof( marker ) );
+	memcpy( &marker, ( const byte * )block + sizeof( memblock_t ) + block->dataSize, sizeof( marker ) );
 	return marker;
 }
 
 static void Z_WriteTrailer( memblock_t *block ) {
 	int marker = ZONEID;
-	memcpy( ( byte * )block + block->size - sizeof( int ), &marker, sizeof( marker ) );
+	memcpy( ( byte * )block + sizeof( memblock_t ) + block->dataSize, &marker, sizeof( marker ) );
 }
 
 /*
@@ -255,7 +256,8 @@ void *Z_TagMalloc( int size, int tag ) {
 		Com_Error( ERR_FATAL, "Z_TagMalloc: failed on allocation of %zu bytes", blockSize );
 	}
 	block->id = ZONEID;
-	block->tag = tag;
+	block->tag = ( unsigned short )tag;
+	block->dataSize = size;
 	block->size = blockSize;
 	mem_tagBytes[ tag ] += blockSize;
 	mem_tagBlocks[ tag ]++;

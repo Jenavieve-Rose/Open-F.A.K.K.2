@@ -40,42 +40,6 @@ int strstats[256];
 int huffstats[256];
 #endif
 
-// Scrambled string conversion (write)
-const uint8_t StrCharToNetByte[256] =
-{
-	254, 120, 89, 13, 27, 73, 103, 78, 74, 102, 21, 117, 76, 86, 238, 96, 88, 62, 59, 60,
-	40, 84, 52, 119, 251, 51, 75, 121, 192, 85, 44, 54, 114, 87, 25, 53, 35, 224, 67, 31,
-	82, 41, 45, 99, 233, 112, 255, 11, 46, 115, 8, 32, 19, 100, 110, 95, 116, 48, 58, 107,
-	70, 91, 104, 81, 118, 109, 36, 24, 17, 39, 43, 65, 49, 83, 56, 57, 33, 64, 80, 28,
-	184, 160, 18, 105, 42, 20, 194, 38, 29, 26, 61, 50, 9, 90, 37, 128, 79, 2, 108, 34,
-	4, 0, 47, 12, 101, 10, 92, 15, 5, 7, 22, 55, 23, 14, 3, 1, 66, 16, 63, 30,
-	6, 97, 111, 248, 72, 197, 191, 122, 176, 245, 250, 68, 195, 77, 232, 106, 228, 93, 240, 98,
-	208, 69, 164, 144, 186, 222, 94, 246, 148, 170, 244, 190, 205, 234, 252, 202, 230, 239, 174, 225,
-	226, 209, 236, 216, 237, 151, 149, 231, 129, 188, 200, 172, 204, 154, 168, 71, 133, 217, 196, 223,
-	134, 253, 173, 177, 219, 235, 214, 182, 132, 227, 183, 175, 137, 152, 158, 221, 243, 150, 210, 136,
-	167, 211, 179, 193, 218, 124, 140, 178, 213, 249, 185, 113, 127, 220, 180, 145, 138, 198, 123, 162,
-	189, 203, 166, 126, 159, 156, 212, 207, 146, 181, 247, 139, 142, 169, 242, 241, 171, 187, 153, 135,
-	201, 155, 161, 125, 163, 130, 229, 206, 165, 157, 141, 147, 143, 199, 215, 131
-};
-
-// Scrambled string conversion (read)
-const uint8_t NetByteToStrChar[256] =
-{
-	101, 115, 97, 114, 100, 108, 120, 109, 50, 92, 105, 47, 103, 3, 113, 107, 117, 68, 82, 52,
-	85, 10, 110, 112, 67, 34, 89, 4, 79, 88, 119, 39, 51, 76, 99, 36, 66, 94, 87, 69,
-	20, 41, 84, 70, 30, 42, 48, 102, 57, 72, 91, 25, 22, 35, 31, 111, 74, 75, 58, 18,
-	19, 90, 17, 118, 77, 71, 116, 38, 131, 141, 60, 175, 124, 5, 8, 26, 12, 133, 7, 96,
-	78, 63, 40, 73, 21, 29, 13, 33, 16, 2, 93, 61, 106, 137, 146, 55, 15, 121, 139, 43,
-	53, 104, 9, 6, 62, 83, 135, 59, 98, 65, 54, 122, 45, 211, 32, 49, 56, 11, 64, 23,
-	1, 27, 127, 218, 205, 243, 223, 212, 95, 168, 245, 255, 188, 176, 180, 239, 199, 192, 216, 231,
-	206, 250, 232, 252, 143, 215, 228, 251, 148, 166, 197, 165, 193, 238, 173, 241, 225, 249, 194, 224,
-	81, 242, 219, 244, 142, 248, 222, 200, 174, 233, 149, 236, 171, 182, 158, 191, 128, 183, 207, 202,
-	214, 229, 187, 190, 80, 210, 144, 237, 169, 220, 151, 126, 28, 203, 86, 132, 178, 125, 217, 253,
-	170, 240, 155, 221, 172, 152, 247, 227, 140, 161, 198, 201, 226, 208, 186, 254, 163, 177, 204, 184,
-	213, 195, 145, 179, 37, 159, 160, 189, 136, 246, 156, 167, 134, 44, 153, 185, 162, 164, 14, 157,
-	138, 235, 234, 196, 150, 129, 147, 230, 123, 209, 130, 24, 154, 181, 0, 46
-};
-
 /*
 ==============================================================================
 
@@ -138,11 +102,6 @@ void MSG_Copy(msg_t *buf, byte *data, int length, msg_t *src)
 	Com_Memcpy(buf->data, src->data, src->cursize);
 }
 
-qboolean MSG_IsProtocolVersion15()
-{
-	return com_protocol->integer >= protocol_e::PROTOCOL_MOHTA_MIN;
-}
-
 /*
 =============================================================================
 
@@ -152,68 +111,6 @@ bit functions
 */
 
 int	overflows;
-
-int MSG_WriteNegateValue_ver_15(int value, int bits)
-{
-	if (value >= 0) {
-		value <<= 1;
-	}
-	else {
-		value = (~value << 1) | 1;
-	}
-
-	return value;
-}
-
-int MSG_ReadNegateValue_ver_15(int value, int bits)
-{
-	if (value & 1) {
-		value = ~(value >> 1);
-	}
-	else {
-		value >>= 1;
-	}
-
-	return value;
-}
-
-int MSG_WriteNegateValue_ver_6(int value, int bits)
-{
-	return value;
-}
-
-int MSG_ReadNegateValue_ver_6(int value, int bits)
-{
-	if (value & (1 << (bits - 1))) {
-		value |= -1 ^ ((1 << bits) - 1);
-	}
-
-	return value;
-}
-
-int MSG_WriteNegateValue(int value, int bits)
-{
-    if (MSG_IsProtocolVersion15())
-    {
-        return MSG_WriteNegateValue_ver_15(value, bits);
-    }
-    else
-    {
-        return MSG_WriteNegateValue_ver_6(value, bits);
-    }
-}
-
-int MSG_ReadNegateValue(int value, int bits)
-{
-	if (MSG_IsProtocolVersion15())
-	{
-		return MSG_ReadNegateValue_ver_15(value, bits);
-	}
-	else
-    {
-        return MSG_ReadNegateValue_ver_6(value, bits);
-	}
-}
 
 // negative bit values include signs
 void MSG_WriteBits( msg_t *msg, int value, int bits ) {
@@ -229,25 +126,24 @@ void MSG_WriteBits( msg_t *msg, int value, int bits ) {
 		Com_Error( ERR_DROP, "MSG_WriteBits: bad bits %i", bits );
 	}
 
-	// check for overflows
-	if ( bits != 32 ) {
+	// count values that do not fit the field (statistics only); 64-bit so
+	// 31-bit fields cannot overflow, and the signed range uses the width
+	if ( bits != 32 && bits != -32 ) {
+		const long long v = value;
 		if ( bits > 0 ) {
-			if ( value > ( ( 1 << bits ) - 1 ) || value < 0 ) {
+			if ( v < 0 || v > ( 1LL << bits ) - 1 ) {
 				overflows++;
 			}
 		} else {
-			int	r;
-
-			r = 1 << (bits-1);
-
-			if ( value >  r - 1 || value < -r ) {
+			const long long r = 1LL << ( -bits - 1 );
+			if ( v > r - 1 || v < -r ) {
 				overflows++;
 			}
 		}
 	}
 	if ( bits < 0 ) {
+		// signed fields are plain two's complement, cut to the width
 		bits = -bits;
-		value = MSG_WriteNegateValue(value, bits);
 	}
 
 	if (msg->oob) {
@@ -314,6 +210,7 @@ int MSG_ReadBits( msg_t *msg, int bits ) {
 	int			get;
 	qboolean	sgn;
 	int			i, nbits;
+	int			width;		// bits in the field, sign included
 
 	if ( msg->readcount > msg->cursize ) {
 		return 0;
@@ -327,6 +224,7 @@ int MSG_ReadBits( msg_t *msg, int bits ) {
 	} else {
 		sgn = qfalse;
 	}
+	width = bits;
 
 	if (msg->oob) {
 		if (msg->readcount + (bits >> 3) > msg->cursize) {
@@ -384,8 +282,11 @@ int MSG_ReadBits( msg_t *msg, int bits ) {
 		msg->readcount = (msg->bit>>3)+1;
 	}
 
-	if (sgn) {
-		value = MSG_ReadNegateValue(value, bits);
+	// Sign-extend using the full width. Upstream used 'bits' here after the
+	// loop above had taken the odd low bits off it, so a signed field whose
+	// width was not a multiple of 8 came back unsigned.
+	if ( sgn && width < 32 && ( value & ( 1 << ( width - 1 ) ) ) ) {
+		value |= -1 ^ ( ( 1 << width ) - 1 );
 	}
 
 	return value;
@@ -495,96 +396,6 @@ void MSG_WriteBigString( msg_t *sb, const char *s ) {
 	}
 }
 
-void MSG_WriteScrambledString_ver_15(msg_t* sb, const char* s) {
-	if (!s) {
-#if NET_MESSAGE_PROFILING
-		strstats[0]++;
-#endif
-		MSG_WriteByte(sb, StrCharToNetByte[0]);
-	}
-	else {
-		size_t	l;
-		int		i;
-		char	string[MAX_STRING_CHARS];
-
-		l = strlen(s);
-		if (l >= MAX_STRING_CHARS) {
-#if NET_MESSAGE_PROFILING
-			strstats[0]++;
-#endif
-			Com_Printf("MSG_WriteString: MAX_STRING_CHARS");
-			MSG_WriteByte(sb, StrCharToNetByte[0]);
-			return;
-		}
-		Q_strncpyz(string, s, sizeof(string));
-
-		for (i = 0; i <= l; i++) {
-			unsigned char c = string[i];
-#if NET_MESSAGE_PROFILING
-			strstats[c]++;
-#endif
-			MSG_WriteByte(sb, StrCharToNetByte[c]);
-		}
-	}
-}
-
-void MSG_WriteScrambledBigString_ver_15(msg_t* sb, const char* s) {
-	if (!s) {
-#if NET_MESSAGE_PROFILING
-		strstats[0]++;
-#endif
-		MSG_WriteByte(sb, StrCharToNetByte[0]);
-	}
-	else {
-		size_t	l;
-		int		i;
-		char	string[BIG_INFO_STRING];
-
-		l = strlen(s);
-		if (l >= BIG_INFO_STRING) {
-#if NET_MESSAGE_PROFILING
-			strstats[0]++;
-#endif
-			Com_Printf("MSG_WriteString: BIG_INFO_STRING");
-			MSG_WriteByte(sb, StrCharToNetByte[0]);
-			return;
-		}
-		Q_strncpyz(string, s, sizeof(string));
-
-		for (i = 0; i <= l; i++) {
-			unsigned char c = string[i];
-#if NET_MESSAGE_PROFILING
-			strstats[c]++;
-#endif
-			MSG_WriteByte(sb, StrCharToNetByte[c]);
-		}
-	}
-}
-
-void MSG_WriteScrambledString_ver_6(msg_t* sb, const char* s) {
-	return MSG_WriteString(sb, s);
-}
-
-void MSG_WriteScrambledBigString_ver_6(msg_t* sb, const char* s) {
-	return MSG_WriteBigString(sb, s);
-}
-
-void MSG_WriteScrambledString(msg_t* sb, const char* s) {
-	if (MSG_IsProtocolVersion15()) {
-		return MSG_WriteScrambledString_ver_15(sb, s);
-	} else {
-        return MSG_WriteScrambledString_ver_6(sb, s);
-	}
-}
-
-void MSG_WriteScrambledBigString(msg_t* sb, const char* s) {
-	if (MSG_IsProtocolVersion15()) {
-		return MSG_WriteScrambledBigString_ver_15(sb, s);
-	} else {
-        return MSG_WriteScrambledBigString_ver_6(sb, s);
-	}
-}
-
 void MSG_WriteAngle( msg_t *sb, float f ) {
 	MSG_WriteByte (sb, (int)(f*256/360) & 255);
 }
@@ -688,90 +499,6 @@ float MSG_ReadFloat( msg_t *msg ) {
 	}	
 	
 	return dat.f;	
-}
-
-char* MSG_ReadScrambledString_ver_15(msg_t* msg) {
-	static char	string[MAX_STRING_CHARS];
-	int l;
-	int c;
-
-	l = 0;
-	do {
-		c = MSG_ReadByte(msg);		// use ReadByte so -1 is out of bounds
-		if (c == -1) {
-			break;
-		}
-
-		c = NetByteToStrChar[c];
-		if (!c) {
-			break;
-		}
-		// translate all fmt spec to avoid crash bugs
-		if (c == '%') {
-			c = '.';
-		}
-
-		string[l] = (char)c;
-		l++;
-	} while (l < sizeof(string) - 1);
-
-	string[l] = 0;
-
-	return string;
-}
-
-char* MSG_ReadScrambledBigString_ver_15(msg_t* msg) {
-	static char	string[BIG_INFO_STRING];
-    int l;
-    int c;
-
-	l = 0;
-	do {
-		c = MSG_ReadByte(msg);		// use ReadByte so -1 is out of bounds
-		if (c == -1) {
-			break;
-		}
-
-		c = NetByteToStrChar[c];
-		if (!c) {
-			break;
-		}
-		// translate all fmt spec to avoid crash bugs
-		if (c == '%') {
-			c = '.';
-		}
-
-		string[l] = (char)c;
-		l++;
-	} while (l < sizeof(string) - 1);
-
-	string[l] = 0;
-
-	return string;
-}
-
-char* MSG_ReadScrambledString_ver_6(msg_t* msg) {
-	return MSG_ReadString(msg);
-}
-
-char* MSG_ReadScrambledBigString_ver_6(msg_t* msg) {
-	return MSG_ReadBigString(msg);
-}
-
-char* MSG_ReadScrambledString(msg_t* msg) {
-	if (MSG_IsProtocolVersion15()) {
-		return MSG_ReadScrambledString_ver_15(msg);
-    } else {
-        return MSG_ReadScrambledString_ver_6(msg);
-	}
-}
-
-char* MSG_ReadScrambledBigString(msg_t* msg) {
-	if (MSG_IsProtocolVersion15()) {
-		return MSG_ReadScrambledBigString_ver_15(msg);
-    } else {
-        return MSG_ReadScrambledBigString_ver_6(msg);
-	}
 }
 
 char *MSG_ReadString( msg_t *msg ) {
@@ -1823,25 +1550,12 @@ void MSG_WriteSounds(msg_t* msg, server_sound_t* sounds, int snapshot_number_of_
 	}
 }
 
-float MSG_ReadServerFrameTime_ver_15(msg_t* msg) {
-    return MSG_ReadFloat(msg);
-}
-
 float MSG_ReadServerFrameTime_ver_6(msg_t* msg, gameState_t* gameState) {
     return 1.f / atof(Info_ValueForKey(gameState->stringData + gameState->stringOffsets[CS_SERVERINFO], "sv_fps"));
 }
 
 float MSG_ReadServerFrameTime(msg_t* msg, gameState_t* gameState) {
-    if (MSG_IsProtocolVersion15()) {
-        return MSG_ReadServerFrameTime_ver_15(msg);
-    } else {
-        // smaller below version 15
-        return MSG_ReadServerFrameTime_ver_6(msg, gameState);
-    }
-}
-
-void MSG_WriteServerFrameTime_ver_15(msg_t* msg, float value) {
-    MSG_WriteFloat(msg, value);
+    return MSG_ReadServerFrameTime_ver_6(msg, gameState);
 }
 
 void MSG_WriteServerFrameTime_ver_6(msg_t* msg, float value) {
@@ -1849,12 +1563,7 @@ void MSG_WriteServerFrameTime_ver_6(msg_t* msg, float value) {
 }
 
 void MSG_WriteServerFrameTime(msg_t* msg, float value) {
-    if (MSG_IsProtocolVersion15()) {
-        MSG_WriteServerFrameTime_ver_15(msg, value);
-    }
-    else {
-        MSG_WriteServerFrameTime_ver_6(msg, value);
-    }
+    MSG_WriteServerFrameTime_ver_6(msg, value);
 }
 
 int msg_hData[256] = {

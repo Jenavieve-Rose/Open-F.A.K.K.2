@@ -221,12 +221,12 @@ static void SV_WriteSnapshotToClient( client_t *client, msg_t *msg ) {
 			MSG_WriteSVC( msg, svc_locprint );
 			MSG_WriteShort( msg, client->XOffset );
 			MSG_WriteShort( msg, client->YOffset );
-			MSG_WriteScrambledString( msg, client->stringToPrint );
+			MSG_WriteString( msg, client->stringToPrint );
 			client->locprint = qfalse;
 		}
 		else {
 			MSG_WriteSVC( msg, svc_centerprint );
-			MSG_WriteScrambledString( msg, client->stringToPrint);
+			MSG_WriteString( msg, client->stringToPrint);
 		}
 	}
 
@@ -254,7 +254,7 @@ void SV_UpdateServerCommandsToClient( client_t *client, msg_t *msg ) {
 	for ( i = client->reliableAcknowledge + 1 ; i <= client->reliableSequence ; i++ ) {
 		MSG_WriteSVC( msg, svc_serverCommand );
 		MSG_WriteLong( msg, i );
-		MSG_WriteScrambledString( msg, client->reliableCommands[ i & (MAX_RELIABLE_COMMANDS-1) ] );
+		MSG_WriteString( msg, client->reliableCommands[ i & (MAX_RELIABLE_COMMANDS-1) ] );
 
         // Added in OPM
         //  Defer commands if it would saturate the whole message buffer

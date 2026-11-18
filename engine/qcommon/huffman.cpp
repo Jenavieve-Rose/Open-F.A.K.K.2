@@ -348,12 +348,11 @@ void Huff_Decompress(msg_t *mbuf, int offset) {
 	byte*		buffer;
 	huff_t		huff;
 
-	size = mbuf->cursize - offset;
-	buffer = mbuf->data + offset;
-
-	if ( size <= 0 ) {
+	if ( offset < 0 || mbuf->cursize <= ( size_t )offset ) {
 		return;
 	}
+	size = mbuf->cursize - offset;
+	buffer = mbuf->data + offset;
 
 	Com_Memset(&huff, 0, sizeof(huff_t));
 	// Initialize the tree & list with the NYT node 
@@ -399,14 +398,27 @@ extern 	int oldsize;
 void Huff_Compress(msg_t *mbuf, int offset) {
 	int			i, ch;
 	size_t		size;
+	size_t		limit;
 	byte		seq[65536];
 	byte*		buffer;
 	huff_t		huff;
 
+	if ( offset < 0 || mbuf->cursize <= ( size_t )offset ) {
+		return;
+	}
 	size = mbuf->cursize - offset;
 	buffer = mbuf->data + offset;
 
-	if (size<=0) {
+	// The compressed stream may be longer than the input (adaptive Huffman
+	// spends 8 raw bits plus a NYT code on each new symbol), so bound it by
+	// the room in the message and in seq, not by the input size. Upstream
+	// bounded it by the input size and silently truncated such messages.
+	limit = sizeof( seq );
+	if ( mbuf->maxsize - offset < limit ) {
+		limit = mbuf->maxsize - offset;
+	}
+	if ( limit < 4 ) {
+		mbuf->overflowed = qtrue;
 		return;
 	}
 
@@ -425,8 +437,15 @@ void Huff_Compress(msg_t *mbuf, int offset) {
 
 	for (i=0; i<size; i++ ) {
 		ch = buffer[i];
-		Huff_transmit(&huff, ch, seq, (int)(size<<3));						/* Transmit symbol */
+		// two bytes spare: a NYT symbol's raw bits are written unchecked
+		Huff_transmit(&huff, ch, seq, (int)((limit - 2)<<3));			/* Transmit symbol */
 		Huff_addRef(&huff, (byte)ch);								/* Do update */
+	}
+
+	if ( bloc > (int)((limit - 2)<<3) ) {
+		// does not fit: leave the message as it was and say so
+		mbuf->overflowed = qtrue;
+		return;
 	}
 
 	bloc += 8;												// next byte

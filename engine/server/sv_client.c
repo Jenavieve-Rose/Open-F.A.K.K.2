@@ -663,7 +663,7 @@ static void SV_SendClientGameState( client_t *client ) {
 		if (sv.configstrings[start][0]) {
 			MSG_WriteSVC( &msg, svc_configstring );
 			MSG_WriteShort( &msg, start );
-			MSG_WriteScrambledBigString( &msg, sv.configstrings[start] );
+			MSG_WriteBigString( &msg, sv.configstrings[start] );
 		}
 	}
 
@@ -1499,7 +1499,7 @@ static qboolean SV_ClientCommand( client_t *cl, msg_t *msg ) {
 	qboolean clientOk = qtrue;
 
 	seq = MSG_ReadLong( msg );
-	s = MSG_ReadScrambledString( msg );
+	s = MSG_ReadString( msg );
 
 	// see if we have already executed it
 	if ( cl->lastClientCommand >= seq ) {
@@ -1543,7 +1543,7 @@ static qboolean SV_ClientCommand( client_t *cl, msg_t *msg ) {
 	// When the client tries to spawn a non-precached model, TIKI stuff gets called, and use MSG_* functions to read string
 	// which mean s (pointing to static string) will be overwritten.
 	// So, it's better to copy the client command BEFORE the actual execution of the command.
-	// TA and TT doesn't have this problem because they both use MSG_ReadScrambledString to read client commands. TIKI uses MSG_ReadString.
+	// TA and TT doesn't have this problem because they both use scrambled strings to read client commands. TIKI uses MSG_ReadString.
 	// It's the reason why clients often get the 'bad command byte' error in multiplayer, after spawning a model or using 'give all'.
 	//==
 	cl->lastClientCommand = seq;

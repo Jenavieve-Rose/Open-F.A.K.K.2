@@ -146,8 +146,7 @@ char	com_errorMessage[MAXPRINTMSG];
 void Com_WriteConfig_f( void );
 void CIN_CloseAllVideos(void);
 
-void Com_InitHunkMemory( void );
-void Z_InitMemory( void );
+
 
 //============================================================================
 

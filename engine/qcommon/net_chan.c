@@ -825,7 +825,9 @@ void QDECL NET_OutOfBandData( netsrc_t sock, netadr_t adr, byte *format, int len
 		string[i+(4+1)] = format[i];
 	}
 
+	Com_Memset( &mbuf, 0, sizeof( mbuf ) );
 	mbuf.data = string;
+	mbuf.maxsize = sizeof( string );
 	mbuf.cursize = len+(4+1);
 	Huff_Compress( &mbuf, (12+1));
 	// send the datagram
