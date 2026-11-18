@@ -974,7 +974,7 @@ typedef enum {
 	TAG_FREE,
 	TAG_CONST,
 	TAG_GENERAL,
-	TAG_BOTLIB,
+
 	TAG_RENDERER,				// memory allocated from renderer
 	TAG_GAME,					// memory allocated from game
 	TAG_CGAME,					// memory allocated from client game

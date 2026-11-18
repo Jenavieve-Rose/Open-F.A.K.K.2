@@ -608,7 +608,6 @@ void SV_DropClient( client_t *drop, const char *reason ) {
 	SV_SendServerCommand( drop, "disconnect \"%s\"", reason);
 
 	if ( isBot ) {
-		//SV_BotFreeClient( drop - svs.clients );
 
 		// bots shouldn't go zombie, as there's no real net connection.
 		drop->state = CS_FREE;

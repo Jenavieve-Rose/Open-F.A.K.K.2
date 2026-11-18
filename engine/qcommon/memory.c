@@ -303,9 +303,7 @@ void Z_Meminfo_f( void )
 		case TAG_GENERAL:
 			Com_Printf( "general memory pool.\n" );
 			break;
-		case TAG_BOTLIB:
-			Com_Printf( "botlib memory pool.\n" );
-			break;
+
 		case TAG_RENDERER:
 			Com_Printf( "renderer memory pool.\n" );
 			break;
