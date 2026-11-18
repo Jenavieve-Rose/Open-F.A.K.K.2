@@ -398,7 +398,7 @@ void SV_DirectConnect( netadr_t from ) {
 
 //			// disconnect the client from the game first so any flags the
 //			// player might have are dropped
-//			VM_Call( gvm, GAME_CLIENT_DISCONNECT, newcl - svs.clients );
+
 			//
 			goto gotnewcl;
 		}
@@ -1164,12 +1164,6 @@ static void SV_VerifyPaks_f( client_t *cl ) {
 	if ( sv_pure->integer != 0 ) {
 
 		nChkSum1 = nChkSum2 = 0;
-		/*
-		// we run the game, so determine which cgame and ui the client "should" be running
-		bGood = (FS_FileIsInPAK("vm/cgame.qvm", &nChkSum1) == 1);
-		if (bGood)
-			bGood = (FS_FileIsInPAK("vm/ui.qvm", &nChkSum2) == 1);
-			*/
 
 		nClientPaks = Cmd_Argc();
 

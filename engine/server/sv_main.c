@@ -27,7 +27,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 
 serverStatic_t	svs;				// persistant server info
 server_t		sv;					// local server
-//vm_t			*gvm = NULL;				// game virtual machine
+
 game_export_t	*ge = NULL;
 
 cvar_t	*sv_fps;				// time rate for running non-clients

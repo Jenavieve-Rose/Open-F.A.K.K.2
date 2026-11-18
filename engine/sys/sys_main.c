@@ -573,53 +573,6 @@ void *Sys_LoadDll(const char *name, qboolean useSystemLib)
 	return dllhandle;
 }
 
-/*
-=================
-Sys_LoadGameDll
-
-Used to load a development dll instead of a virtual machine
-=================
-*/
-void *Sys_LoadGameDll(const char *name,
-	vmMainProc *entryPoint,
-	intptr_t (*systemcalls)(intptr_t, ...))
-{
-	void *libHandle;
-	void (*dllEntry)(intptr_t (*syscallptr)(intptr_t, ...));
-
-	assert(name);
-
-	if(!Sys_DllExtension(name))
-	{
-		Com_Printf("Refusing to attempt to load library \"%s\": Extension not allowed.\n", name);
-		return NULL;
-	}
-
-	Com_Printf( "Loading DLL file: %s\n", name);
-	libHandle = Sys_LoadLibrary(name);
-
-	if(!libHandle)
-	{
-		Com_Printf("Sys_LoadGameDll(%s) failed:\n\"%s\"\n", name, Sys_LibraryError());
-		return NULL;
-	}
-
-	dllEntry = Sys_LoadFunction( libHandle, "dllEntry" );
-	*entryPoint = Sys_LoadFunction( libHandle, "vmMain" );
-
-	if ( !*entryPoint || !dllEntry )
-	{
-		Com_Printf ( "Sys_LoadGameDll(%s) failed to find vmMain function:\n\"%s\" !\n", name, Sys_LibraryError( ) );
-		Sys_UnloadLibrary(libHandle);
-
-		return NULL;
-	}
-
-	Com_Printf ( "Sys_LoadGameDll(%s) found vmMain function at %p\n", name, *entryPoint );
-	dllEntry( systemcalls );
-
-	return libHandle;
-}
 
 /*
 =================
@@ -758,12 +711,10 @@ void Sys_SigHandler( int signum )
 			abort();
 		}
 
-		VM_Forced_Unload_Start();
 #ifndef DEDICATED
 		CL_Shutdown(va("Received signal %d", signum), qtrue, qtrue);
 #endif
 		SV_Shutdown(va("Received signal %d", signum) );
-		VM_Forced_Unload_Done();
 	}
 
 	if( signum == SIGTERM || signum == SIGINT )

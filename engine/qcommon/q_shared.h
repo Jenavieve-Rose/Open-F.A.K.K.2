@@ -127,7 +127,6 @@ extern "C" {
 
  **********************************************************************/
 
-#ifndef Q3_VM
 
 #ifdef _DEBUG_MEM
 #  ifdef WIN32
@@ -157,7 +156,6 @@ extern "C" {
 #define Q_vsnprintf vsnprintf
 #endif
 
-#endif
 
 #include "q_platform.h"
 
@@ -608,16 +606,6 @@ void ByteToDir( int b, vec3_t dir );
 
 #endif
 
-#ifdef Q3_VM
-#ifdef VectorCopy
-#undef VectorCopy
-// this is a little hack to get more efficient copies in our interpreter
-typedef struct {
-	float	v[3];
-} vec3struct_t;
-#define VectorCopy(a,b)	(*(vec3struct_t *)b=*(vec3struct_t *)a)
-#endif
-#endif
 
 #define VectorClear2D(a)			((a)[0]=(a)[1]=0)
 #define VectorLength2DSquared(a)	((a)[0]*(a)[0]+(a)[1]*(a)[1])
@@ -667,7 +655,6 @@ void BoundsAdd(vec3_t mins, vec3_t maxs, const vec3_t mins2, const vec3_t maxs2)
 
 float PointToSegmentDistanceSquared(const vec3_t origin, const vec3_t a, const vec3_t b);
 
-#if !defined( Q3_VM ) || ( defined( Q3_VM ) && defined( __Q3_VM_MATH ) )
 static ID_INLINE int VectorCompare( const vec3_t v1, const vec3_t v2 ) {
 	if (v1[0] != v2[0] || v1[1] != v2[1] || v1[2] != v2[2]) {
 		return 0;
@@ -742,24 +729,6 @@ static ID_INLINE void CrossProduct( const vec3_t v1, const vec3_t v2, vec3_t cro
 	cross[2] = v1[0]*v2[1] - v1[1]*v2[0];
 }
 
-#else
-int VectorCompare( const vec3_t v1, const vec3_t v2 );
-
-vec_t VectorLength( const vec3_t v );
-
-vec_t VectorLengthSquared( const vec3_t v );
-
-vec_t Distance( const vec3_t p1, const vec3_t p2 );
-
-vec_t DistanceSquared( const vec3_t p1, const vec3_t p2 );
-
-void VectorNormalizeFast( vec3_t v );
-
-void VectorInverse( vec3_t v );
-
-void CrossProduct( const vec3_t v1, const vec3_t v2, vec3_t cross );
-
-#endif
 
 vec_t VectorNormalize (vec3_t v);		// returns vector length
 vec_t VectorNormalize2( const vec3_t v, vec3_t out );
@@ -1278,7 +1247,7 @@ default values.
 
 #define	CVAR_SAVEGAME		0x4000		// cvar will be saved when saving to file
 
-#define CVAR_VM_CREATED		0x8000	// cvar was created exclusively in one of the VMs.
+#define CVAR_VM_CREATED		0x8000	// cvar was created by a game module
 #define CVAR_PROTECTED		0x10000	// prevent modifying this var from VMs or the server
 #define CVAR_RESETSTRING	0x20000	// force the cvar's reset string to be set
 // These flags are only returned by the Cvar_Flags() function
