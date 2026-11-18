@@ -115,9 +115,6 @@ cvar_t	*com_abnormalExit;
 cvar_t	*com_standalone;
 cvar_t	*com_gamename;
 cvar_t	*com_protocol;
-#ifdef LEGACY_PROTOCOL
-cvar_t	*com_legacyprotocol;
-#endif
 cvar_t	*com_basegame;
 cvar_t  *com_homepath;
 cvar_t	*com_busyWait;
@@ -1782,14 +1779,6 @@ void Com_Init( char *commandLine ) {
 	com_gamename = Cvar_Get("com_gamename", "", CVAR_SERVERINFO | CVAR_INIT | CVAR_USERINFO | CVAR_SERVERINFO);
 	com_shortversion = Cvar_Get( "shortversion", PRODUCT_VERSION, CVAR_ROM | CVAR_USERINFO | CVAR_SERVERINFO );
 	com_protocol = Cvar_Get("com_protocol", va("%i", PROTOCOL_VERSION), CVAR_INIT);
-#ifdef LEGACY_PROTOCOL
-	com_legacyprotocol = Cvar_Get("com_legacyprotocol", va("%i", PROTOCOL_LEGACY_VERSION), CVAR_INIT);
-
-	// Keep for compatibility with old mods / mods that haven't updated yet.
-	if(com_legacyprotocol->integer > 0)
-		Cvar_Get("protocol", com_legacyprotocol->string, CVAR_SERVERINFO | CVAR_ROM);
-	else
-#endif
 		Cvar_Get("protocol", com_protocol->string, CVAR_SERVERINFO | CVAR_ROM);
 
 #ifndef DEDICATED
@@ -2289,7 +2278,6 @@ void Com_Frame( void ) {
 
 	if (fps->integer) {
 		fps_time_t fpstime;
-		fps_delta_t delta;
 
 #ifdef __cplusplus
 		fpstime = fps_clock_t::now();
@@ -2297,7 +2285,6 @@ void Com_Frame( void ) {
 		fpstime = Sys_Milliseconds();
 #endif
 
-		delta = fpstime - fpslasttime;
 
 		fpstotal = (fpstime - fpslasttime) + (fpstotal - fpstimes[fpsindex]);
 		fpstimes[fpsindex] = fpstime - fpslasttime;

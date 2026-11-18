@@ -1444,16 +1444,6 @@ static void SV_KillServer_f( void ) {
 
 //===========================================================
 
-/*
-==================
-SV_CompleteMapName
-==================
-*/
-static void SV_CompleteMapName( char *args, int argNum ) {
-	if( argNum == 2 ) {
-		Field_CompleteFilename( "maps", "bsp", qtrue, qfalse );
-	}
-}
 
 /*
 ==================
@@ -2390,7 +2380,9 @@ qboolean SV_AllowSaveGame(void)
 SV_DoSaveGame
 ==================
 */
+#ifndef DEDICATED
 static qboolean bSavegame;
+#endif
 
 qboolean SV_DoSaveGame()
 {
@@ -2467,7 +2459,9 @@ void SV_SaveGame(const char *gamename, qboolean autosave)
 SV_Savegame_f
 ==================
 */
+#ifndef DEDICATED
 static char savegame_name[64];
+#endif
 
 void SV_Savegame_f(void)
 {

@@ -35,8 +35,8 @@ void SV_ClientSound(client_t* client, vec3_t* org, int entnum, int channel, int 
 	if (client->state != CS_ACTIVE)
 		return;
 
-    if (client->number_of_server_sounds >= MAX_SERVER_SOUNDS)
-        return;
+	if (client->number_of_server_sounds >= MAX_SERVER_SOUNDS)
+		return;
 
 	sound = &client->server_sounds[client->number_of_server_sounds];
 	sound->stop_flag = 0;

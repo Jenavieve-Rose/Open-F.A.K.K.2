@@ -891,7 +891,7 @@ void            MatrixTransformPoint(const matrix_t m, const vec3_t in, vec3_t o
 void            MatrixTransformPoint2(const matrix_t m, vec3_t inout);
 void            MatrixTransform4(const matrix_t m, const vec4_t in, vec4_t out);
 void            MatrixTransformPlane(const matrix_t m, const vec4_t in, vec4_t out);
-void            MatrixTransformPlane2(const matrix_t m, vec3_t inout);
+void            MatrixTransformPlane2(const matrix_t m, vec4_t inout);
 void            MatrixPerspectiveProjection(matrix_t m, vec_t left, vec_t right, vec_t bottom, vec_t top, vec_t near, vec_t far);
 void            MatrixPerspectiveProjectionLH(matrix_t m, vec_t left, vec_t right, vec_t bottom, vec_t top, vec_t near, vec_t far);
 void            MatrixPerspectiveProjectionRH(matrix_t m, vec_t left, vec_t right, vec_t bottom, vec_t top, vec_t near, vec_t far);
@@ -1769,17 +1769,6 @@ typedef enum {
 	WEAPON_COMMAND_HOLSTER,
     WEAPON_COMMAND_DROP,
 } weaponcommand_t;
-
-#define WEAPON_COMMAND_MAX_VER6		15
-#define WEAPON_COMMAND_MAX_VER17	31
-
-static unsigned int GetWeaponCommandMask(unsigned int maxCmds) {
-	return maxCmds << 7;
-}
-
-static unsigned int GetWeaponCommand(unsigned int buttons, unsigned int maxCmds) {
-    return (buttons & (maxCmds << 7)) >> 7;
-}
 
 #define	MOVE_RUN			120			// if forwardmove or rightmove are >= MOVE_RUN,
 										// then BUTTON_WALKING should be set

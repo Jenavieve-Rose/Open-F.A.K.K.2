@@ -78,7 +78,6 @@ qboolean CM_LoadTGA(const char *name, byte **pic, int *width, int *height)
     int         row, column;
     byte       *buf_p;
     byte       *buffer;
-    int         length;
     TargaHeader targa_header;
     byte       *targa_rgba;
 
@@ -87,7 +86,7 @@ qboolean CM_LoadTGA(const char *name, byte **pic, int *width, int *height)
     //
     // load the file
     //
-    length = (int)(FS_ReadFile(name, (void **)&buffer));
+    FS_ReadFile(name, (void **)&buffer);
     if (!buffer) {
         return qfalse;
     }

@@ -122,9 +122,6 @@ typedef enum {
 typedef struct netchan_buffer_s {
 	msg_t           msg;
 	byte            msgBuffer[MAX_MSGLEN];
-#ifdef LEGACY_PROTOCOL
-	char		clientCommandString[MAX_STRING_CHARS];	// valid command string for SV_Netchan_Encode
-#endif
 	struct netchan_buffer_s *next;
 } netchan_buffer_t;
 
@@ -202,9 +199,6 @@ typedef struct client_s {
 
     int lastVisCheckTime[MAX_CLIENTS];
 
-#ifdef LEGACY_PROTOCOL
-	qboolean		compat;
-#endif
 } client_t;
 
 //=============================================================================

@@ -444,7 +444,6 @@ void SVC_Status( netadr_t from ) {
 	char	status[MAX_MSGLEN];
 	int		i;
 	client_t	*cl;
-	playerState_t	*ps;
 	size_t	statusLength;
 	size_t	playerLength;
 	char	infostring[MAX_INFO_STRING];
@@ -492,11 +491,7 @@ void SVC_Status( netadr_t from ) {
 	for (i=0 ; i < sv_maxclients->integer ; i++) {
 		cl = &svs.clients[i];
 		if ( cl->state >= CS_CONNECTED ) {
-			ps = SV_GameClientNum( i );
-			Com_sprintf (player, sizeof(player), "%i \"%s\"\n", 
-			// su44: ps->persistant is not avaible in MoHAA
-			//	ps->persistant[PERS_SCORE], cl->ping, cl->name);
-				cl->ping, cl->name);
+			Com_sprintf (player, sizeof(player), "%i \"%s\"\n", cl->ping, cl->name);
 			playerLength = strlen(player);
 			if (statusLength + playerLength >= sizeof(status) ) {
 				break;		// can't hold any more

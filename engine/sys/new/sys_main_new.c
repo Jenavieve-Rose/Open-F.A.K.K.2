@@ -25,9 +25,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include "../sys_loadlib.h"
 
 
-// a pointer to the last piece of data retrieved from the clipboard is stored here,
-// so that it can be cleaned up when new data is retrieved, preventing memory leaks
-static void* clipboard_text = NULL;
+
 
 static void* game_library = NULL;
 static void* cgame_library = NULL;

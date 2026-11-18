@@ -183,8 +183,8 @@ static void MSG_WriteCGMBits (cgm_t *pCGM, int value, int bits)
 		return;
 	}
 
-    if (bits > 32)
-        Com_Error(1, "PF_MSG_WriteBits: bad bits %i", bits);
+	if (bits > 32)
+		Com_Error(ERR_DROP, "PF_MSG_WriteBits: bad bits %i", bits);
 
 	if(bits < 0)
 		bits = -bits;
@@ -586,17 +586,14 @@ qboolean SV_inPVSIgnorePortals( const vec3_t p1, const vec3_t p2)
 {
 	int		leafnum;
 	int		cluster;
-	int		area1, area2;
 	byte	*mask;
 
 	leafnum = CM_PointLeafnum (p1);
 	cluster = CM_LeafCluster (leafnum);
-	area1 = CM_LeafArea (leafnum);
 	mask = CM_ClusterPVS (cluster);
 
 	leafnum = CM_PointLeafnum (p2);
 	cluster = CM_LeafCluster (leafnum);
-	area2 = CM_LeafArea (leafnum);
 
 	if ( mask && (!(mask[cluster>>3] & (1<<(cluster&7)) ) ) )
 		return qfalse;

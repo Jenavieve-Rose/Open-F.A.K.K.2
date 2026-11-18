@@ -55,7 +55,7 @@ typedef struct memconstant_s {
 	unsigned char mem[ 2 ];
 } memconstant_t;
 
-memconstant_t emptystring = { sizeof( memconstant_t ), NULL, NULL, ZONEID_CONST, 0, 0 };
+memconstant_t emptystring = { { sizeof( memconstant_t ), NULL, NULL, ZONEID_CONST }, { 0, 0 } };
 memconstant_t numberstring[] =
 {
 	{ {sizeof( memconstant_t ), NULL, NULL, ZONEID_CONST}, {'0', 0} },
@@ -237,7 +237,7 @@ void Z_TouchMemory( void )
 {
 	size_t i, j;
 	int k;
-	int sum;
+	volatile int sum;	// keeps the page-touch loop from being optimised away
 	int start, end;
 	memblock_t *block;
 

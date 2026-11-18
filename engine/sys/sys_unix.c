@@ -732,7 +732,7 @@ Sys_ListFilteredFiles
 ==================
 */
 void Sys_ListFilteredFiles(
-    const char *basedir, char *subdirs, char *filter, qboolean wantsubs, char **list, int *numfiles
+    const char *basedir, const char *subdirs, const char *filter, qboolean wantsubs, char **list, int *numfiles
 )
 {
     char           search[MAX_OSPATH], newsubdirs[MAX_OSPATH];

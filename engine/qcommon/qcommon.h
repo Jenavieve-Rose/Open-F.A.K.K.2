@@ -258,9 +258,6 @@ typedef struct {
     int			lastSentTime;
     int			lastSentSize;
 
-#ifdef LEGACY_PROTOCOL
-	qboolean	compat;
-#endif
 } netchan_t;
 
 /*
@@ -764,6 +761,7 @@ void FS_PureServerSetLoadedPaks( const char *pakSums, const char *pakNames );
 // sole exception of .cfg files.
 
 qboolean FS_CheckDirTraversal(const char *checkdir);
+qboolean FS_IsSafeWritePath( const char *qpath );
 qboolean FS_idPak(const char *pak, const char *base);
 qboolean FS_ComparePaks( char *neededpaks, int len, qboolean dlstring );
 
@@ -943,9 +941,6 @@ extern	cvar_t	*cl_packetdelay;
 extern	cvar_t	*sv_packetdelay;
 
 extern	cvar_t* com_protocol;
-#ifdef LEGACY_PROTOCOL
-extern	cvar_t* com_legacyprotocol;
-#endif
 #ifndef DEDICATED
 extern  cvar_t* con_autochat;
 #endif

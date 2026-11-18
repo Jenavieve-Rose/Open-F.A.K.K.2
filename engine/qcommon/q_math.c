@@ -2581,7 +2581,7 @@ vec_t DistanceBetweenLineSegments(const vec3_t sP0, const vec3_t sP1, const vec3
 void VectorMatrixInverse( void* DstMatrix, const void* SrcMatrix )
 {
 	typedef float Float4x4[ 4 ][ 4 ];
-	const Float4x4 M;
+	Float4x4 M;
 	Float4x4 Result;
 	float Det[ 4 ];
 	Float4x4 Tmp;
@@ -3156,7 +3156,7 @@ void MatrixFromQuat(matrix_t m, const quat_t q)
 
 	http://www.intel.com/cd/ids/developer/asmo-na/eng/293748.htm
 	*/
-	float			x2, y2, z2, w2;
+	float			x2, y2, z2;
 	float			yy2, xy2;
 	float			xz2, yz2, zz2;
 	float			wz2, wy2, wx2, xx2;
@@ -3164,7 +3164,6 @@ void MatrixFromQuat(matrix_t m, const quat_t q)
 	x2 = q[0] + q[0];
 	y2 = q[1] + q[1];
 	z2 = q[2] + q[2];
-	w2 = q[3] + q[3];
 
 	yy2 = q[1] * y2;
 	xy2 = q[0] * y2;

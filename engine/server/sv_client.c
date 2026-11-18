@@ -57,7 +57,6 @@ v4-only auth server for these new types of connections.
 void SV_GetChallenge(netadr_t from)
 {
 	challenge_t	*challenge;
-	qboolean wasfound = qfalse;
 
 	// ignore if we are in single player
 	// Removed in OPM
@@ -256,10 +255,6 @@ void SV_DirectConnect( netadr_t from ) {
 	const char	*denied;
 	int			count;
 	char		*ip;
-#ifdef LEGACY_PROTOCOL
-	qboolean	compat = qfalse;
-#endif
-	challenge_t* ch;
 	char        banReason[MAX_REASON_LENGTH];
 
 	Q_strncpyz( userinfo, Cmd_Argv(1), sizeof(userinfo) );
@@ -280,11 +275,6 @@ void SV_DirectConnect( netadr_t from ) {
 
     version = atoi(Info_ValueForKey(userinfo, "protocol"));
 	
-#ifdef LEGACY_PROTOCOL
-	if(version > 0 && com_legacyprotocol->integer == version)
-		compat = qtrue;
-	else
-#endif
 	{
 		if(version != com_protocol->integer)
 		{
@@ -476,12 +466,7 @@ gotnewcl:
 	newcl->challenge = challenge;
 
 	// save the address
-#ifdef LEGACY_PROTOCOL
-	newcl->compat = compat;
-	Netchan_Setup(NS_SERVER, &newcl->netchan, from, qport, challenge, compat);
-#else
 	Netchan_Setup(NS_SERVER, &newcl->netchan, from, qport, challenge, qfalse);
-#endif
 	// init the netchan queue
 	newcl->netchan_end_queue = &newcl->netchan_start_queue;
 
@@ -1153,7 +1138,7 @@ static void SV_VerifyPaks_f( client_t *cl ) {
 	int nChkSum1, nChkSum2, nClientPaks, nServerPaks, i, j, nCurArg;
 	int nClientChkSum[1024];
 	int nServerChkSum[1024];
-	const char *pPaks, *pArg;
+	const char *pPaks;
 	qboolean bGood = qtrue;
 
 	// if we are pure, we "expect" the client to load certain things from 

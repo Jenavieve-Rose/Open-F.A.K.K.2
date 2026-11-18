@@ -94,9 +94,6 @@ void Netchan_Setup(netsrc_t sock, netchan_t *chan, netadr_t adr, int qport, int 
 	chan->outgoingSequence = 1;
 	chan->challenge = challenge;
 
-#ifdef LEGACY_PROTOCOL
-	chan->compat = compat;
-#endif
 }
 
 /*
@@ -329,10 +326,7 @@ void Netchan_TransmitNextFragment( netchan_t *chan, netprofpacketlist_t *packetl
 		MSG_WriteShort( &send, net_qport->integer );
     }
 
-#ifdef LEGACY_PROTOCOL
-    if (!chan->compat)
-#endif
-        MSG_WriteLong(&send, NETCHAN_GENCHECKSUM(chan->challenge, chan->outgoingSequence));
+    MSG_WriteLong(&send, NETCHAN_GENCHECKSUM(chan->challenge, chan->outgoingSequence));
 
 	// copy the reliable message to the packet first
 	fragmentLength = FRAGMENT_SIZE;
@@ -414,10 +408,7 @@ void Netchan_Transmit( netchan_t *chan, size_t length, const byte *data, netprof
 	if(chan->sock == NS_CLIENT)
 		MSG_WriteShort(&send, net_qport->integer);
 
-#ifdef LEGACY_PROTOCOL
-	if(!chan->compat)
-#endif
-		MSG_WriteLong(&send, NETCHAN_GENCHECKSUM(chan->challenge, chan->outgoingSequence));
+	MSG_WriteLong(&send, NETCHAN_GENCHECKSUM(chan->challenge, chan->outgoingSequence));
 
 	chan->outgoingSequence++;
 
@@ -457,7 +448,6 @@ copied out.
 */
 qboolean Netchan_Process( netchan_t *chan, msg_t *msg, netprofpacketlist_t *packetlist ) {
 	int			sequence;
-	int			qport;
 	int			fragmentStart, fragmentLength;
 	qboolean	fragmented;
 
@@ -478,12 +468,9 @@ qboolean Netchan_Process( netchan_t *chan, msg_t *msg, netprofpacketlist_t *pack
 
 	// read the qport if we are a server
 	if ( chan->sock == NS_SERVER ) {
-		qport = MSG_ReadShort( msg );
+		MSG_ReadShort( msg );	// qport; the server matched it in SV_PacketEvent
 	}
 
-#ifdef LEGACY_PROTOCOL
-	if(!chan->compat)
-#endif
 	{
 		int checksum = MSG_ReadLong(msg);
 

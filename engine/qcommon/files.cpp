@@ -308,34 +308,6 @@ char lastValidComBaseGame[MAX_OSPATH];
 char lastValidFsBaseGame[MAX_OSPATH];
 char lastValidGame[MAX_OSPATH];
 
-static const char* fs_originalPaks_main[] =
-{
-	"Pak0.pk3",
-	"Pak1.pk3",
-	"Pak2.pk3",
-	"Pak3.pk3",
-	"Pak4.pk3",
-	"Pak5.pk3",
-	"Pak6.pk3"
-};
-
-static const char* fs_originalPaks_mainta[] =
-{
-	"pak1.pk3",
-	"pak2.pk3",
-	"pak3.pk3",
-	"pak4.pk3",
-	"pak5.pk3"
-};
-
-static const char* fs_originalPaks_maintt[] =
-{
-	"pak1.pk3",
-	"pak2.pk3",
-	"pak3.pk3",
-	"pak4.pk3"
-};
-
 #ifdef FS_MISSING
 FILE*		missingFiles = NULL;
 #endif
@@ -700,6 +672,61 @@ qboolean FS_CreatePath (const char *OSPath) {
 
 /*
 =================
+FS_IsSafeWritePath
+
+Every write, append, rename and remove goes through here with the caller's
+relative path. Refuses empty and absolute paths (leading slash or backslash,
+or a drive letter), any ".." component, "::" and control characters, so no
+write can leave the write path.
+=================
+*/
+qboolean FS_IsSafeWritePath( const char *qpath ) {
+	const char *p;
+	const char *component;
+
+	if ( !qpath || !qpath[0] ) {
+		return qfalse;
+	}
+	if ( qpath[0] == '/' || qpath[0] == '\\' ) {
+		return qfalse;
+	}
+	if ( ( ( qpath[0] >= 'a' && qpath[0] <= 'z' ) || ( qpath[0] >= 'A' && qpath[0] <= 'Z' ) ) && qpath[1] == ':' ) {
+		return qfalse;
+	}
+	if ( strstr( qpath, "::" ) ) {
+		return qfalse;
+	}
+
+	component = qpath;
+	for ( p = qpath; ; p++ ) {
+		if ( *p && ( unsigned char )*p < 0x20 ) {
+			return qfalse;
+		}
+		if ( *p == '/' || *p == '\\' || *p == 0 ) {
+			if ( p - component == 2 && component[0] == '.' && component[1] == '.' ) {
+				return qfalse;
+			}
+			if ( *p == 0 ) {
+				break;
+			}
+			component = p + 1;
+		}
+	}
+
+	return qtrue;
+}
+
+static qboolean FS_RefuseUnsafeWrite( const char *qpath, const char *function ) {
+	if ( FS_IsSafeWritePath( qpath ) ) {
+		return qfalse;
+	}
+	Com_Printf( S_COLOR_YELLOW "WARNING: %s: refusing to write outside the write path: \"%s\"\n",
+		function, qpath ? qpath : "(null)" );
+	return qtrue;
+}
+
+/*
+=================
 FS_CheckFilenameIsMutable
 
 ERR_FATAL if trying to manipulate a file with the platform library or pk3 extension
@@ -736,6 +763,9 @@ FS_Remove_HomeData
 ===========
 */
 void FS_Remove_HomeData( const char *homePath ) {
+	if ( FS_RefuseUnsafeWrite( homePath, __func__ ) ) {
+		return;
+	}
 	FS_CheckFilenameIsMutable( homePath, __func__ );
 
 	remove( FS_BuildOSPath( fs_homedatapath->string,
@@ -821,6 +851,10 @@ static fileHandle_t FS_OSPath_FOpenFileWrite( const char *ospath, const char *fi
 
 	if ( !fs_searchpaths ) {
 		Com_Error( ERR_FATAL, "Filesystem call made without initialization" );
+	}
+
+	if ( FS_RefuseUnsafeWrite( filename, __func__ ) ) {
+		return 0;
 	}
 
 	f = FS_HandleForFile();
@@ -947,6 +981,10 @@ void FS_BaseDir_Rename_HomeData( const char *from, const char *to, qboolean safe
 		Com_Error( ERR_FATAL, "Filesystem call made without initialization\n" );
 	}
 
+	if ( FS_RefuseUnsafeWrite( from, __func__ ) || FS_RefuseUnsafeWrite( to, __func__ ) ) {
+		return;
+	}
+
 	// don't let sound stutter
 	S_ClearSoundBuffer();
 
@@ -1039,6 +1077,10 @@ fileHandle_t FS_FOpenFileAppend_HomeData( const char *filename ) {
 		Com_Error( ERR_FATAL, "Filesystem call made without initialization" );
 	}
 
+	if ( FS_RefuseUnsafeWrite( filename, __func__ ) ) {
+		return 0;
+	}
+
 	f = FS_HandleForFile();
 	fsh[f].zipFile = qfalse;
 
@@ -1080,6 +1122,10 @@ fileHandle_t FS_FCreateOpenPipeFile( const char *filename ) {
 
 	if ( !fs_searchpaths ) {
 		Com_Error( ERR_FATAL, "Filesystem call made without initialization" );
+	}
+
+	if ( FS_RefuseUnsafeWrite( filename, __func__ ) ) {
+		return 0;
 	}
 
 	f = FS_HandleForFile();
@@ -1125,6 +1171,10 @@ static fileHandle_t FS_OSPath_FOpenTextFileWrite( const char *ospath, const char
 
 	if ( !fs_searchpaths ) {
 		Com_Error( ERR_FATAL, "Filesystem call made without initialization" );
+	}
+
+	if ( FS_RefuseUnsafeWrite( filename, __func__ ) ) {
+		return 0;
 	}
 
 	f = FS_HandleForFile();
@@ -1263,10 +1313,6 @@ qboolean FS_IsDemoExt(const char *filename, int namelen)
 		if(protocol == com_protocol->integer)
 			return qtrue;
 
-#ifdef LEGACY_PROTOCOL
-		if(protocol == com_legacyprotocol->integer)
-			return qtrue;
-#endif
 
 		for(index = 0; demo_protocols[index]; index++)
 		{
@@ -2045,6 +2091,10 @@ FS_PrepFileWrite
 */
 const char *FS_PrepFileWrite( const char *filename ) {
 	static char ospath[ 256 ];
+
+	if ( FS_RefuseUnsafeWrite( filename, __func__ ) ) {
+		return NULL;
+	}
 
 	Com_sprintf( ospath, sizeof( ospath ), "%s/%s", fs_gamedir, filename );
 	FS_ReplaceSeparators( ospath );
@@ -3141,27 +3191,6 @@ static void FS_AddLanguagePak( const char *path, const char *dir, const char *cu
 	fs_searchpaths = search;
 }
 
-static void FS_SortOriginalPaks(char **pakfiles, int numfiles, const char** originalPaks, int numOriginalPaks)
-{
-	int i, j;
-	int numSorted = numfiles;
-	char* tmp;
-
-	for (i = numfiles - 1; i >= 0; i--)
-	{
-		for (j = 0; j < numOriginalPaks; j++)
-		{
-			if (!stricmp(pakfiles[i], originalPaks[j]))
-			{
-				tmp = pakfiles[numSorted - 1];
-				pakfiles[numSorted - 1] = pakfiles[i];
-				pakfiles[i] = tmp;
-				numSorted--;
-			}
-		}
-	}
-}
-
 /*
 ================
 FS_AddGameDirectory
@@ -3409,7 +3438,7 @@ we are not interested in a download string format, we want something human-reada
 */
 qboolean FS_ComparePaks( char *neededpaks, int len, qboolean dlstring ) {
 	searchpath_t	*sp;
-	qboolean havepak, badchecksum;
+	qboolean havepak;
 	char *origpos = neededpaks;
 	int i;
 
@@ -3421,7 +3450,6 @@ qboolean FS_ComparePaks( char *neededpaks, int len, qboolean dlstring ) {
 	for ( i = 0 ; i < fs_numServerReferencedPaks ; i++ )
 	{
 		// Ok, see if we have this pak file
-		badchecksum = qfalse;
 		havepak = qfalse;
 
 		// never autodownload any of the id paks
@@ -4364,8 +4392,8 @@ void FS_GetRelativeFilename( const char *currentDirectory, const char *absoluteF
 	while( i < afLen && i < cdLen )
 	{
 		if( currentDirectory[ i ] == absoluteFilename[ i ]
-			|| currentDirectory[ i ] == '\\' && absoluteFilename[ i ] == '/'
-			|| currentDirectory[ i ] == '/' && absoluteFilename[ i ] == '\\' )
+			|| ( currentDirectory[ i ] == '\\' && absoluteFilename[ i ] == '/' )
+			|| ( currentDirectory[ i ] == '/' && absoluteFilename[ i ] == '\\' ) )
 		{
 			i++;
 		}
@@ -4522,7 +4550,6 @@ void FS_FileTime(const char *filename, char *date, char *size)
     }
 
     if (result == -1) {
-        int err = errno;
         return;
     }
 
@@ -4543,5 +4570,5 @@ void FS_FileTime(const char *filename, char *date, char *size)
         tm.tm_hour < 12 ? 'a' : 'p'
     );
 
-    Q_snprintf(size, 128, "%ld", fileSize);
+    Q_snprintf(size, 128, "%lld", (long long)fileSize);
 }

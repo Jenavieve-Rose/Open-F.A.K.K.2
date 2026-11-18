@@ -1122,7 +1122,6 @@ Cvar_Append_f
 ============
 */
 void Cvar_Append_f( void ) {
-	int c;
 	char buffer[1024];
 
 	if ( Cmd_Argc() < 3 ) {

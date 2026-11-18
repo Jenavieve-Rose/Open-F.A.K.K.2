@@ -57,24 +57,6 @@ varnodeIndex_t g_vni[2][8][8][2];
 
 static int modeTable[] = {2, 2, 5, 6, 4, 3, 0, 0};
 
-/*
-=================
-CM_SignbitsForNormal
-=================
-Copied over from cm_patch.c
-*/
-static int CM_SignbitsForNormal(vec3_t normal)
-{
-    int bits, j;
-
-    bits = 0;
-    for (j = 0; j < 3; j++) {
-        if (normal[j] < 0) {
-            bits |= 1 << j;
-        }
-    }
-    return bits;
-}
 
 /*
 ====================
@@ -220,7 +202,7 @@ void CM_PickTerrainSquareMode(terrainCollideSquare_t *square, vec3_t vTest, int 
         flags1 = 0;
     }
 
-    square->eMode = modeTable[(j + i) & 1 | flags0 | flags1];
+    square->eMode = modeTable[((j + i) & 1) | flags0 | flags1];
 
     if (square->eMode == 2) {
         if (DotProduct(vTest, square->plane[0]) < square->plane[0][3]) {

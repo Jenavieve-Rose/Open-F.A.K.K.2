@@ -587,11 +587,9 @@ static void SV_AddEntitiesVisibleFromPoint(const vec3_t origin, clientSnapshot_t
 	int		l;
 	int		clientarea, clientcluster;
 	int		leafnum;
-	int		c_fullsend;
 	byte	*clientpvs;
 	byte	*bitvector;
 	gentity_t* skyorigin = NULL;
-	int		num;
 	int		check = 0;
 	vec3_t	forward, right;
 
@@ -604,10 +602,6 @@ static void SV_AddEntitiesVisibleFromPoint(const vec3_t origin, clientSnapshot_t
 
 	ps = SV_GameClientNum((int)(client - svs.clients));
 
-	num = 1;
-	if (sv_drawentities->integer) {
-		num = sv.num_entities;
-	}
 
 	leafnum = CM_PointLeafnum (origin);
 	clientarea = CM_LeafArea (leafnum);
@@ -620,7 +614,6 @@ static void SV_AddEntitiesVisibleFromPoint(const vec3_t origin, clientSnapshot_t
 
 	AngleVectors(angles, forward, right, NULL);
 
-	c_fullsend = 0;
 
 	for ( e = 0 ; e < sv.num_entities ; e++ ) {
 		ent = SV_GentityNum(e);

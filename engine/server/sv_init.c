@@ -548,19 +548,6 @@ void SV_ClearServer(void) {
 	sv.frameTime = 1.0 / sv_fps->value;
 }
 
-/*
-================
-SV_TouchFile
-================
-*/
-static void SV_TouchFile( const char *filename ) {
-	fileHandle_t	f;
-
-	FS_FOpenFileRead( filename, &f, qfalse, qtrue );
-	if ( f ) {
-		FS_FCloseFile( f );
-	}
-}
 
 /*
 ================
@@ -573,7 +560,6 @@ This is NOT called for map_restart
 */
 void SV_SpawnServer( const char *server, qboolean loadgame, qboolean restart, qboolean bTransition ) {
 	int			i;
-	int			iStart;
 	int			iEnd;
 	int			checksum;
 	char		systemInfo[ MAX_INFO_STRING ];
@@ -586,7 +572,7 @@ void SV_SpawnServer( const char *server, qboolean loadgame, qboolean restart, qb
 	keep_scripts = restart;
 
 	Com_Printf ("------ Server Initialization ------\n");
-	iStart = Sys_Milliseconds();
+
 	Com_Printf ("Server: %s\n",server);
 
 	sv.state = SS_LOADING;
@@ -855,7 +841,7 @@ void SV_SpawnServer( const char *server, qboolean loadgame, qboolean restart, qb
 				}
 				else
 				{
-					SV_DropClient( &svs.clients[ i ], denied );
+					SV_DropClient( &svs.clients[ i ], "bot removed on map change" );
 				}
 			}
 		}
@@ -1014,8 +1000,6 @@ Only called at main exe startup, not for each game
 */
 void SV_Init (void)
 {
-	int index;
-
 	SV_AddOperatorCommands();
 
 	// serverinfo vars
@@ -1293,7 +1277,7 @@ SV_CleanupNonPVSSound
 void SV_CleanupNonPVSSound(void)
 {
 	nonpvs_sound_cache_t* cache;
-	int i, j, k, l;
+	int i;
 
 	for (i = 1; i < MAX_SOUNDS; i++) {
 		cache = &svs.nonpvs_sound_cache[i];
