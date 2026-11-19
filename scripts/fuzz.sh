@@ -1,22 +1,22 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-2.0-or-later
-# Standard audit item S5: fuzz every engine/formats loader and every engine
-# parser of untrusted input (network messages, Huffman packets, text, pk3 zip
-# reading) for a fixed time under AddressSanitizer and UndefinedBehaviorSanitizer.
-# Default 600 s per target.
+# Standard audit item S5 and test T2.11: fuzz every engine/formats loader and
+# every engine parser of untrusted input (network messages, Huffman packets,
+# text, pk3 zip reading) for a fixed time under AddressSanitizer and
+# UndefinedBehaviorSanitizer. Default 600 s per target. Targets run in
+# parallel.
 #
-#   scripts/fuzz.sh [seconds]
+#   scripts/fuzz.sh [seconds] [target ...]
 set -eu
 cd "$(dirname "$0")/.."
 
-SECONDS_PER_TARGET="${1:-600}"
 OUT="build/fuzz"
 mkdir -p "$OUT"
 
 clang++ -std=c++17 -O1 -g -fno-omit-frame-pointer -arch arm64 \
     -fsanitize=address,undefined -fno-sanitize-recover=all \
     -Wall -Wextra -Werror -ffp-contract=off \
-    -Iengine/formats/include \
+    -Iengine/formats/include -Ivendor/minimp3 \
     tests/fuzz/fuzz_formats.cpp engine/formats/src/*.cpp -lz \
     -o "$OUT/fuzz_formats"
 
@@ -43,18 +43,33 @@ done
 clang++ -std=c++17 $ENGINE_FLAGS -Wall -Wextra -Werror -Wno-macro-redefined \
     tests/fuzz/fuzz_engine.cpp $OBJS -lz -framework Cocoa -o "$OUT/fuzz_engine"
 
-STATUS=0
-for target in pk3 bsp ftx sav spv ssv; do
+SECONDS_PER_TARGET="${1:-600}"
+[ $# -gt 0 ] && shift
+if [ $# -gt 0 ]; then
+    TARGETS="$*"
+else
+    TARGETS="$("$OUT/fuzz_formats" list) engine-msg engine-huff engine-text engine-zip"
+fi
+
+# Every target runs at once, each time-boxed, its output in $OUT/<target>.log.
+PIDS=""
+for target in $TARGETS; do
     mkdir -p "$OUT/$target"
-    if ! "$OUT/fuzz_formats" "$target" "$SECONDS_PER_TARGET" "$OUT/$target"; then
-        echo "FAIL: $target crashed; input kept in $OUT/$target" >&2
-        STATUS=1
-    fi
+    case "$target" in
+        engine-*) "$OUT/fuzz_engine" "${target#engine-}" "$SECONDS_PER_TARGET" "$OUT/$target" >"$OUT/$target.log" 2>&1 & ;;
+        *)        "$OUT/fuzz_formats" "$target" "$SECONDS_PER_TARGET" "$OUT/$target" >"$OUT/$target.log" 2>&1 & ;;
+    esac
+    PIDS="$PIDS $!:$target"
 done
-for target in msg huff text zip; do
-    mkdir -p "$OUT/engine-$target"
-    if ! "$OUT/fuzz_engine" "$target" "$SECONDS_PER_TARGET" "$OUT/engine-$target"; then
-        echo "FAIL: engine $target crashed; input kept in $OUT/engine-$target" >&2
+
+STATUS=0
+for item in $PIDS; do
+    pid=${item%%:*}
+    target=${item#*:}
+    if wait "$pid"; then
+        printf 'ok:   %s\n' "$(tail -1 "$OUT/$target.log")"
+    else
+        printf 'FAIL: %s crashed or failed; see %s.log, input kept in %s\n' "$target" "$OUT/$target" "$OUT/$target"
         STATUS=1
     fi
 done

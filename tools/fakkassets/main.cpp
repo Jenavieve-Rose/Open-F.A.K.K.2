@@ -2,19 +2,31 @@
 // Open-F.A.K.K.2 - fakkassets: inspect and validate a retail "fakk" data folder.
 //
 //   fakkassets census <fakk-dir>   file counts per extension
-//   fakkassets verify <fakk-dir>   header checks for every .bsp and .ftx
+//   fakkassets verify <fakk-dir>   load every asset of every type the engine reads
+//                                  (maps, images, models, animations, TIKI and
+//                                  .cik, shaders, sounds, soundtracks, lip-sync,
+//                                  sound manager files, menus and fonts)
 //   fakkassets saves  <fakk-dir>   walk every save slot in <fakk-dir>/save and
 //                                  print the oracle manifest (tests/oracle/retail-saves.txt)
 //
 // Exit status: 0 success, 1 validation failure, 2 usage or I/O error.
 
+#include "fakk/audio.h"
 #include "fakk/bsp.h"
 #include "fakk/ftx.h"
 #include "fakk/gamedata.h"
+#include "fakk/image.h"
 #include "fakk/save.h"
+#include "fakk/shader.h"
+#include "fakk/skeletal.h"
+#include "fakk/tan.h"
+#include "fakk/tiki.h"
+#include "fakk/ui.h"
 
 #include <algorithm>
 #include <cstdio>
+#include <map>
+#include <set>
 #include <string>
 #include <utility>
 #include <vector>
@@ -50,51 +62,143 @@ int Census(const fakk::GameData &data)
     return 0;
 }
 
+// Files in the retail data no reader can load. None is used: the TIKI test
+// (tests/unit/TikiTests.mm) checks that no model names them.
+const std::set<std::string> kKnownCorrupt = {
+    "models/monster/grawlix/marktest.ska",
+    "models/players/newjulie/marktest.ska",
+    "models/monster/spad/body/back/body_unhide.tan",
+};
+
+// Loads one asset with the loader for its extension. Returns false (with
+// *handled false) for extensions no loader reads.
+bool LoadAsset(const fakk::GameData &data, const fakk::PakEntry &entry, const std::vector<uint8_t> &bytes,
+               bool *handled, std::string *error)
+{
+    const std::string ext  = entry.extension();
+    const uint8_t    *p    = bytes.data();
+    const size_t      n    = bytes.size();
+    const std::string text(bytes.begin(), bytes.end());
+    auto              read = [&data](const std::string &path, std::string &out) {
+        const fakk::PakFile  *pak = nullptr;
+        const fakk::PakEntry *e   = data.find(path, &pak);
+        std::vector<uint8_t>  b;
+        if (!e || !pak->read(*e, b, nullptr)) {
+            return false;
+        }
+        out.assign(b.begin(), b.end());
+        return true;
+    };
+    *handled = true;
+    if (ext == "bsp") {
+        fakk::BspMap map;
+        return fakk::LoadBsp(p, n, map, error);
+    }
+    if (ext == "ftx" || ext == "tga") {
+        fakk::Image image;
+        return ext == "ftx" ? fakk::DecodeFtx(p, n, image, error) : fakk::DecodeTga(p, n, image, error);
+    }
+    if (ext == "tan") {
+        fakk::TanModel model;
+        return fakk::LoadTan(p, n, model, error);
+    }
+    if (ext == "skb") {
+        fakk::SkbModel model;
+        return fakk::LoadSkb(p, n, model, error);
+    }
+    if (ext == "ska") {
+        fakk::SkaAnim anim;
+        return fakk::LoadSka(p, n, anim, error);
+    }
+    if (ext == "tik") {
+        fakk::TikiModel model;
+        if (!fakk::ParseTiki(entry.key, read, model, error)) {
+            return false;
+        }
+        if (!model.unknown.empty()) {
+            *error = model.unknown.front().message;
+            return false;
+        }
+        return true;
+    }
+    if (ext == "cik") {
+        fakk::CikModel model;
+        return fakk::LoadCik(p, n, model, error);
+    }
+    if (ext == "shader") {
+        fakk::ShaderFile file;
+        return fakk::ParseShaderFile(entry.name, text, file, error);
+    }
+    if (ext == "wav" || ext == "mp3") {
+        fakk::Sound sound;
+        return fakk::DecodeSound(p, n, sound, error);
+    }
+    if (ext == "mus") {
+        fakk::Soundtrack track;
+        return fakk::ParseSoundtrack(entry.name, text, track, error);
+    }
+    if (ext == "lip") {
+        fakk::LipSync sync;
+        return fakk::ParseLipSync(text, sync, error);
+    }
+    if (ext == "snd") {
+        fakk::SoundManagerFile file;
+        return fakk::ParseSoundManagerFile(entry.name, text, file, error);
+    }
+    if (ext == "urc") {
+        fakk::UrcMenu menu;
+        return fakk::ParseUrc(entry.key, read, menu, error);
+    }
+    if (ext == "ritualfont") {
+        fakk::RitualFont font;
+        return fakk::LoadRitualFont(text, font, error);
+    }
+    *handled = false;
+    return false;
+}
+
 int Verify(const fakk::GameData &data)
 {
-    size_t bspOk = 0, bspBad = 0, ftxOk = 0, ftxBad = 0, ftxExact = 0;
+    struct Count {
+        size_t ok = 0, failed = 0, known = 0;
+    };
+    std::map<std::string, Count> counts;
+    size_t                       skipped = 0;
 
     for (const auto &pak : data.paks) {
         for (const fakk::PakEntry &entry : pak->entries()) {
             if (entry.isDirectory()) {
                 continue;
             }
-            const std::string    ext = entry.extension();
-            std::vector<uint8_t> head;
+            std::vector<uint8_t> bytes;
             std::string          error;
-
-            if (ext == "bsp") {
-                fakk::BspHeader header;
-                const bool      ok = pak->readPrefix(entry, fakk::kBspHeaderSize, head, &error)
-                                  && fakk::ParseBspHeader(head.data(), head.size(), header, &error)
-                                  && fakk::ValidateBspLumps(header, entry.uncompressedSize, &error);
-                if (ok) {
-                    ++bspOk;
-                } else {
-                    ++bspBad;
-                    std::printf("FAIL %s: %s\n", entry.name.c_str(), error.c_str());
-                }
-            } else if (ext == "ftx") {
-                fakk::FtxHeader header;
-                const bool      ok = pak->readPrefix(entry, fakk::kFtxHeaderSize, head, &error)
-                                  && fakk::ParseFtxHeader(head.data(), head.size(), header, &error)
-                                  && fakk::ValidateFtxSize(header, entry.uncompressedSize, &error);
-                if (ok) {
-                    ++ftxOk;
-                    if (entry.uncompressedSize == fakk::kFtxHeaderSize + fakk::FtxBaseLevelBytes(header)) {
-                        ++ftxExact;
-                    }
-                } else {
-                    ++ftxBad;
-                    std::printf("FAIL %s: %s\n", entry.name.c_str(), error.c_str());
-                }
+            bool                 handled = true;
+            const bool ok = pak->read(entry, bytes, &error) && LoadAsset(data, entry, bytes, &handled, &error);
+            if (!handled) {
+                ++skipped;
+                continue;
+            }
+            Count &c = counts[entry.extension()];
+            if (ok) {
+                ++c.ok;
+            } else if (kKnownCorrupt.count(entry.key)) {
+                ++c.known;
+                std::printf("KNOWN %s: %s\n", entry.name.c_str(), error.c_str());
+            } else {
+                ++c.failed;
+                std::printf("FAIL %s: %s\n", entry.name.c_str(), error.c_str());
             }
         }
     }
 
-    std::printf("bsp: %zu ok, %zu failed\n", bspOk, bspBad);
-    std::printf("ftx: %zu ok, %zu failed (%zu are exactly header plus one level)\n", ftxOk, ftxBad, ftxExact);
-    return (bspBad == 0 && ftxBad == 0) ? 0 : 1;
+    size_t failed = 0;
+    for (const auto &[ext, c] : counts) {
+        std::printf("%-10s %6zu ok, %zu failed%s\n", ext.c_str(), c.ok, c.failed,
+                    c.known ? (", " + std::to_string(c.known) + " known corrupt and unused").c_str() : "");
+        failed += c.failed;
+    }
+    std::printf("%zu files of other types not checked\n", skipped);
+    return failed == 0 ? 0 : 1;
 }
 
 int Saves(const std::string &fakkDirectory)
