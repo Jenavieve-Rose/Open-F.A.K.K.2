@@ -1,0 +1,15 @@
+# Open-F.A.K.K.2 menu report (test T2.10, UiTests.mm).
+# Menu commands no widget accepts (the retail loader skipped them), and shaders,
+# sounds, fonts and font images the data lacks. Reviewed; all are faults in Ritual's data.
+missing font image gfx/fonts/arial <- fonts/arial.ritualfont
+missing font image gfx/fonts/arial-20 <- fonts/arial-20.ritualfont
+missing font image gfx/fonts/arial-20-bold <- fonts/arial-20-bold.ritualfont
+missing font image gfx/fonts/comic <- fonts/comic.ritualfont
+missing font image gfx/fonts/comic-10 <- fonts/comic-10.ritualfont
+missing font image gfx/fonts/courier <- fonts/courier.ritualfont
+missing font image gfx/fonts/healthnumbers <- fonts/healthnumbers.ritualfont
+missing font image gfx/fonts/numtest <- fonts/numtest.ritualfont
+missing font image gfx/fonts/verdana <- fonts/verdana.ritualfont
+missing font image gfx/fonts/verdana-10 <- fonts/verdana-10.ritualfont
+missing font image gfx/fonts/verdana-20 <- fonts/verdana-20.ritualfont
+unknown ui/emitter2.urc:3 command alpha
