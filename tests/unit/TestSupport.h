@@ -33,7 +33,7 @@ void PutU32(std::vector<uint8_t> &out, uint32_t value);
 std::string MakeTempDirectory(const char *label);
 bool        MakeDirectories(const std::string &path);
 void        RemoveTree(const std::string &path);
-bool        CopyFile(const std::string &from, const std::string &to);
+bool        CopyDiskFile(const std::string &from, const std::string &to);
 // A symbolic link where the system allows one, else a hard link, else a copy.
 bool        LinkFile(const std::string &target, const std::string &link);
 bool        WriteBytes(const std::string &path, const std::vector<uint8_t> &bytes);

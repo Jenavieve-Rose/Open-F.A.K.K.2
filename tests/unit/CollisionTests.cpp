@@ -293,7 +293,7 @@ static bool MountExamples(const std::string &examples, const std::string &retail
     const std::string target    = writePath + "/" BASEGAME "/maps/example";
     fakktest::MakeDirectories(target);
     for (const std::string &name : ExampleMapNames(examples)) {
-        fakktest::CopyFile(examples + "/" + name + ".bsp", target + "/" + name + ".bsp");
+        fakktest::CopyDiskFile(examples + "/" + name + ".bsp", target + "/" + name + ".bsp");
     }
     return FilesystemUp(retail, writePath);
 }

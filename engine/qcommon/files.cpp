@@ -36,9 +36,15 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #   include <sys/types.h>
 #   include <sys/stat.h>
 #   include <errno.h>
+#ifndef _WIN32
 #   include <dirent.h>
+#endif
 
+#ifdef _MSC_VER
+#   include <io.h>
+#else
 #   include <unistd.h>
+#endif
 
 /*
 =============================================================================
@@ -494,6 +500,9 @@ check_filecase
 static int check_filecase( char *Path ) {
     int retval;
 
+#ifdef _WIN32
+    retval = 0;
+#else
 	char *ptr;
 	char *filename;
 	const char *basedir;
@@ -532,6 +541,7 @@ static int check_filecase( char *Path ) {
     if (ptr) {
         *ptr = '/';
     }
+#endif
     return retval;
 }
 

@@ -6,11 +6,8 @@
 #include "fakk/bytes.h"
 
 #include <algorithm>
-#include <cerrno>
 #include <cstring>
-#include <fcntl.h>
-#include <sys/stat.h>
-#include <unistd.h>
+#include <filesystem>
 #include <zlib.h>
 
 namespace fakk {
@@ -30,26 +27,6 @@ void SetError(std::string *error, const std::string &message)
     if (error) {
         *error = message;
     }
-}
-
-bool ReadAt(int fd, uint64_t offset, void *dst, size_t count)
-{
-    auto  *p    = static_cast<uint8_t *>(dst);
-    size_t done = 0;
-    while (done < count) {
-        const ssize_t n = pread(fd, p + done, count - done, static_cast<off_t>(offset + done));
-        if (n < 0) {
-            if (errno == EINTR) {
-                continue;
-            }
-            return false;
-        }
-        if (n == 0) {
-            return false; // unexpected end of file
-        }
-        done += static_cast<size_t>(n);
-    }
-    return true;
 }
 
 } // namespace
@@ -77,29 +54,37 @@ std::string PakEntry::extension() const
     return key.substr(dot + 1);
 }
 
-PakFile::~PakFile()
+PakFile::~PakFile() = default;
+
+bool PakFile::readAt(uint64_t offset, void *dst, size_t count) const
 {
-    if (fd_ >= 0) {
-        close(fd_);
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (offset > fileSize_ || count > fileSize_ - offset) {
+        return false; // unexpected end of file
     }
+    file_.clear();
+    file_.seekg(static_cast<std::streamoff>(offset), std::ios::beg);
+    file_.read(static_cast<char *>(dst), static_cast<std::streamsize>(count));
+    return file_.good() && static_cast<size_t>(file_.gcount()) == count;
 }
 
 std::unique_ptr<PakFile> PakFile::Open(const std::string &path, std::string *error)
 {
     std::unique_ptr<PakFile> pak(new PakFile());
     pak->path_ = path;
-    pak->fd_   = open(path.c_str(), O_RDONLY | O_CLOEXEC);
-    if (pak->fd_ < 0) {
-        SetError(error, path + ": " + std::strerror(errno));
+    // Paths are UTF-8 on every system.
+    const std::filesystem::path file = std::filesystem::u8path(path);
+    std::error_code             ec;
+    if (!std::filesystem::is_regular_file(file, ec)) {
+        SetError(error, path + (ec || !std::filesystem::exists(file, ec) ? ": cannot open" : ": not a regular file"));
         return nullptr;
     }
-
-    struct stat st;
-    if (fstat(pak->fd_, &st) != 0 || !S_ISREG(st.st_mode)) {
-        SetError(error, path + ": not a regular file");
+    pak->fileSize_ = static_cast<uint64_t>(std::filesystem::file_size(file, ec));
+    pak->file_.open(file, std::ios::binary);
+    if (ec || !pak->file_.is_open()) {
+        SetError(error, path + ": cannot open");
         return nullptr;
     }
-    pak->fileSize_ = static_cast<uint64_t>(st.st_size);
 
     if (!pak->load(error)) {
         return nullptr;
@@ -119,7 +104,7 @@ bool PakFile::load(std::string *error)
     const size_t         tailSize = static_cast<size_t>(std::min<uint64_t>(fileSize_, kEndOfCentralDirMin + kMaxComment));
     const uint64_t       tailBase = fileSize_ - tailSize;
     std::vector<uint8_t> tail(tailSize);
-    if (!ReadAt(fd_, tailBase, tail.data(), tailSize)) {
+    if (!readAt(tailBase, tail.data(), tailSize)) {
         SetError(error, path_ + ": read error");
         return false;
     }
@@ -165,7 +150,7 @@ bool PakFile::load(std::string *error)
     }
 
     std::vector<uint8_t> central(centralSize);
-    if (centralSize > 0 && !ReadAt(fd_, centralOfs, central.data(), centralSize)) {
+    if (centralSize > 0 && !readAt(centralOfs, central.data(), centralSize)) {
         SetError(error, path_ + ": read error in central directory");
         return false;
     }
@@ -244,7 +229,7 @@ const PakEntry *PakFile::find(std::string_view name) const
 bool PakFile::locateData(const PakEntry &entry, uint64_t &dataOffset, std::string *error) const
 {
     uint8_t header[kLocalHeaderFixed];
-    if (!ReadAt(fd_, entry.localHeaderOffset, header, sizeof(header))) {
+    if (!readAt(entry.localHeaderOffset, header, sizeof(header))) {
         SetError(error, path_ + ": cannot read local header of '" + entry.name + "'");
         return false;
     }
@@ -284,7 +269,7 @@ bool PakFile::inflateEntry(const PakEntry &entry, size_t wanted, std::vector<uin
             SetError(error, path_ + ": stored entry '" + entry.name + "' has mismatched sizes");
             return false;
         }
-        if (!ReadAt(fd_, dataOffset, out.data(), wanted)) {
+        if (!readAt(dataOffset, out.data(), wanted)) {
             SetError(error, path_ + ": read error in '" + entry.name + "'");
             return false;
         }
@@ -311,7 +296,7 @@ bool PakFile::inflateEntry(const PakEntry &entry, size_t wanted, std::vector<uin
                 ok = false; // compressed stream ended before producing enough output
                 break;
             }
-            if (!ReadAt(fd_, dataOffset + consumed, in.data(), chunk)) {
+            if (!readAt(dataOffset + consumed, in.data(), chunk)) {
                 ok = false;
                 break;
             }

@@ -56,10 +56,8 @@ extern "C" {
 #define Q_NO_RETURN __attribute__((noreturn))
 
 #ifdef __MINGW32__
-// For some reason MinGW wants both gnu_printf and ms_printf
-#define Q_PRINTF_FUNC(fmt, va) \
-	__attribute__((format(gnu_printf, fmt, va))) \
-	__attribute__((format(ms_printf, fmt, va)))
+// The build defines __USE_MINGW_ANSI_STDIO, so printf is the C99 one.
+#define Q_PRINTF_FUNC(fmt, va) __attribute__((format(gnu_printf, fmt, va)))
 #else
 #define Q_PRINTF_FUNC(fmt, va) __attribute__((format(printf, fmt, va)))
 #endif
@@ -74,7 +72,9 @@ extern "C" {
 #define Q_ALIGN(x)
 #endif
 
-#if   (defined __SUNPRO_C)
+#if (defined _MSC_VER)
+#define Q_EXPORT __declspec(dllexport)
+#elif (defined __SUNPRO_C)
 #define Q_EXPORT __global
 #elif ((__GNUC__ >= 3) && (!__EMX__) && (!sun))
 #define Q_EXPORT __attribute__((visibility("default")))
@@ -114,7 +114,13 @@ extern "C" {
 #include <limits.h>
 #include <stdint.h>
 
+#ifdef _WIN32
+  // vsnprintf is ISO/IEC 9899:1999
+  // abstracting this to make it portable
+  size_t Q_vsnprintf(char *str, size_t size, const char *format, va_list ap) Q_PRINTF_FUNC(3, 0);
+#else
 #define Q_vsnprintf vsnprintf
+#endif
 
 
 #include "q_platform.h"
@@ -173,8 +179,10 @@ typedef int		clipHandle_t;
 #define	YAW					1		// left / right
 #define	ROLL				2		// fall over
 
+#ifndef _WIN32
 #define stricmp strcasecmp
 #define strnicmp strncasecmp
+#endif
 
 // plane sides
 typedef enum

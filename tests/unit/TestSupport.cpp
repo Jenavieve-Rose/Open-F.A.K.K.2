@@ -186,7 +186,7 @@ void RemoveTree(const std::string &path)
     fs::remove_all(fs::path(path), ignored);
 }
 
-bool CopyFile(const std::string &from, const std::string &to)
+bool CopyDiskFile(const std::string &from, const std::string &to)
 {
     std::error_code error;
     return fs::copy_file(fs::path(from), fs::path(to), fs::copy_options::overwrite_existing, error);
@@ -201,7 +201,7 @@ bool LinkFile(const std::string &target, const std::string &link)
     }
     error.clear();
     fs::create_hard_link(fs::path(target), fs::path(link), error);
-    return !error || CopyFile(target, link);
+    return !error || CopyDiskFile(target, link);
 }
 
 bool WriteBytes(const std::string &path, const std::vector<uint8_t> &bytes)

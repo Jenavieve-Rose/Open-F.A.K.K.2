@@ -4,7 +4,9 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <fstream>
 #include <memory>
+#include <mutex>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -56,9 +58,12 @@ private:
     bool load(std::string *error);
     bool locateData(const PakEntry &entry, uint64_t &dataOffset, std::string *error) const;
     bool inflateEntry(const PakEntry &entry, size_t wanted, std::vector<uint8_t> &out, std::string *error) const;
+    // Reads count bytes at offset. One reader at a time: several threads may share a pak.
+    bool readAt(uint64_t offset, void *dst, size_t count) const;
 
     std::string           path_;
-    int                   fd_       = -1;
+    mutable std::ifstream file_;
+    mutable std::mutex    mutex_;
     uint64_t              fileSize_ = 0;
     std::vector<PakEntry> entries_;
     std::vector<uint32_t> sorted_; // entry indices ordered by key

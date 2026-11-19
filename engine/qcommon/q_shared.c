@@ -23,6 +23,9 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 // q_shared.c -- stateless support routines that are included in each code dll
 #include "q_shared.h"
 
+#ifdef WIN32
+#include <intrin.h>
+#endif
 
 static char musicmoods[ mood_totalnumber ][ 16 ] =
 {
@@ -1120,6 +1123,39 @@ qboolean Q_isintegral(float f)
 	return (int)f == f;
 }
 
+#ifdef _WIN32
+/*
+=============
+Q_vsnprintf
+
+Special wrapper function for Microsoft's broken _vsnprintf() function.
+MinGW comes with its own vsnprintf() which is not broken. mingw-w64
+however, uses Microsoft's broken _vsnprintf() function.
+=============
+*/
+
+size_t Q_vsnprintf(char* str, size_t size, const char* format, va_list ap)
+{
+	int retval;
+
+	retval = _vsnprintf(str, size, format, ap);
+
+	if (retval < 0 || retval == size)
+	{
+		// Microsoft doesn't adhere to the C99 standard of vsnprintf,
+		// which states that the return value must be the number of
+		// bytes written if the output string had sufficient length.
+		//
+		// Obviously we cannot determine that value from Microsoft's
+		// implementation, so we have no choice but to return size.
+
+		str[size - 1] = '\0';
+		return size;
+	}
+
+	return retval;
+}
+#endif
 
 char* Q_strrchr( const char* string, int c )
 {

@@ -24,7 +24,11 @@
 
 #ifndef ZCALLBACK
 
+#if (defined(WIN32) || defined (WINDOWS) || defined (_WINDOWS)) && defined(CALLBACK) && defined (USEWINDOWS_CALLBACK)
+#define ZCALLBACK CALLBACK
+#else
 #define ZCALLBACK
+#endif
 #endif
 
 #ifdef __cplusplus

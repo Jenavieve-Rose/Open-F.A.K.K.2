@@ -58,7 +58,9 @@ using FailureHandler = void (*)(const char *file, int line, const std::string &m
 void SetFailureHandler(FailureHandler handler);
 void RecordFailure(const char *file, int line, const std::string &message);
 
-#if defined(__GNUC__) || defined(__clang__)
+#if defined(__MINGW32__)
+__attribute__((format(gnu_printf, 1, 2))) // the build uses MinGW's C99 printf
+#elif defined(__GNUC__) || defined(__clang__)
 __attribute__((format(printf, 1, 2)))
 #endif
 std::string Message(const char *format, ...);

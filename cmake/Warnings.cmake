@@ -1,0 +1,82 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Open-F.A.K.K.2 - warning policy (standard audit item S1), one place for
+# every compiler: clang and GCC on macOS and Linux, MSVC on Windows.
+#
+# Warnings are errors in Debug and Release. Floating point never contracts
+# to fused multiply-add, so simulation does not depend on the optimiser
+# (design doc, section 5).
+
+function(_fakk2_common target)
+    if(MSVC)
+        target_compile_options(${target} PRIVATE /WX /utf-8 /Zc:preprocessor /permissive- /fp:precise)
+        target_link_options(${target} PRIVATE /WX)
+    else()
+        target_compile_options(${target} PRIVATE -Werror -ffp-contract=off -fno-common)
+    endif()
+endfunction()
+
+# New code (engine/formats, tools).
+function(fakk2_strict_warnings target)
+    _fakk2_common(${target})
+    if(MSVC)
+        # C4244/C4267: narrowing conversions, as -Wconversion and -Wshorten-64-to-32.
+        target_compile_options(${target} PRIVATE /W4 /w44244 /w44267)
+    else()
+        target_compile_options(${target} PRIVATE -Wall -Wextra -Wconversion -Wno-sign-conversion
+                                                 -Wpointer-arith)
+        if(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+            target_compile_options(${target} PRIVATE -Wshorten-64-to-32 -Wpointer-to-int-cast -Wint-to-pointer-cast)
+        endif()
+    endif()
+endfunction()
+
+# The tests: new code, with the macros' sign-mixed comparisons allowed as XCTest allowed them.
+function(fakk2_test_warnings target)
+    _fakk2_common(${target})
+    if(MSVC)
+        target_compile_options(${target} PRIVATE /W4 /wd4389 /wd4018 /wd4100)
+    else()
+        target_compile_options(${target} PRIVATE -Wall -Wextra -Wno-sign-compare -Wno-unused-parameter)
+        if(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+            target_compile_options(${target} PRIVATE -Wno-macro-redefined)
+        endif()
+    endif()
+endfunction()
+
+# The forked engine (openmohaa / ioquake3): a narrower set, as in phase 1.
+# -Wconversion's float and int narrowing stays off until the code is
+# rewritten (decision log, phase 1).
+function(fakk2_engine_warnings target)
+    _fakk2_common(${target})
+    if(MSVC)
+        target_compile_options(${target} PRIVATE /W3 /wd4996 /wd4244 /wd4267 /wd4305 /wd4018)
+    else()
+        target_compile_options(${target} PRIVATE -Wall -Wextra -Wformat=2 -Wno-unused-parameter -Wno-sign-compare
+                                                 -Wno-missing-field-initializers)
+        if(CMAKE_C_COMPILER_ID MATCHES "Clang")
+            target_compile_options(${target} PRIVATE -Wshorten-64-to-32 -Wpointer-to-int-cast -Wint-to-pointer-cast)
+        else()
+            # GCC-only diagnostics the donor code trips and clang does not report.
+            target_compile_options(${target} PRIVATE -Wno-format-truncation -Wno-format-overflow
+                                                     -Wno-stringop-truncation -Wno-format-nonliteral
+                                                     -Wno-misleading-indentation -Wno-unused-but-set-variable
+                                                     -Wno-implicit-fallthrough $<$<COMPILE_LANGUAGE:C>:-Wno-old-style-declaration>
+                                                     -Wno-stringop-overflow -Wno-array-bounds)
+        endif()
+    endif()
+endfunction()
+
+# Third-party code built from vendor/: its own warnings are not ours to fix.
+function(fakk2_third_party_warnings target)
+    if(MSVC)
+        target_compile_options(${target} PRIVATE /W0)
+    else()
+        target_compile_options(${target} PRIVATE -w -ffp-contract=off)
+    endif()
+endfunction()
+
+function(fakk2_minizip_flags)
+    if(NOT MSVC AND CMAKE_C_COMPILER_ID MATCHES "Clang")
+        set_source_files_properties(${ARGN} PROPERTIES COMPILE_OPTIONS "-Wno-deprecated-non-prototype")
+    endif()
+endfunction()

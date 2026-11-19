@@ -1,0 +1,215 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Open-F.A.K.K.2 - the build (chunk 2.11).
+#
+#   cmake --preset <macos|windows-x64|windows-arm64|linux-x64|linux-arm64>
+#   cmake --build --preset <preset>-debug   (or -release)
+#   ctest --preset <preset>-debug
+#
+# Ninja on Windows and Linux, the Xcode generator on macOS (CMakePresets.json).
+# Third-party code comes from the pinned copies under vendor/ (docs/UPSTREAM.md),
+# never from system packages.
+#
+# Targets:
+#   fakkformats     static library: bounds-checked file-format readers
+#   fakkengine      static library: engine/qcommon, server, null, sys (headless)
+#   fakkded         the headless engine
+#   fakkassets      asset census and verifier
+#   fakksdl         static library: the SDL 3 platform layer (window, input, audio device)
+#   fakksdlsmoke    T2.16: opens a window, reports its size and scale, reads scripted input
+#   fakktests       the unit tests (tests/unit), run by CTest on every system
+#   Open-F.A.K.K.2, OpenFAKK2Tests, OpenFAKK2UITests   macOS only: the app shell and XCTest bundles
+cmake_minimum_required(VERSION 3.24)
+
+project(OpenFAKK2 VERSION 0.1.0 LANGUAGES C CXX)
+if(APPLE)
+    enable_language(OBJC OBJCXX)
+endif()
+
+option(FAKK2_BUILD_TESTS "Build fakktests and register it with CTest" ON)
+option(FAKK2_BUILD_SDL "Build the SDL 3 platform layer and its smoke test" ON)
+
+set(CMAKE_C_STANDARD 11)
+set(CMAKE_C_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+if(APPLE)
+    set(CMAKE_OSX_DEPLOYMENT_TARGET "14.0" CACHE STRING "Minimum macOS version")
+endif()
+
+include(cmake/Warnings.cmake)
+
+# ---------------------------------------------------------------------------
+# Vendored third-party code
+
+# zlib 1.3.2 (vendor/zlib): pk3 reading in engine/formats and the engine's minizip.
+add_library(fakkzlib STATIC
+    vendor/zlib/adler32.c vendor/zlib/compress.c vendor/zlib/crc32.c vendor/zlib/deflate.c
+    vendor/zlib/gzclose.c vendor/zlib/gzlib.c vendor/zlib/gzread.c vendor/zlib/gzwrite.c
+    vendor/zlib/infback.c vendor/zlib/inffast.c vendor/zlib/inflate.c vendor/zlib/inftrees.c
+    vendor/zlib/trees.c vendor/zlib/uncompr.c vendor/zlib/zutil.c)
+target_include_directories(fakkzlib SYSTEM PUBLIC vendor/zlib)
+if(NOT WIN32)
+    target_compile_definitions(fakkzlib PRIVATE HAVE_UNISTD_H)
+endif()
+fakk2_third_party_warnings(fakkzlib)
+
+# SDL 3.4.20 (vendor/sdl3), built from source as a static library.
+if(FAKK2_BUILD_SDL)
+    set(SDL_SHARED OFF CACHE BOOL "" FORCE)
+    set(SDL_STATIC ON CACHE BOOL "" FORCE)
+    set(SDL_TEST_LIBRARY OFF CACHE BOOL "" FORCE)
+    set(SDL_TESTS OFF CACHE BOOL "" FORCE)
+    set(SDL_EXAMPLES OFF CACHE BOOL "" FORCE)
+    set(SDL_DISABLE_INSTALL ON CACHE BOOL "" FORCE)
+    set(SDL_INSTALL_DOCS OFF CACHE BOOL "" FORCE)
+    set(SDL_CAMERA OFF CACHE BOOL "" FORCE)
+    set(SDL_GPU OFF CACHE BOOL "" FORCE)
+    set(SDL_RENDER OFF CACHE BOOL "" FORCE)
+    set(SDL_OPENGL OFF CACHE BOOL "" FORCE)
+    set(SDL_OPENGLES OFF CACHE BOOL "" FORCE)
+    add_subdirectory(vendor/sdl3 EXCLUDE_FROM_ALL SYSTEM)
+endif()
+
+# ---------------------------------------------------------------------------
+# engine/formats
+
+file(GLOB FAKK2_FORMATS_SOURCES CONFIGURE_DEPENDS engine/formats/src/*.cpp)
+add_library(fakkformats STATIC ${FAKK2_FORMATS_SOURCES})
+target_include_directories(fakkformats PUBLIC engine/formats/include)
+target_include_directories(fakkformats SYSTEM PRIVATE vendor/minimp3)
+target_link_libraries(fakkformats PUBLIC fakkzlib)
+fakk2_strict_warnings(fakkformats)
+
+# ---------------------------------------------------------------------------
+# The engine core (openmohaa fork), headless
+
+set(FAKK2_ENGINE_SOURCES
+    engine/qcommon/alias.c engine/qcommon/cm_fencemask.c engine/qcommon/cm_load.c engine/qcommon/cm_patch.c
+    engine/qcommon/cm_polylib.c engine/qcommon/cm_terrain.c engine/qcommon/cm_test.c engine/qcommon/cm_trace.c
+    engine/qcommon/cm_trace_obfuscation.cpp engine/qcommon/cmd.c engine/qcommon/common.c engine/qcommon/crc.c
+    engine/qcommon/cvar.c engine/qcommon/files.cpp engine/qcommon/huffman.cpp engine/qcommon/md4.c
+    engine/qcommon/md5.c engine/qcommon/memory.c engine/qcommon/msg.cpp engine/qcommon/net_chan.c
+    engine/qcommon/net_ip.c engine/qcommon/q_math.c engine/qcommon/q_shared.c
+    engine/qcommon/unzip.c engine/qcommon/ioapi.c
+    engine/server/sv_ccmds.c engine/server/sv_client.c engine/server/sv_game.c engine/server/sv_init.c
+    engine/server/sv_main.c engine/server/sv_net_chan.c engine/server/sv_snapshot.c engine/server/sv_snd.c
+    engine/server/sv_world.c
+    engine/null/null_client.c engine/null/null_snddma.c engine/null/null_tiki.c
+    engine/sys/con_log.c engine/sys/sys_main.c engine/sys/new/sys_main_new.c)
+if(WIN32)
+    list(APPEND FAKK2_ENGINE_SOURCES engine/sys/con_win32.c engine/sys/sys_win32.c engine/sys/new/sys_win32_new.c)
+else()
+    list(APPEND FAKK2_ENGINE_SOURCES engine/sys/con_tty.c engine/sys/sys_unix.c engine/sys/new/sys_unix_new.c)
+endif()
+if(APPLE)
+    list(APPEND FAKK2_ENGINE_SOURCES engine/sys/sys_osx.m)
+endif()
+
+add_library(fakkengine STATIC ${FAKK2_ENGINE_SOURCES})
+target_include_directories(fakkengine PUBLIC engine/qcommon engine/server engine/sys)
+target_compile_definitions(fakkengine PUBLIC DEDICATED APP_MODULE)
+target_link_libraries(fakkengine PUBLIC fakkzlib)
+if(WIN32)
+    target_compile_definitions(fakkengine PUBLIC _CRT_SECURE_NO_WARNINGS _WINSOCK_DEPRECATED_NO_WARNINGS)
+    if(MINGW)
+        # C99 printf (%zu, %lld) instead of the Microsoft runtime's.
+        target_compile_definitions(fakkengine PUBLIC __USE_MINGW_ANSI_STDIO=1)
+    endif()
+    target_link_libraries(fakkengine PUBLIC ws2_32 winmm psapi dbghelp)
+elseif(APPLE)
+    target_link_libraries(fakkengine PUBLIC "-framework Cocoa")
+else()
+    target_link_libraries(fakkengine PUBLIC ${CMAKE_DL_LIBS} m)
+endif()
+fakk2_engine_warnings(fakkengine)
+# Third-party minizip, kept as upstream wrote it (K&R definitions).
+fakk2_minizip_flags(engine/qcommon/unzip.c engine/qcommon/ioapi.c)
+
+# Input for programs with no window: the SDL layer (fakksdl) replaces it.
+add_library(fakknullinput STATIC engine/null/null_input.c)
+fakk2_engine_warnings(fakknullinput)
+target_include_directories(fakknullinput PRIVATE engine/qcommon)
+
+# The engine calls IN_* and the input library calls back into the engine.
+# Apple's and Microsoft's linkers search static libraries again as needed;
+# GNU-style linkers read each once, so the pair goes in a group there.
+function(fakk2_link_engine target input)
+    if(APPLE OR MSVC)
+        target_link_libraries(${target} PRIVATE ${input} fakkengine)
+    else()
+        target_link_libraries(${target} PRIVATE "$<LINK_GROUP:RESCAN,${input},fakkengine>")
+    endif()
+endfunction()
+
+add_executable(fakkded engine/sys/fakkded_main.c)
+fakk2_link_engine(fakkded fakknullinput)
+fakk2_engine_warnings(fakkded)
+
+# ---------------------------------------------------------------------------
+# Tools
+
+add_executable(fakkassets tools/fakkassets/main.cpp)
+target_link_libraries(fakkassets PRIVATE fakkformats)
+fakk2_strict_warnings(fakkassets)
+
+# ---------------------------------------------------------------------------
+# The SDL 3 platform layer
+
+if(FAKK2_BUILD_SDL)
+    add_library(fakksdl STATIC
+        engine/sdl/sdl_window.c engine/sdl/sdl_input.c engine/sdl/sdl_mouse.c engine/sdl/sdl_snd.c)
+    target_include_directories(fakksdl PUBLIC engine/sdl)
+    target_include_directories(fakksdl PUBLIC engine/qcommon engine/server engine/sys)
+    target_compile_definitions(fakksdl PUBLIC DEDICATED APP_MODULE)
+    target_link_libraries(fakksdl PUBLIC SDL3::SDL3-static)
+    fakk2_engine_warnings(fakksdl)
+
+    add_executable(fakksdlsmoke tools/sdlsmoke/main.c tools/sdlsmoke/client_seam.c)
+    fakk2_link_engine(fakksdlsmoke fakksdl)
+    fakk2_engine_warnings(fakksdlsmoke)
+endif()
+
+# ---------------------------------------------------------------------------
+# Tests
+
+if(FAKK2_BUILD_TESTS)
+    enable_testing()
+    file(GLOB FAKK2_TEST_SOURCES CONFIGURE_DEPENDS tests/unit/*.cpp)
+    # The Vulkan probe (T0.11) is a macOS check of MoltenVK; it builds into the XCTest bundle.
+    list(FILTER FAKK2_TEST_SOURCES EXCLUDE REGEX "VulkanProbeTests\\.cpp$")
+    add_executable(fakktests ${FAKK2_TEST_SOURCES})
+    target_compile_features(fakktests PRIVATE cxx_std_20)
+    target_compile_definitions(fakktests PRIVATE "FAKK2_SOURCE_DIR=\"${CMAKE_SOURCE_DIR}\"")
+    if(MINGW)
+        target_compile_definitions(fakktests PRIVATE __USE_MINGW_ANSI_STDIO=1)
+    endif()
+    target_link_libraries(fakktests PRIVATE fakkformats)
+    fakk2_link_engine(fakktests fakknullinput)
+    add_dependencies(fakktests fakkded)
+    fakk2_test_warnings(fakktests)
+    add_test(NAME unit COMMAND fakktests)
+    set_tests_properties(unit PROPERTIES TIMEOUT 1800)
+    # T2.16, headless part: fakkded boots to its console and quits. A
+    # synthetic data folder (one default.cfg, no retail bytes) stands in for
+    # the game data, so the test runs on every CI machine.
+    set(FAKK2_SMOKE_DATA "${CMAKE_BINARY_DIR}/smoke-data")
+    file(WRITE "${FAKK2_SMOKE_DATA}/fakk/default.cfg" "// Open-F.A.K.K.2 boot smoke test\nset smoke_ok 1\n")
+    add_test(NAME fakkded-boot
+             COMMAND fakkded +set dedicated 1 +set fs_basepath "${FAKK2_SMOKE_DATA}"
+                     +set fs_homepath "${FAKK2_SMOKE_DATA}/home" +quit)
+    set_tests_properties(fakkded-boot PROPERTIES
+        PASS_REGULAR_EXPRESSION "Common Initialization Complete"
+        FAIL_REGULAR_EXPRESSION "Couldn't load default.cfg;ERROR")
+    if(FAKK2_BUILD_SDL)
+        add_test(NAME sdl-smoke COMMAND fakksdlsmoke)
+    endif()
+endif()
+
+# ---------------------------------------------------------------------------
+# macOS: the app shell and the XCTest bundles (Xcode generator)
+
+if(APPLE AND CMAKE_GENERATOR STREQUAL "Xcode")
+    include(cmake/MacApp.cmake)
+endif()

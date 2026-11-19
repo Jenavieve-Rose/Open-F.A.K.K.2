@@ -13,7 +13,7 @@ import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-FORKED = ["qcommon", "server", "sys", "null", "sdl"]
+FORKED = ["client", "qcommon", "server", "sys", "null", "sdl"]
 VENDOR = "vendor/openmohaa"
 BEGIN, END = "<!-- forks:begin -->", "<!-- forks:end -->"
 

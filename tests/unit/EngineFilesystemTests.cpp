@@ -258,9 +258,10 @@ FAKK_TEST(EngineFilesystemTests, testMixedCaseAndBackslashPathsResolveOnCaseSens
                                         {"attach", "-nobrowse", "-noverify", "-mountpoint", mount, image}, {}, nullptr),
                    0, "hdiutil attach");
     const std::string volume = mount;
-#elif defined(_WIN32)
-    XCTSkip("Windows file systems are case-insensitive");
 #else
+#if defined(_WIN32)
+    XCTSkip("Windows file systems are case-insensitive");
+#endif
     const std::string volume = scratch;
 #endif
 

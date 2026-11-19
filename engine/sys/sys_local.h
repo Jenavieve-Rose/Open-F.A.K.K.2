@@ -28,20 +28,12 @@ extern "C" {
 #endif
 
 #ifndef DEDICATED
-#ifdef USE_INTERNAL_SDL_HEADERS
-#	include "SDL_version.h"
-#else
-#	include <SDL_version.h>
-#endif
+#	include <SDL3/SDL_version.h>
 
-// Require a minimum version of SDL
-#define MINSDL_MAJOR 2
-#define MINSDL_MINOR 0
-#if SDL_VERSION_ATLEAST( 2, 0, 5 )
-#define MINSDL_PATCH 5
-#else
-#define MINSDL_PATCH 0
-#endif
+// Require a minimum version of SDL: the one vendored in vendor/sdl3.
+#define MINSDL_MAJOR 3
+#define MINSDL_MINOR 4
+#define MINSDL_PATCH 20
 #endif
 
 // Console

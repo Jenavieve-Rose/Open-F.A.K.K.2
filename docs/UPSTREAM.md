@@ -7,15 +7,19 @@ Tree hash = SHA-256 of the sorted `shasum -a 256` list of every file in the fold
 | Folder | Origin | Version | Files | Tree hash (SHA-256) | Licence | Copied |
 | --- | --- | --- | --- | --- | --- | --- |
 | `vendor/ritual` | `fakk2-master/source/source` — Ritual Entertainment's released F.A.K.K.2 tools and source, game version 1.02 | 1.02 | 231 | `798444b10a506ab171538538b783f7cbd3ff5e006cb08f0f3b99a1097dc1bc3b` | Ritual limited licence (`game/LICENSE-ritual.md`) | 2026-11-17 |
-| `vendor/openmohaa` | `openmohaa-main` snapshot of https://github.com/openmoh/openmohaa | 0.83.0 (`cmake/identity.cmake`) | 2586 | `d596f1f3c8390edfafee5a1269869ed00df58535575145e8ed9bfd5855fe29b1` | GPL-2.0 (`COPYING.txt`) | 2026-11-17 |
+| `vendor/openmohaa` | `openmohaa-main` snapshot of https://github.com/openmoh/openmohaa | 0.83.0 (`cmake/identity.cmake`) | 2483 | `07d943a1468c64993f38dc5450ea42395da1e36502e156fe879d8b4e93405312` | GPL-2.0 (`COPYING.txt`) | 2026-11-17 (exclusions widened 2026-11-19) |
 | `vendor/quake3e` | `code/renderervk` and `COPYING.txt` from https://github.com/ec-/Quake3e | commit `dec793de9677bc9c16c7027e8905c2d4f4643a19` (2026-11-15) | 47 | `9934442906688c47fb5d8c5cfbb03ddf04f01c6b9802e34145e7f0e82afbda24` | GPL-2.0 (`COPYING.txt`) | 2026-11-17 |
 | `vendor/minimp3` | `minimp3.h`, `minimp3_ex.h`, `LICENSE` and `README.md` from https://github.com/lieff/minimp3 | commit `ea99364f61c14656440e8d77e9c233ccf3124633` (2026-07-27) | 4 | `f6b6f73152fbda11a92a73080aead1f596b7782f39a6bcc7b7238615cbf24b3e` | CC0-1.0 (`LICENSE`) | 2026-11-19 |
+| `vendor/sdl3` | https://github.com/libsdl-org/SDL, the build subset: `CMakeLists.txt`, `cmake/`, `include/`, `src/`, `wayland-protocols/`, `build-scripts/` (the SDL 3 rename scripts), `docs/README-migration.md`, `docs/README-cmake.md`, `LICENSE.txt`, `README.md`, `WhatsNew.txt` | 3.4.20, tag `release-3.4.20`, commit `f00dc919ca35b9756316e86c4777392de442f9b2` (2026-11-03) | 1563 | `9c1100d143d4a87c9c4554bd332b9598b62fca3ad2bac4e6f234ebd07f7f4a2c` | zlib (`LICENSE.txt`) | 2026-11-19 |
+| `vendor/zlib` | the top-level `*.c`, `*.h`, `LICENSE`, `README` and `ChangeLog` from https://github.com/madler/zlib | 1.3.2, tag `v1.3.2`, commit `da607da739fa6047df13e66a2af6b8bec7c2a498` (2026-02-17) | 29 | `0d0ae21d61cc76aac97aaae8eb299bfa14ea98822554989bfb453f9f30980d44` | zlib (`LICENSE`) | 2026-11-19 |
 
 ## Exclusions
 
 These files were left out of the copies because the tree must hold no Windows binaries or game data (audit S6):
 
-- `vendor/openmohaa`: the `build/` folder, `code/gamespy/qr2/querytest.exe`, `code/gamespy/pt/fpupdate/fpupdate.exe`, `code/thirdparty/libs/win32/SDL2.dll`, `code/thirdparty/libs/win64/SDL2.dll`.
+- `vendor/openmohaa`: the `build/` folder, `code/gamespy/qr2/querytest.exe`, `code/gamespy/pt/fpupdate/fpupdate.exe`, `code/thirdparty/libs/win32/SDL2.dll`, `code/thirdparty/libs/win64/SDL2.dll`. Phase 2 also removed the rest of `code/thirdparty/libs/` (SDL2 import and static libraries for Windows and macOS), `code/tools/ommap/libs/pakd.lib` and `jpeg6d.lib`, and the SDL2 sources in `code/thirdparty/SDL2-2.32.8/` (audit S6 and A2.8: no binaries and no SDL2 in the tree).
+- `vendor/sdl3`: `test/`, `examples/`, the IDE projects (`VisualC/`, `VisualC-GDK/`, `Xcode/`), `android-project/`, `Android.mk`, the rest of `docs/`, the two PNG images in `src/hidapi/documentation/`, and the upstream agent-instruction files (`AGENTS.md`, `CLAUDE.md`).
+- `vendor/zlib`: everything outside the library sources (`contrib/`, `examples/`, `test/`, platform build folders, the PDF manuals).
 - All copies: `.DS_Store` files.
 
 ## Updating a copy
@@ -31,6 +35,7 @@ Chunk 1.1 copied `code/qcommon`, `code/server`, `code/sys`, `code/sdl` and `code
 
 | File under `engine/` | Upstream file | Status | Lines changed |
 | --- | --- | --- | --- |
+| `client/keycodes.h` | `code/client/keycodes.h` | unchanged |  |
 | `null/null_client.c` | `code/null/null_client.c` | modified | +5 −23 |
 | `null/null_cm.c` | `code/null/null_cm.c` | unchanged |  |
 | `null/null_input.c` | `code/null/null_input.c` | modified | +2 −1 |
@@ -41,7 +46,7 @@ Chunk 1.1 copied `code/qcommon`, `code/server`, `code/sys`, `code/sdl` and `code
 | `qcommon/alias.c` | `code/qcommon/alias.c` | modified | +8 −8 |
 | `qcommon/alias.h` | `code/qcommon/alias.h` | modified | +1 −1 |
 | `qcommon/cm_fencemask.c` | `code/qcommon/cm_fencemask.c` | modified | +4 −8 |
-| `qcommon/cm_load.c` | `code/qcommon/cm_load.c` | modified | +2 −59 |
+| `qcommon/cm_load.c` | `code/qcommon/cm_load.c` | modified | +335 −63 |
 | `qcommon/cm_local.h` | `code/qcommon/cm_local.h` | modified | +1 −1 |
 | `qcommon/cm_patch.c` | `code/qcommon/cm_patch.c` | modified | +3 −3 |
 | `qcommon/cm_patch.h` | `code/qcommon/cm_patch.h` | unchanged |  |
@@ -54,35 +59,37 @@ Chunk 1.1 copied `code/qcommon`, `code/server`, `code/sys`, `code/sdl` and `code
 | `qcommon/cm_trace.c` | `code/qcommon/cm_trace.c` | modified | +10 −17 |
 | `qcommon/cm_trace_obfuscation.cpp` | `code/qcommon/cm_trace_obfuscation.cpp` | unchanged |  |
 | `qcommon/cmd.c` | `code/qcommon/cmd.c` | unchanged |  |
-| `qcommon/common.c` | `code/qcommon/common.c` | modified | +43 −362 |
+| `qcommon/common.c` | `code/qcommon/common.c` | modified | +43 −353 |
 | `qcommon/crc.c` | `code/qcommon/crc.c` | unchanged |  |
 | `qcommon/crc.h` | `code/qcommon/crc.h` | unchanged |  |
 | `qcommon/cvar.c` | `code/qcommon/cvar.c` | modified | +3 −10 |
-| `qcommon/files.cpp` | `code/qcommon/files.cpp` | modified | +236 −178 |
+| `qcommon/files.cpp` | `code/qcommon/files.cpp` | modified | +238 −170 |
 | `qcommon/huffman.cpp` | `code/qcommon/huffman.cpp` | modified | +25 −6 |
 | `qcommon/ioapi.c` | `code/qcommon/ioapi.c` | unchanged |  |
-| `qcommon/ioapi.h` | `code/qcommon/ioapi.h` | modified | +0 −4 |
+| `qcommon/ioapi.h` | `code/qcommon/ioapi.h` | unchanged |  |
 | `qcommon/md4.c` | `code/qcommon/md4.c` | unchanged |  |
 | `qcommon/md5.c` | `code/qcommon/md5.c` | modified | +2 −2 |
 | `qcommon/memory.c` | `code/qcommon/memory.c` | modified | +146 −35 |
 | `qcommon/msg.cpp` | `code/qcommon/msg.cpp` | modified | +663 −3070 |
 | `qcommon/net_chan.c` | `code/qcommon/net_chan.c` | modified | +11 −22 |
-| `qcommon/net_ip.c` | `code/qcommon/net_ip.c` | modified | +12 −137 |
+| `qcommon/net_ip.c` | `code/qcommon/net_ip.c` | modified | +12 −12 |
 | `qcommon/q_math.c` | `code/qcommon/q_math.c` | modified | +9 −79 |
-| `qcommon/q_platform.h` | `code/qcommon/q_platform.h` | modified | +1 −84 |
-| `qcommon/q_shared.c` | `code/qcommon/q_shared.c` | modified | +4 −58 |
-| `qcommon/q_shared.h` | `code/qcommon/q_shared.h` | modified | +90 −261 |
+| `qcommon/q_platform.h` | `code/qcommon/q_platform.h` | modified | +4 −49 |
+| `qcommon/q_shared.c` | `code/qcommon/q_shared.c` | modified | +4 −22 |
+| `qcommon/q_shared.h` | `code/qcommon/q_shared.h` | modified | +92 −255 |
 | `qcommon/q_version.h` | `code/qcommon/q_version.h` | modified | +5 −3 |
-| `qcommon/qcommon.h` | `code/qcommon/qcommon.h` | modified | +52 −171 |
+| `qcommon/qcommon.h` | `code/qcommon/qcommon.h` | modified | +52 −163 |
 | `qcommon/qfiles.h` | `code/qcommon/qfiles.h` | modified | +1 −29 |
 | `qcommon/surfaceflags.h` | `code/qcommon/surfaceflags.h` | unchanged |  |
 | `qcommon/unzip.c` | `code/qcommon/unzip.c` | unchanged |  |
 | `qcommon/unzip.h` | `code/qcommon/unzip.h` | unchanged |  |
-| `sdl/sdl_gamma.c` | `code/sdl/sdl_gamma.c` | modified | +0 −15 |
-| `sdl/sdl_glimp.c` | `code/sdl/sdl_glimp.c` | modified | +0 −15 |
-| `sdl/sdl_input.c` | `code/sdl/sdl_input.c` | unchanged |  |
-| `sdl/sdl_mouse.c` | `code/sdl/sdl_mouse.c` | unchanged |  |
-| `sdl/sdl_snd.c` | `code/sdl/sdl_snd.c` | modified | +0 −132 |
+| `sdl/sdl_client.h` | — | new |  |
+| `sdl/sdl_dma.h` | — | new |  |
+| `sdl/sdl_input.c` | `code/sdl/sdl_input.c` | modified | +185 −180 |
+| `sdl/sdl_mouse.c` | `code/sdl/sdl_mouse.c` | modified | +10 −10 |
+| `sdl/sdl_snd.c` | `code/sdl/sdl_snd.c` | modified | +61 −225 |
+| `sdl/sdl_window.c` | — | new |  |
+| `sdl/sdl_window.h` | — | new |  |
 | `server/bg_public.h` | `code/fgame/bg_public.h` | unchanged |  |
 | `server/g_public.h` | `code/fgame/g_public.h` | modified | +15 −371 |
 | `server/server.h` | `code/server/server.h` | modified | +24 −77 |
@@ -98,15 +105,18 @@ Chunk 1.1 copied `code/qcommon`, `code/server`, `code/sys`, `code/sdl` and `code
 | `sys/con_log.c` | `code/sys/con_log.c` | modified | +1 −1 |
 | `sys/con_passive.c` | `code/sys/con_passive.c` | unchanged |  |
 | `sys/con_tty.c` | `code/sys/con_tty.c` | modified | +4 −4 |
+| `sys/con_win32.c` | `code/sys/con_win32.c` | unchanged |  |
 | `sys/fakkded_main.c` | — | new |  |
 | `sys/new/sys_local_new.h` | `code/sys/new/sys_local_new.h` | modified | +5 −8 |
 | `sys/new/sys_main_new.c` | `code/sys/new/sys_main_new.c` | modified | +3 −28 |
 | `sys/new/sys_unix_new.c` | `code/sys/new/sys_unix_new.c` | modified | +3 −3 |
-| `sys/sys_loadlib.h` | `code/sys/sys_loadlib.h` | modified | +0 −8 |
-| `sys/sys_local.h` | `code/sys/sys_local.h` | modified | +3 −3 |
-| `sys/sys_main.c` | `code/sys/sys_main.c` | modified | +18 −161 |
+| `sys/new/sys_win32_new.c` | `code/sys/new/sys_win32_new.c` | unchanged |  |
+| `sys/sys_loadlib.h` | `code/sys/sys_loadlib.h` | modified | +7 −12 |
+| `sys/sys_local.h` | `code/sys/sys_local.h` | modified | +8 −16 |
+| `sys/sys_main.c` | `code/sys/sys_main.c` | modified | +24 −175 |
 | `sys/sys_osx.m` | `code/sys/sys_osx.m` | modified | +52 −0 |
 | `sys/sys_unix.c` | `code/sys/sys_unix.c` | modified | +3 −3 |
+| `sys/sys_win32.c` | `code/sys/sys_win32.c` | modified | +2 −2 |
 
 ### Imported and then removed
 
@@ -120,14 +130,11 @@ Chunk 1.1 copied `code/qcommon`, `code/server`, `code/sys`, `code/sdl` and `code
 | `qcommon/json.hpp` | 1.2: used only by the cURL update checker |
 | `qcommon/localization.h` | 1.2: MOHAA string localisation |
 | `sdl/sdl_icon.h` | phase 1 audit: openmohaa window icon; the app bundle has its own |
-| `sys/con_win32.c` | phase 1 audit: Windows platform layer |
-| `sys/new/sys_win32_new.c` | phase 1 audit: Windows platform layer |
 | `sys/sys_autoupdater.c` | 1.2: cURL updater |
 | `sys/sys_curl.c` | 1.2: cURL updater |
 | `sys/sys_curl.h` | 1.2: cURL updater |
 | `sys/sys_update_checker.cpp` | 1.2: cURL updater |
 | `sys/sys_update_checker.h` | 1.2: cURL updater |
-| `sys/sys_win32.c` | phase 1 audit: Windows platform layer |
 | `sys/win_bounds.cpp` | phase 1 audit: Windows platform layer |
 | `sys/win_localization.cpp` | 1.2: MOHAA string localisation |
 | `sys/win_localization.h` | 1.2: MOHAA string localisation |
