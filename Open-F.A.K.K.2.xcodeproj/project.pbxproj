@@ -73,8 +73,10 @@
 		9AB2A40E6353094647A1F2D0 /* SaveFormatTests.mm in Sources */ = {isa = PBXBuildFile; fileRef = DBF2FCEA280C0D1CF84E5911 /* SaveFormatTests.mm */; };
 		9B202292735069C027DC1FAB /* q_math.c in Sources */ = {isa = PBXBuildFile; fileRef = B3125C81C4FC32BE65264669 /* q_math.c */; };
 		9B3709F7CB366D8B5DB52EC1 /* unzip.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = 88DCDD80351EC629BA71C38A /* unzip.h */; };
+		9C6C0A3BD35F3A3B5C232D59 /* util.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = 48AD62692BB7AA6AEB78BDF8 /* util.h */; };
 		9F241CB59E06CCC36CE82D9C /* gamedata.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 866184D670D9D32BDABF49D5 /* gamedata.cpp */; };
 		A1A38B0604A3478B359FAA41 /* fakkded_main.c in Sources */ = {isa = PBXBuildFile; fileRef = 7A2F51909A0A62D859FECFEF /* fakkded_main.c */; };
+		A3E125E2DBE88BBA26CBC60C /* BspReaderTests.mm in Sources */ = {isa = PBXBuildFile; fileRef = 4A2718758FBA879AA027E2D3 /* BspReaderTests.mm */; };
 		A427D8FD2E3DE1FC0F7E8A85 /* libfakkformats.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 5B7FB3B7497619015AA9A7A3 /* libfakkformats.a */; };
 		A4F24DA956DB1F461CAB8E22 /* sv_game.c in Sources */ = {isa = PBXBuildFile; fileRef = 6A1C491C6512F901A9279005 /* sv_game.c */; };
 		A71198064626F0EE85400BCE /* sys_unix_new.c in Sources */ = {isa = PBXBuildFile; fileRef = B98D0F44A9A226EBF2B98D15 /* sys_unix_new.c */; };
@@ -92,6 +94,7 @@
 		BFDF1AEE68568A313F1CC43B /* ftx.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 1BFDACDEAFCE92DDC6B8F872 /* ftx.cpp */; };
 		C001BF57E07189D17B9D351D /* EngineFilesystemTests.mm in Sources */ = {isa = PBXBuildFile; fileRef = 33E3FDF3119131C1FCAA8E57 /* EngineFilesystemTests.mm */; };
 		C0209817EB25E3E9A6A88A50 /* q_version.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = 631C0256DB765CE3E8AC3957 /* q_version.h */; };
+		C274E35173268C38671EFB76 /* CollisionTests.mm in Sources */ = {isa = PBXBuildFile; fileRef = 5408088A1D9AF5C32C22EB11 /* CollisionTests.mm */; };
 		C45E9287A38DE0FD8746E413 /* libz.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = 14EF5497821DC5AECA9D2CCD /* libz.tbd */; };
 		C5387869D67D66F742DCAAC6 /* libz.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = 14EF5497821DC5AECA9D2CCD /* libz.tbd */; };
 		C85FF6453D89E239DC806E7B /* null_client.c in Sources */ = {isa = PBXBuildFile; fileRef = 4F342A2EFE20E1B7EF76DF51 /* null_client.c */; };
@@ -212,6 +215,7 @@
 				8D6E64DF397512B398D93F35 /* gamedata.h in CopyFiles */,
 				1A2A9463A70CC2D63F9C9D7F /* pak.h in CopyFiles */,
 				34D3DBFB0A17DB43CF569608 /* save.h in CopyFiles */,
+				9C6C0A3BD35F3A3B5C232D59 /* util.h in CopyFiles */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -251,11 +255,14 @@
 		3EF94A2A897F57542A1D3B9C /* con_tty.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = con_tty.c; sourceTree = "<group>"; };
 		46D7213C5EFED8DA40459AA3 /* sys_osx.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = sys_osx.m; sourceTree = "<group>"; };
 		48A3F6E370D66C0E90361744 /* sv_net_chan.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = sv_net_chan.c; sourceTree = "<group>"; };
+		48AD62692BB7AA6AEB78BDF8 /* util.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = util.h; sourceTree = "<group>"; };
 		4949F6DF123534659D975873 /* sv_ccmds.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = sv_ccmds.c; sourceTree = "<group>"; };
+		4A2718758FBA879AA027E2D3 /* BspReaderTests.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = BspReaderTests.mm; sourceTree = "<group>"; };
 		4F342A2EFE20E1B7EF76DF51 /* null_client.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = null_client.c; sourceTree = "<group>"; };
 		515A6333B978F3176D24252E /* sv_main.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = sv_main.c; sourceTree = "<group>"; };
 		53F52983732C8A50E4F92DF1 /* save.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = save.cpp; sourceTree = "<group>"; };
 		53FB81101C88466BCA85AA8D /* ftx.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = ftx.h; sourceTree = "<group>"; };
+		5408088A1D9AF5C32C22EB11 /* CollisionTests.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = CollisionTests.mm; sourceTree = "<group>"; };
 		5632BCF6BAE67780E90EAD67 /* null_tiki.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = null_tiki.c; sourceTree = "<group>"; };
 		5685EE1BD1A024E2DC4F566B /* sv_client.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = sv_client.c; sourceTree = "<group>"; };
 		5B7FB3B7497619015AA9A7A3 /* libfakkformats.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = libfakkformats.a; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -429,6 +436,7 @@
 				866184D670D9D32BDABF49D5 /* gamedata.cpp */,
 				A1D2E506A11D51FD65556556 /* pak.cpp */,
 				53F52983732C8A50E4F92DF1 /* save.cpp */,
+				48AD62692BB7AA6AEB78BDF8 /* util.h */,
 			);
 			path = src;
 			sourceTree = "<group>";
@@ -489,6 +497,8 @@
 		9A45316F659AE89BE0DA7D75 /* unit */ = {
 			isa = PBXGroup;
 			children = (
+				4A2718758FBA879AA027E2D3 /* BspReaderTests.mm */,
+				5408088A1D9AF5C32C22EB11 /* CollisionTests.mm */,
 				2BF5E11F59FE58E3F26D8C24 /* EngineBootTests.mm */,
 				A52A59DA1FFFBB9339535863 /* EngineCoreTests.mm */,
 				D696083D175FB08458904E3D /* EngineDeltaTests.mm */,
@@ -897,6 +907,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A3E125E2DBE88BBA26CBC60C /* BspReaderTests.mm in Sources */,
+				C274E35173268C38671EFB76 /* CollisionTests.mm in Sources */,
 				3797A640D4C7D4C4C91DD02D /* EngineBootTests.mm in Sources */,
 				927D29904E3C06E9A5D03138 /* EngineCoreTests.mm in Sources */,
 				D7FB62A0A26CDC2A751F02BA /* EngineDeltaTests.mm in Sources */,

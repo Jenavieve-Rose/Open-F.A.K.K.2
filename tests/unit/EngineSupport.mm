@@ -23,6 +23,8 @@ void CoreInit()
     Com_InitHunkMemory();
     com_basegame = Cvar_Get("com_basegame", BASEGAME, CVAR_INIT);
     com_protocol = Cvar_Get("com_protocol", va("%i", PROTOCOL_VERSION), CVAR_INIT);
+    // Read unguarded by the clip model (cm_patch.c) and other engine code.
+    developer    = Cvar_Get("developer", "0", CVAR_TEMP);
 }
 
 bool FilesystemUp(const std::string &fakkDir, const std::string &writePath, const std::string &language)

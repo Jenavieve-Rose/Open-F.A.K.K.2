@@ -32,6 +32,14 @@ void PutU32(std::vector<uint8_t> &out, uint32_t value);
 // Order: $FAKK2_DATA_DIR, then "Heavy Metal - FAKK 2/fakk" beside the project.
 std::string RetailDataDirectory();
 
+// Folder of the 32 compiled example maps from Ritual's released tools
+// ("fakk2-master/fakk/maps/example" beside the project, or
+// $FAKK2_EXAMPLES_DIR), or "" when absent.
+std::string ExampleMapsDirectory();
+
+// Absolute path of a file in the project tree, given relative to its root.
+std::string ProjectPath(const char *relative);
+
 } // namespace fakktest
 
 // Skips the calling test when the retail game data is not on this machine.
@@ -39,4 +47,11 @@ std::string RetailDataDirectory();
     const std::string directoryVariable = fakktest::RetailDataDirectory();                          \
     if (directoryVariable.empty()) {                                                                \
         XCTSkip(@"Retail game data not found. Set FAKK2_DATA_DIR to the \"fakk\" folder.");        \
+    }
+
+// Skips the calling test when the example maps are not on this machine.
+#define FAKK_REQUIRE_EXAMPLE_MAPS(directoryVariable)                                                \
+    const std::string directoryVariable = fakktest::ExampleMapsDirectory();                         \
+    if (directoryVariable.empty()) {                                                                \
+        XCTSkip(@"Example maps not found. Set FAKK2_EXAMPLES_DIR to fakk2-master/fakk/maps/example."); \
     }

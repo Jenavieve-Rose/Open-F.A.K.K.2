@@ -1,0 +1,36 @@
+# Open-F.A.K.K.2 collision golden digests (test T2.2, CollisionTests.mm).
+# Per example map: FNV-1a of 1,000 seeded CM_BoxTrace results (fraction, endpos, plane,
+# contents, flags), curves included. Reviewed against the brute-force brush tracer and
+# the hand-checked letterbox traces before being committed.
+CameraScript 0fade8e265c453ae hits=461 startsolid=284
+autocamera 595de4318b274ce6 hits=709 startsolid=385
+autosprite f4f642c1a021d571 hits=453 startsolid=322
+beam 03e1194fecb8c48d hits=637 startsolid=390
+beam1 122295ad1ba6cffe hits=622 startsolid=388
+box3 8e8b71c07467dc1d hits=621 startsolid=380
+climb 7a666617ea7421e2 hits=352 startsolid=195
+cover d206ff6f12dd92b1 hits=697 startsolid=240
+door 8ba07c1d9a1e6dd4 hits=789 startsolid=507
+doors 0a978ec6a7a7904a hits=748 startsolid=255
+earthquake 04505d36f11f1d99 hits=406 startsolid=274
+explodeobject eb07b78b5959633c hits=649 startsolid=352
+exploder ab4ffc95b7caf5d2 hits=406 startsolid=287
+explodingwall 28e40fba24e6d8d4 hits=623 startsolid=353
+fallingrock 308c137c4d80c05d hits=454 startsolid=172
+fulcrum f6cb2e29b793e18e hits=533 startsolid=323
+funcspawn 41f5fc61502c156a hits=316 startsolid=170
+gibs_and_health 6d11153a2296cbd8 hits=669 startsolid=223
+letterbox 17986064b2f53a6d hits=383 startsolid=254
+multiexploder 8dacf60141efcf29 hits=407 startsolid=266
+patrol 722edded968c6ef1 hits=659 startsolid=279
+pickup 11752a2709d6bd8d hits=755 startsolid=532
+pushobject 8fbfc9f5b29ed5cf hits=730 startsolid=371
+rain 335f89f5215ef218 hits=451 startsolid=324
+runthrough 1826f58b08ac9d66 hits=635 startsolid=357
+scriptgravity 5286a91c7f0a5562 hits=496 startsolid=398
+sinkobject 0404d42612490c6e hits=554 startsolid=286
+teleporter f1e7af63081ebe1d hits=629 startsolid=276
+useanim 0d748da8870e8f78 hits=641 startsolid=377
+useobject 331eb653b1e35290 hits=579 startsolid=442
+vehicle 37075b0b85e1788b hits=266 startsolid=80
+zoo 925e5727632e7d4a hits=791 startsolid=202

@@ -78,6 +78,8 @@ static unsigned int g_iNumSideEquations;
 
 void	CM_InitBoxHull (void);
 void	CM_FloodAreaConnections (void);
+int		CM_LoadLump( fileHandle_t handle, lump_t *lump, gamelump_t *glump, int size );
+void	CM_FreeLump( gamelump_t *lump );
 
 
 /*
@@ -232,10 +234,18 @@ void CMod_LoadNodes( gamelump_t *l ) {
 
 	for (i=0 ; i<count ; i++, out++, in++)
 	{
-		out->plane = cm.planes + LittleLong( in->planeNum );
+		int planeNum = LittleLong( in->planeNum );
+		if ( planeNum < 0 || planeNum >= cm.numPlanes ) {
+			Com_Error( ERR_DROP, "CMod_LoadNodes: bad planeNum %i in %s", planeNum, cm.name );
+		}
+		out->plane = cm.planes + planeNum;
 		for (j=0 ; j<2 ; j++)
 		{
 			child = LittleLong (in->children[j]);
+			// children index nodes (>= 0) or leafs (-(leaf + 1)); leafs are loaded first
+			if ( child >= count || ( child < 0 && -( child + 1 ) >= cm.numLeafs ) ) {
+				Com_Error( ERR_DROP, "CMod_LoadNodes: bad child %i in %s", child, cm.name );
+			}
 			out->children[j] = child;
 		}
 	}
@@ -282,8 +292,13 @@ void CMod_LoadBrushes( gamelump_t *l ) {
 	out = cm.brushes;
 
 	for ( i=0 ; i<count ; i++, out++, in++ ) {
-		out->sides = cm.brushsides + LittleLong(in->firstSide);
+		int firstSide = LittleLong(in->firstSide);
 		out->numsides = LittleLong(in->numSides);
+		// CM_BoundBrush reads the six axial sides every brush starts with
+		if ( firstSide < 0 || out->numsides < 6 || firstSide > cm.numBrushSides - out->numsides ) {
+			Com_Error( ERR_DROP, "CMod_LoadBrushes: bad sides %i+%i in %s", firstSide, out->numsides, cm.name );
+		}
+		out->sides = cm.brushsides + firstSide;
 
 		out->shaderNum = LittleLong( in->shaderNum );
 		if ( out->shaderNum < 0 || out->shaderNum >= cm.numShaders ) {
@@ -331,6 +346,9 @@ void CMod_LoadLeafs( gamelump_t *l )
 		out->firstLeafTerrain = LittleLong( in->firstTerraPatch );
 		out->numLeafTerrains = LittleLong( in->numTerraPatches );
 
+		// the area count sizes the numAreas^2 portal table allocated below
+		if( out->area < -1 || out->area >= MAX_MAP_AREAS || out->cluster < -1 || out->cluster >= MAX_MAP_LEAFS )
+			Com_Error( ERR_DROP, "CM_LoadMap: leaf %i has a bad cluster or area in %s", i, cm.name );
 		if( out->cluster >= cm.numClusters )
 			cm.numClusters = out->cluster + 1;
 		if( out->area >= cm.numAreas )
@@ -374,6 +392,9 @@ void CMod_LoadLeafsOld( gamelump_t *l )
 		out->firstLeafSurface = LittleLong( in->firstLeafSurface );
 		out->numLeafSurfaces = LittleLong( in->numLeafSurfaces );
 
+		// the area count sizes the numAreas^2 portal table allocated below
+		if( out->area < -1 || out->area >= MAX_MAP_AREAS || out->cluster < -1 || out->cluster >= MAX_MAP_LEAFS )
+			Com_Error( ERR_DROP, "CM_LoadMap: leaf %i has a bad cluster or area in %s", i, cm.name );
 		if( out->cluster >= cm.numClusters )
 			cm.numClusters = out->cluster + 1;
 		if( out->area >= cm.numAreas )
@@ -543,6 +564,9 @@ void CMod_LoadBrushSides( gamelump_t *l )
 
 	for ( i=0 ; i<count ; i++, in++, out++) {
 		num = LittleLong( in->planeNum );
+		if ( num < 0 || num >= cm.numPlanes ) {
+			Com_Error( ERR_DROP, "CMod_LoadBrushSides: bad planeNum %i in %s", num, cm.name );
+		}
 		out->plane = &cm.planes[num];
 		out->shaderNum = LittleLong( in->shaderNum );
 		if ( out->shaderNum < 0 || out->shaderNum >= cm.numShaders ) {
@@ -551,6 +575,9 @@ void CMod_LoadBrushSides( gamelump_t *l )
 		out->surfaceFlags = cm.shaders[out->shaderNum].surfaceFlags;
 
 		num = LittleLong( in->equationNum );
+		if ( num < 0 || ( num && num >= cm.numSideEquations ) ) {
+			Com_Error( ERR_DROP, "CMod_LoadBrushSides: bad equationNum %i in %s", num, cm.name );
+		}
 		if( num ) {
 			out->pEq = &cm.sideequations[ num ];
 		} else {
@@ -590,10 +617,17 @@ void CMod_LoadVisibility( gamelump_t *l ) {
 	}
 	buf = ( byte * )l->buffer;
 
+	if ( len < VIS_HEADER ) {
+		Com_Error( ERR_DROP, "CMod_LoadVisibility: short lump in %s", cm.name );
+	}
 	cm.vised = qtrue;
 	cm.visibility = Hunk_Alloc( len, h_dontcare);
 	cm.numClusters = LittleLong( ( ( int * )buf )[ 0 ] );
 	cm.clusterBytes = LittleLong( ( ( int * )buf )[ 1 ] );
+	if ( cm.numClusters < 0 || cm.clusterBytes < ( cm.numClusters + 7 ) / 8
+		|| (long long)cm.numClusters * cm.clusterBytes > len - VIS_HEADER ) {
+		Com_Error( ERR_DROP, "CMod_LoadVisibility: header does not match the lump in %s", cm.name );
+	}
 	Com_Memcpy( cm.visibility, buf + VIS_HEADER, len - VIS_HEADER );
 }
 
@@ -616,6 +650,7 @@ void CMod_LoadPatches( gamelump_t *surfs, gamelump_t *verts, int *shaderSubdivis
 	vec3_t		points[MAX_PATCH_VERTS];
 	int			width, height;
 	int			shaderNum;
+	int			numVerts, firstVert;
 
 	in = ( dsurface_t * )surfs->buffer;
 	if( surfs->length % sizeof( *in ) )
@@ -627,6 +662,7 @@ void CMod_LoadPatches( gamelump_t *surfs, gamelump_t *verts, int *shaderSubdivis
 	dv = ( drawVert_t * )verts->buffer;
 	if( verts->length % sizeof( *dv ) )
 		Com_Error( ERR_DROP, "CM_LoadMap: funny lump size in %s", cm.name );
+	numVerts = verts->length / sizeof( *dv );
 
 	// scan through all the surfaces, but only load patches,
 	// not planar faces
@@ -637,6 +673,9 @@ void CMod_LoadPatches( gamelump_t *surfs, gamelump_t *verts, int *shaderSubdivis
 		}
 
 		shaderNum = LittleLong( in->shaderNum );
+		if ( shaderNum < 0 || shaderNum >= cm.numShaders ) {
+			Com_Error( ERR_DROP, "CMod_LoadPatches: bad shaderNum %i in %s", shaderNum, cm.name );
+		}
 		if( !( cm.shaders[ shaderNum ].contentFlags & CONTENTS_SOLID ) &&
 			!( cm.shaders[ shaderNum ].contentFlags & MASK_CLIP ) )
 		{
@@ -651,12 +690,19 @@ void CMod_LoadPatches( gamelump_t *surfs, gamelump_t *verts, int *shaderSubdivis
 		// load the full drawverts onto the stack
 		width = LittleLong( in->patchWidth );
 		height = LittleLong( in->patchHeight );
+		if ( width < 1 || height < 1 || width > MAX_PATCH_VERTS || height > MAX_PATCH_VERTS ) {
+			Com_Error( ERR_DROP, "CMod_LoadPatches: bad patch size %ix%i in %s", width, height, cm.name );
+		}
 		c = width * height;
 		if ( c > MAX_PATCH_VERTS ) {
 			Com_Error( ERR_DROP, "ParseMesh: MAX_PATCH_VERTS" );
 		}
+		firstVert = LittleLong( in->firstVert );
+		if ( firstVert < 0 || firstVert > numVerts - c ) {
+			Com_Error( ERR_DROP, "CMod_LoadPatches: vertices out of range in %s", cm.name );
+		}
 
-		dv_p = dv + LittleLong( in->firstVert );
+		dv_p = dv + firstVert;
 		for ( j = 0 ; j < c ; j++, dv_p++ ) {
 			points[j][0] = LittleFloat( dv_p->xyz[0] );
 			points[j][1] = LittleFloat( dv_p->xyz[1] );
@@ -742,6 +788,273 @@ void CMod_LoadTerrainIndexes( gamelump_t *lump ) {
 	{
 		cm.leafterrains[ i ] = &cm.terrain[ LittleShort( *in ) ];
 	}
+}
+
+
+/*
+=================
+CM_ValidateMap
+
+Range-checks the index lists the loaders above store without dereferencing:
+leaf brush and surface lists, leaf clusters and areas, and submodel ranges.
+=================
+*/
+static void CM_ValidateMap( void ) {
+	int i;
+
+	for ( i = 0; i < cm.numLeafBrushes; i++ ) {
+		if ( cm.leafbrushes[i] < 0 || cm.leafbrushes[i] >= cm.numBrushes ) {
+			Com_Error( ERR_DROP, "CM_LoadMap: leaf brush %i out of range in %s", i, cm.name );
+		}
+	}
+	for ( i = 0; i < cm.numLeafSurfaces; i++ ) {
+		if ( cm.leafsurfaces[i] < 0 || cm.leafsurfaces[i] >= cm.numSurfaces ) {
+			Com_Error( ERR_DROP, "CM_LoadMap: leaf surface %i out of range in %s", i, cm.name );
+		}
+	}
+	for ( i = 0; i < cm.numLeafs; i++ ) {
+		const cLeaf_t *leaf = &cm.leafs[i];
+		if ( leaf->firstLeafBrush < 0 || leaf->numLeafBrushes < 0
+			|| leaf->firstLeafBrush > cm.numLeafBrushes - leaf->numLeafBrushes
+			|| leaf->firstLeafSurface < 0 || leaf->numLeafSurfaces < 0
+			|| leaf->firstLeafSurface > cm.numLeafSurfaces - leaf->numLeafSurfaces
+			|| leaf->numLeafTerrains < 0 || ( leaf->numLeafTerrains
+				&& ( leaf->firstLeafTerrain < 0 || leaf->firstLeafTerrain > cm.numLeafTerrains - leaf->numLeafTerrains ) ) ) {
+			Com_Error( ERR_DROP, "CM_LoadMap: leaf %i lists out of range in %s", i, cm.name );
+		}
+		if ( leaf->cluster >= cm.numClusters || leaf->area >= MAX_MAP_AREAS ) {
+			Com_Error( ERR_DROP, "CM_LoadMap: leaf %i cluster or area out of range in %s", i, cm.name );
+		}
+	}
+	if ( cm.numAreas > MAX_MAP_AREAS ) {
+		Com_Error( ERR_DROP, "CM_LoadMap: too many areas in %s", cm.name );
+	}
+}
+
+static void CM_ValidateSubmodelLumps( const gamelump_t *l ) {
+	const dmodel_t *in = ( const dmodel_t * )l->buffer;
+	int i, count;
+
+	if ( l->length % sizeof( *in ) ) {
+		Com_Error( ERR_DROP, "CM_LoadMap: funny lump size in %s", cm.name );
+	}
+	count = l->length / sizeof( *in );
+	for ( i = 0; i < count; i++, in++ ) {
+		int firstSurface = LittleLong( in->firstSurface ), numSurfaces = LittleLong( in->numSurfaces );
+		int firstBrush = LittleLong( in->firstBrush ), numBrushes = LittleLong( in->numBrushes );
+		if ( firstSurface < 0 || numSurfaces < 0 || firstSurface > cm.numSurfaces - numSurfaces
+			|| firstBrush < 0 || numBrushes < 0 || firstBrush > cm.numBrushes - numBrushes ) {
+			Com_Error( ERR_DROP, "CM_LoadMap: model %i out of range in %s", i, cm.name );
+		}
+	}
+}
+
+/*
+===============================================================================
+
+FAKK2 MAPS (BSP version 12)
+
+Heavy Metal: F.A.K.K.2 maps use Ritual's 20-lump layout (qfiles.h in the
+released game source, vendor/ritual/qcommon). Planes, nodes, brushes, leaf
+lists, models, entities, visibility, surfaces and draw vertices share the
+in-memory layout above. Three records are narrower than MOHAA's and are
+widened here before the shared loaders see them: shaders have no fence-mask
+image, leafs have no terrain or static-model lists, and brush sides have no
+side equation. FAKK2 maps have no side equations or terrain lumps.
+
+===============================================================================
+*/
+
+#define FAKK_BSP_IDENT		(('K'<<24)+('K'<<16)+('A'<<8)+'F')	// "FAKK"
+#define FAKK_BSP_VERSION	12
+
+enum {
+	FAKK_LUMP_SHADERS,
+	FAKK_LUMP_PLANES,
+	FAKK_LUMP_LIGHTMAPS,
+	FAKK_LUMP_SURFACES,
+	FAKK_LUMP_DRAWVERTS,
+	FAKK_LUMP_DRAWINDEXES,
+	FAKK_LUMP_LEAFBRUSHES,
+	FAKK_LUMP_LEAFSURFACES,
+	FAKK_LUMP_LEAFS,
+	FAKK_LUMP_NODES,
+	FAKK_LUMP_BRUSHSIDES,
+	FAKK_LUMP_BRUSHES,
+	FAKK_LUMP_FOGS,
+	FAKK_LUMP_MODELS,
+	FAKK_LUMP_ENTITIES,
+	FAKK_LUMP_VISIBILITY,
+	FAKK_LUMP_LIGHTGRID,
+	FAKK_LUMP_ENTLIGHTS,
+	FAKK_LUMP_ENTLIGHTSVIS,
+	FAKK_LUMP_LIGHTDEFS,
+	FAKK_HEADER_LUMPS
+};
+
+typedef struct {
+	int		ident;
+	int		version;
+	int		checksum;
+	lump_t	lumps[ FAKK_HEADER_LUMPS ];
+} fakk_dheader_t;
+
+typedef struct {
+	char	shader[ 64 ];
+	int		surfaceFlags;
+	int		contentFlags;
+	int		subdivisions;
+} fakk_dshader_t;
+
+typedef struct {
+	int		cluster;
+	int		area;
+	int		mins[ 3 ];
+	int		maxs[ 3 ];
+	int		firstLeafSurface;
+	int		numLeafSurfaces;
+	int		firstLeafBrush;
+	int		numLeafBrushes;
+} fakk_dleaf_t;
+
+typedef struct {
+	int		planeNum;
+	int		shaderNum;
+} fakk_dbrushside_t;
+
+_Static_assert( sizeof( fakk_dheader_t ) == 172, "FAKK2 BSP header" );
+_Static_assert( sizeof( fakk_dshader_t ) == 76, "FAKK2 dshader_t" );
+_Static_assert( sizeof( fakk_dleaf_t ) == 48, "FAKK2 dleaf_t" );
+_Static_assert( sizeof( fakk_dbrushside_t ) == 8, "FAKK2 dbrushside_t" );
+_Static_assert( sizeof( dsurface_t ) == 108, "dsurface_t is shared with FAKK2" );
+_Static_assert( sizeof( drawVert_t ) == 44, "drawVert_t is shared with FAKK2" );
+
+/*
+=================
+CM_FakkWidenLump
+
+Copies a lump of narrow FAKK2 records into temporary memory as the MOHAA
+record the shared loader expects, zero-filling the fields FAKK2 lacks.
+Free the result with CM_FreeLump before the source lump.
+=================
+*/
+static void CM_FakkWidenLump( const gamelump_t *in, int inSize, gamelump_t *out, int outSize ) {
+	int count, i;
+
+	if ( in->length % inSize ) {
+		Com_Error( ERR_DROP, "CM_LoadMap: funny lump size in %s", cm.name );
+	}
+	count = in->length / inSize;
+	out->length = count * outSize;
+	out->buffer = NULL;
+	if ( !count ) {
+		return;
+	}
+	out->buffer = Hunk_AllocateTempMemory( out->length );
+	Com_Memset( out->buffer, 0, out->length );
+	for ( i = 0; i < count; i++ ) {
+		Com_Memcpy( ( byte * )out->buffer + i * outSize, ( const byte * )in->buffer + i * inSize, inSize );
+	}
+}
+
+static void CM_LoadFakkLump( fileHandle_t h, fakk_dheader_t *header, int lumpNum, gamelump_t *glump ) {
+	CM_LoadLump( h, &header->lumps[ lumpNum ], glump, 0 );
+}
+
+/*
+=================
+CM_LoadMapFAKK
+
+Loads the collision data of a FAKK2 (version 12) map from an open file.
+=================
+*/
+static void CM_LoadMapFAKK( fileHandle_t h, int fileLength ) {
+	fakk_dheader_t	header;
+	gamelump_t		lump, wide, lump2;
+	int				*shaderSubdivisions;
+	int				i;
+
+	FS_Seek( h, 0, FS_SEEK_SET );
+	if ( fileLength < ( int )sizeof( header ) || FS_Read( &header, sizeof( header ), h ) != ( int )sizeof( header ) ) {
+		Com_Error( ERR_DROP, "CM_LoadMap: %s is shorter than its header", cm.name );
+	}
+	for ( i = 0; i < ( int )( sizeof( header ) / 4 ); i++ ) {
+		( ( int * )&header )[ i ] = LittleLong( ( ( int * )&header )[ i ] );
+	}
+	for ( i = 0; i < FAKK_HEADER_LUMPS; i++ ) {
+		const lump_t *l = &header.lumps[ i ];
+		if ( l->filelen < 0 || l->fileofs < 0 || ( l->filelen && ( l->fileofs < ( int )sizeof( header )
+			|| l->fileofs > fileLength - l->filelen ) ) ) {
+			Com_Error( ERR_DROP, "CM_LoadMap: lump %i of %s is out of range", i, cm.name );
+		}
+	}
+
+	CM_LoadFakkLump( h, &header, FAKK_LUMP_SHADERS, &lump );
+	CM_FakkWidenLump( &lump, sizeof( fakk_dshader_t ), &wide, sizeof( dshader_t ) );
+	CMod_LoadShaders( &wide, &shaderSubdivisions );
+	CM_FreeLump( &wide );
+	CM_FreeLump( &lump );
+
+	CM_LoadFakkLump( h, &header, FAKK_LUMP_PLANES, &lump );
+	CMod_LoadPlanes( &lump );
+	CM_FreeLump( &lump );
+
+	// CMod_LoadPatches frees shaderSubdivisions, so the two lumps are
+	// released after it in the reverse order of their allocation
+	CM_LoadFakkLump( h, &header, FAKK_LUMP_SURFACES, &lump );
+	CM_LoadFakkLump( h, &header, FAKK_LUMP_DRAWVERTS, &lump2 );
+	CMod_LoadPatches( &lump, &lump2, shaderSubdivisions );
+	CM_FreeLump( &lump2 );
+	CM_FreeLump( &lump );
+
+	CM_LoadFakkLump( h, &header, FAKK_LUMP_LEAFBRUSHES, &lump );
+	CMod_LoadLeafBrushes( &lump );
+	CM_FreeLump( &lump );
+
+	CM_LoadFakkLump( h, &header, FAKK_LUMP_LEAFSURFACES, &lump );
+	CMod_LoadLeafSurfaces( &lump );
+	CM_FreeLump( &lump );
+
+	CM_LoadFakkLump( h, &header, FAKK_LUMP_LEAFS, &lump );
+	CM_FakkWidenLump( &lump, sizeof( fakk_dleaf_t ), &wide, sizeof( dleaf_t ) );
+	CMod_LoadLeafs( &wide );
+	CM_FreeLump( &wide );
+	CM_FreeLump( &lump );
+
+	CM_LoadFakkLump( h, &header, FAKK_LUMP_NODES, &lump );
+	CMod_LoadNodes( &lump );
+	CM_FreeLump( &lump );
+
+	cm.numSideEquations = 0;
+	cm.sideequations = NULL;
+
+	CM_LoadFakkLump( h, &header, FAKK_LUMP_BRUSHSIDES, &lump );
+	CM_FakkWidenLump( &lump, sizeof( fakk_dbrushside_t ), &wide, sizeof( dbrushside_t ) );
+	CMod_LoadBrushSides( &wide );
+	CM_FreeLump( &wide );
+	CM_FreeLump( &lump );
+
+	CM_LoadFakkLump( h, &header, FAKK_LUMP_BRUSHES, &lump );
+	CMod_LoadBrushes( &lump );
+	CM_FreeLump( &lump );
+
+	CM_LoadFakkLump( h, &header, FAKK_LUMP_MODELS, &lump );
+	CM_ValidateSubmodelLumps( &lump );
+	CMod_LoadSubmodels( &lump );
+	CM_FreeLump( &lump );
+
+	CM_LoadFakkLump( h, &header, FAKK_LUMP_ENTITIES, &lump );
+	CMod_LoadEntityString( &lump );
+	CM_FreeLump( &lump );
+
+	CM_LoadFakkLump( h, &header, FAKK_LUMP_VISIBILITY, &lump );
+	CMod_LoadVisibility( &lump );
+	CM_FreeLump( &lump );
+
+	cm.numTerrain = 0;
+	cm.terrain = NULL;
+	cm.numLeafTerrains = 0;
+	cm.leafterrains = NULL;
 }
 
 //==================================================================
@@ -877,10 +1190,25 @@ void CM_LoadMap( const char *name, qboolean clientload, int *checksum ) {
 		Com_Error( ERR_DROP, "Couldn't load %s", name );
 	}
 
+	Com_Memset( &header, 0, sizeof( header ) );
 	FS_Read( &header, sizeof( dheader_t ), h );
 
 	last_checksum = LittleLong(header.checksum);
 	*checksum = last_checksum;
+
+	if ( LittleLong( header.ident ) == FAKK_BSP_IDENT && LittleLong( header.version ) == FAKK_BSP_VERSION ) {
+		// name the map now so load errors can say which one failed
+		Q_strncpyz( cm.name, name, sizeof( cm.name ) );
+		CM_LoadMapFAKK( h, length );
+		FS_FCloseFile( h );
+		CM_ValidateMap();
+		CM_InitBoxHull();
+		CM_FloodAreaConnections();
+		if ( clientload ) {
+			cm.name[0] = 0;
+		}
+		return;
+	}
 
 	for (i=0 ; i<sizeof(dheader_t)/4 ; i++) {
 		((int *)&header)[i] = LittleLong ( ((int *)&header)[i]);
@@ -946,6 +1274,7 @@ void CM_LoadMap( const char *name, qboolean clientload, int *checksum ) {
 	CMod_LoadTerrainIndexes( &lump );
 	CM_FreeLump( &lump );
 	FS_FCloseFile( h );
+	CM_ValidateMap();
 	CM_InitBoxHull();
 	CM_FloodAreaConnections();
 

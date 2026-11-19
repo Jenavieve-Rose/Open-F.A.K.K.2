@@ -143,4 +143,27 @@ std::string RetailDataDirectory()
     return std::string();
 }
 
+std::string ProjectPath(const char *relative)
+{
+    NSString *source = @__FILE__;
+    NSString *root   = source.stringByDeletingLastPathComponent.stringByDeletingLastPathComponent
+                         .stringByDeletingLastPathComponent;
+    return [root stringByAppendingPathComponent:@(relative)].fileSystemRepresentation;
+}
+
+std::string ExampleMapsDirectory()
+{
+    BOOL      isDir = NO;
+    NSString *path  = nil;
+    if (const char *fromEnv = std::getenv("FAKK2_EXAMPLES_DIR")) {
+        path = @(fromEnv);
+    } else {
+        path = [@(ProjectPath("..").c_str()) stringByAppendingPathComponent:@"fakk2-master/fakk/maps/example"];
+    }
+    if ([NSFileManager.defaultManager fileExistsAtPath:path isDirectory:&isDir] && isDir) {
+        return path.stringByStandardizingPath.fileSystemRepresentation;
+    }
+    return std::string();
+}
+
 } // namespace fakktest
