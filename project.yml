@@ -152,7 +152,9 @@ targets:
       - path: engine/formats
     settings:
       base:
-        HEADER_SEARCH_PATHS: "$(SRCROOT)/engine/formats/include"
+        HEADER_SEARCH_PATHS:
+          - "$(SRCROOT)/engine/formats/include"
+          - "$(SRCROOT)/vendor/minimp3"
         PRODUCT_NAME: fakkformats
         SKIP_INSTALL: YES
 

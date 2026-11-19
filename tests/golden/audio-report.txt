@@ -1,0 +1,153 @@
+# Open-F.A.K.K.2 audio report (test T2.9, AudioTests.mm).
+# Soundtrack lines the retail loader printed and skipped, files the soundtracks,
+# sound manager files and aliases name that the data lacks, lip-sync files with no
+# sound or another length, and fact chunks that disagree with the decoded stream.
+# Reviewed; all are faults in Ritual's data.
+alias models/tyler.tik Weight value out of range in snd_attack1 alias
+alias models/tyler.tik Weight value out of range in snd_attack2 alias
+alias models/tyler.tik Weight value out of range in snd_attack3 alias
+alias models/tyler.tik Weight value out of range in snd_attack4 alias
+alias models/tyler.tik Weight value out of range in snd_attack5 alias
+duplicate alias cartman_dialog1 <- models/edenfemale_bcl_random1.tik
+duplicate alias edenmaleeon2_dialog1 <- models/edenmale_eon_ug.tik
+fact sound/music/cemetery/fkk2mbct.mp3 8275968 frames, decoded 1034496
+fact sound/music/cemetery/fkk2mbnr.mp3 13026816 frames, decoded 1628352
+fact sound/music/swamp1/smpmix.mp3 820492 frames, decoded 102528
+lip length sound/dialog/misc/julie/firesword.lip 1.933 s, sound 1.045 s
+lip without a sound sound/dialog/eden/cageboy/whathell.lip
+lip without a sound sound/dialog/eden/cageboy/zombie1.lip
+lip without a sound sound/dialog/eden/foreman/painsdeaths.lip
+lip without a sound sound/dialog/eden/julie/aerial.lip
+lip without a sound sound/dialog/eden/julie/assfull.lip
+lip without a sound sound/dialog/eden/julie/breath2.lip
+lip without a sound sound/dialog/eden/julie/budge.lip
+lip without a sound sound/dialog/eden/julie/callang.lip
+lip without a sound sound/dialog/eden/julie/calmhell.lip
+lip without a sound sound/dialog/eden/julie/hangon.lip
+lip without a sound sound/dialog/eden/julie/hmmlocked.lip
+lip without a sound sound/dialog/eden/julie/ikill.lip
+lip without a sound sound/dialog/eden/julie/itslocked.lip
+lip without a sound sound/dialog/eden/julie/locked.lip
+lip without a sound sound/dialog/eden/julie/notplay.lip
+lip without a sound sound/dialog/eden/julie/oh1.lip
+lip without a sound sound/dialog/eden/julie/onwon.lip
+lip without a sound sound/dialog/eden/julie/openup.lip
+lip without a sound sound/dialog/eden/julie/perfect.lip
+lip without a sound sound/dialog/eden/julie/rayhope.lip
+lip without a sound sound/dialog/eden/julie/resting.lip
+lip without a sound sound/dialog/eden/julie/shouldnt.lip
+lip without a sound sound/dialog/eden/julie/still.lip
+lip without a sound sound/dialog/eden/julie/tikirune1.lip
+lip without a sound sound/dialog/eden/julie/tikirune2.lip
+lip without a sound sound/dialog/eden/julie/whatthe.lip
+lip without a sound sound/dialog/eden/kerrie/sky.lip
+lip without a sound sound/dialog/eden/tyler/monster/beam1.lip
+lip without a sound sound/dialog/eden/tyler/monster/beam2.lip
+lip without a sound sound/dialog/eden/tyler/monster/beam3.lip
+lip without a sound sound/dialog/eden/tyler/monster/beammix1.lip
+lip without a sound sound/dialog/eden/tyler/monster/beammix1end.lip
+lip without a sound sound/dialog/eden/tyler/monster/becoming alive 2.lip
+lip without a sound sound/dialog/eden/tyler/monster/becoming alive 3.lip
+lip without a sound sound/dialog/eden/tyler/monster/becoming alive.lip
+lip without a sound sound/dialog/eden/tyler/monster/cough1.lip
+lip without a sound sound/dialog/eden/tyler/monster/cough2.lip
+lip without a sound sound/dialog/eden/tyler/monster/cough3.lip
+lip without a sound sound/dialog/eden/tyler/monster/death.lip
+lip without a sound sound/dialog/eden/tyler/monster/ebeam1.lip
+lip without a sound sound/dialog/eden/tyler/monster/ebeam2.lip
+lip without a sound sound/dialog/eden/tyler/monster/ebeam3.lip
+lip without a sound sound/dialog/eden/tyler/monster/fanloop.lip
+lip without a sound sound/dialog/eden/tyler/monster/fanstart.lip
+lip without a sound sound/dialog/eden/tyler/monster/fanstop.lip
+lip without a sound sound/dialog/eden/tyler/monster/fire.lip
+lip without a sound sound/dialog/eden/tyler/monster/fire1.lip
+lip without a sound sound/dialog/eden/tyler/monster/fire2.lip
+lip without a sound sound/dialog/eden/tyler/monster/fire3.lip
+lip without a sound sound/dialog/eden/tyler/monster/firea.lip
+lip without a sound sound/dialog/eden/tyler/monster/fireb.lip
+lip without a sound sound/dialog/eden/tyler/monster/heavybreath.lip
+lip without a sound sound/dialog/eden/tyler/monster/horkmix1.lip
+lip without a sound sound/dialog/eden/tyler/monster/horkmix2.lip
+lip without a sound sound/dialog/eden/tyler/monster/horkmix2pre.lip
+lip without a sound sound/dialog/eden/tyler/monster/lightbreath.lip
+lip without a sound sound/dialog/eden/tyler/monster/longgore.lip
+lip without a sound sound/dialog/eden/tyler/monster/pain1.lip
+lip without a sound sound/dialog/eden/tyler/monster/pain2.lip
+lip without a sound sound/dialog/eden/tyler/monster/pain3.lip
+lip without a sound sound/dialog/eden/tyler/monster/pain4.lip
+lip without a sound sound/dialog/eden/tyler/monster/rocket.lip
+lip without a sound sound/dialog/eden/tyler/monster/rocket2.lip
+lip without a sound sound/dialog/eden/tyler/monster/swing1.lip
+lip without a sound sound/dialog/eden/tyler/monster/swing2.lip
+lip without a sound sound/dialog/eden/tyler/monster/swing3.lip
+lip without a sound sound/dialog/eden/tyler/monster/swing4.lip
+lip without a sound sound/dialog/eden/tyler/monster/swing5.lip
+lip without a sound sound/dialog/eden/tyler/monster/swordout1.lip
+lip without a sound sound/dialog/eden/tyler/monster/swordout2.lip
+lip without a sound sound/dialog/eden/tyler/monster/swordout3.lip
+lip without a sound sound/dialog/eden/tyler/monster/swordout4.lip
+lip without a sound sound/dialog/eden/zealot/radio/message1.lip
+lip without a sound sound/dialog/eden/zealot/radio/message2.lip
+lip without a sound sound/dialog/eden/zealot/radio/message3.lip
+lip without a sound sound/dialog/eden/zealot/radio/message4.lip
+lip without a sound sound/dialog/eden/zealot/radio/message4b.lip
+lip without a sound sound/dialog/eden/zealot/radio/message4c.lip
+lip without a sound sound/dialog/eden/zealot/radio/message5.lip
+lip without a sound sound/dialog/eden/zealot/radio/message6.lip
+lip without a sound sound/dialog/eden/zealot/radio/message7.lip
+lip without a sound sound/dialog/ep3/julie/apart.lip
+lip without a sound sound/dialog/ep3/julie/asclose.lip
+lip without a sound sound/dialog/ep3/julie/betteryou.lip
+lip without a sound sound/dialog/ep3/julie/bigblow.lip
+lip without a sound sound/dialog/ep3/julie/blood.lip
+lip without a sound sound/dialog/intro/noeffects/beacon.lip
+lip without a sound sound/dialog/intro/noeffects/destiny.lip
+lip without a sound sound/dialog/intro/noeffects/eden.lip
+lip without a sound sound/dialog/intro/noeffects/mad.lip
+lip without a sound sound/dialog/intro/noeffects/mal.lip
+lip without a sound sound/dialog/intro/noeffects/shield.lip
+lip without a sound sound/dialog/intro/noeffects/triumph.lip
+lip without a sound sound/dialog/intro/noeffects/war.lip
+lip without a sound sound/dialog/intro/noeffects/youth.lip
+lip without a sound sound/dialog/otto/zealot/original/message1.lip
+lip without a sound sound/dialog/otto/zealot/original/message2.lip
+lip without a sound sound/dialog/otto/zealot/original/message3.lip
+lip without a sound sound/dialog/otto/zealot/original/message4.lip
+lip without a sound sound/dialog/otto/zealot/original/message4b.lip
+lip without a sound sound/dialog/otto/zealot/original/message4c.lip
+lip without a sound sound/dialog/otto/zealot/original/message5.lip
+lip without a sound sound/dialog/otto/zealot/original/message6.lip
+lip without a sound sound/dialog/otto/zealot/original/message7.lip
+lip without a sound sound/dialog/otto/zealot/radio/message1.lip
+lip without a sound sound/dialog/otto/zealot/radio/message2.lip
+lip without a sound sound/dialog/otto/zealot/radio/message3.lip
+lip without a sound sound/dialog/otto/zealot/radio/message4.lip
+lip without a sound sound/dialog/otto/zealot/radio/message4b.lip
+lip without a sound sound/dialog/otto/zealot/radio/message4c.lip
+lip without a sound sound/dialog/otto/zealot/radio/message5.lip
+lip without a sound sound/dialog/otto/zealot/radio/message6.lip
+lip without a sound sound/dialog/otto/zealot/radio/message7.lip
+lip without a sound sound/monsters/recruiter/bow.lip
+lip without a sound sound/monsters/recruiter/expect.lip
+lip without a sound sound/monsters/recruiter/joinus.lip
+lip without a sound sound/monsters/recruiter/newlife.lip
+lip without a sound sound/monsters/recruiter/pitch.lip
+lip without a sound sound/monsters/recruiter/sacri.lip
+lip without a sound sound/monsters/recruiter/workhapp.lip
+missing music/test/garbage.mp3 <- music/test2.mus
+missing sound/music/fkk2mbct.mp3 <- music/default.mus
+missing sound/music/fkk2mbnr.mp3 <- music/default.mus
+missing sound/music/smpmix.mp3 <- music/creature.mus
+missing sound/music/smpmix.mp3 <- music/default.mus
+missing sound/music/spad/normal.mp3 <- music/spad.mus
+missing sound/music/swamp2/cave.mp3 <- music/test4.mus
+missing sound/music/swamp2/swpact.mp3 <- music/test4.mus
+missing sound/music/swamp2/swpdng.mp3 <- music/test4.mus
+missing sound/music/swmpnrml.mp3 <- music/ambient.mus
+missing sound/music/swmpnrml.mp3 <- music/default.mus
+missing sound/vehicle/atv/idle.wav <- models/obj_atv.tik
+missing sound/vehicle/atv/run.wav <- models/obj_atv.tik
+missing sound/vehicle/atv/stop.wav <- models/obj_atv.tik
+missing sound/vehicle/atv/strt.wav <- models/obj_atv.tik
+soundtrack music/homes1.mus:29 unknown command  for song aux3
+soundtrack music/vymish.mus:21 volume without a number for song suspense (read as 0)

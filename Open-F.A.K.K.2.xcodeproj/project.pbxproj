@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		033510425B847FE7C915141C /* skeletal.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C27C4B4DA0C9282E77974627 /* skeletal.cpp */; };
 		05F705D1F3AF2D13DA2EB260 /* crc.c in Sources */ = {isa = PBXBuildFile; fileRef = 108DB3490FF61A46713A1B2E /* crc.c */; };
+		07936692FFB1FE82DD1ECC90 /* AudioTests.mm in Sources */ = {isa = PBXBuildFile; fileRef = 07F9D4BD85A0D49047FA02EE /* AudioTests.mm */; };
 		10B33F43DD82D4D3AFC3F8C8 /* con_tty.c in Sources */ = {isa = PBXBuildFile; fileRef = 3EF94A2A897F57542A1D3B9C /* con_tty.c */; };
 		12DA71F50AC541891A57E14F /* ModelTests.mm in Sources */ = {isa = PBXBuildFile; fileRef = AF42984FFD04EF26AEEC10C5 /* ModelTests.mm */; };
 		19BF0ABF46CF794E3B43163F /* tan.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = 0F70268DE906BA94440F3DD5 /* tan.h */; };
@@ -47,6 +48,7 @@
 		4F18623CC4BF66419FAB436D /* sys_main.c in Sources */ = {isa = PBXBuildFile; fileRef = 1E6E2A3724B2AF443E0900F4 /* sys_main.c */; };
 		517F41043A591FED4DC8B47B /* sv_snapshot.c in Sources */ = {isa = PBXBuildFile; fileRef = D699A4270C6B5E7245E90FBE /* sv_snapshot.c */; };
 		5287349FE8EF64E330DD9923 /* cm_terrain.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = A93FD1B993A3F01A0EECAEC4 /* cm_terrain.h */; };
+		54E130442D53ED102493B9F4 /* audio.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = 64C0D81CB19C6E86BC2DC31F /* audio.h */; };
 		56E1E2B87DDF3538E1419C07 /* ioapi.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = 69F0B48F95D28EAE1AD18002 /* ioapi.h */; };
 		5758088A97500C7D18DB0BAF /* alias.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = C1B4A638EC7474FC8815DA39 /* alias.h */; };
 		5894D855BEAA87F31841D0F4 /* cm_polylib.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = C5C8756C9649B9D984D8AF24 /* cm_polylib.h */; };
@@ -114,6 +116,7 @@
 		D726C5EC1DBB97D903E04AAA /* cm_fencemask.c in Sources */ = {isa = PBXBuildFile; fileRef = 2A0A6224D7E99A9CA41EADB8 /* cm_fencemask.c */; };
 		D7FB62A0A26CDC2A751F02BA /* EngineDeltaTests.mm in Sources */ = {isa = PBXBuildFile; fileRef = D696083D175FB08458904E3D /* EngineDeltaTests.mm */; };
 		DA5333E8A492C107997673B0 /* bg_public.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = 2ECA9E1997D9397002C24D9F /* bg_public.h */; };
+		DAAA1AF61BF42F9C5FB36588 /* audio.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 7D0D759522A0B8373514D589 /* audio.cpp */; };
 		DCBD714D4E41EEF3F38E3063 /* PakTests.mm in Sources */ = {isa = PBXBuildFile; fileRef = 86717683F471488475A41031 /* PakTests.mm */; };
 		DD98B3677E742C832F4565F3 /* sv_init.c in Sources */ = {isa = PBXBuildFile; fileRef = E62362D0AC38527CD184179C /* sv_init.c */; };
 		DE13C0ABEFADD27B1776AED5 /* EngineSupport.mm in Sources */ = {isa = PBXBuildFile; fileRef = 5BD0AC2BCDA6F20689898A36 /* EngineSupport.mm */; };
@@ -225,6 +228,7 @@
 			dstPath = "include/$(PRODUCT_NAME)";
 			dstSubfolderSpec = 16;
 			files = (
+				54E130442D53ED102493B9F4 /* audio.h in CopyFiles */,
 				748CB7BC8E0F714FDD6891F3 /* bsp.h in CopyFiles */,
 				692BBEDA0969B6314380B361 /* bytes.h in CopyFiles */,
 				B4581FD7D5451EB16E3C6155 /* ftx.h in CopyFiles */,
@@ -248,6 +252,7 @@
 		02FEC02C4FA0596849E1F1CE /* net_chan.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = net_chan.c; sourceTree = "<group>"; };
 		0358F0562F92CA6126A92F45 /* surfaceflags.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = surfaceflags.h; sourceTree = "<group>"; };
 		04EFA4BD7ACE25D98CBA99BA /* cm_test.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = cm_test.c; sourceTree = "<group>"; };
+		07F9D4BD85A0D49047FA02EE /* AudioTests.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = AudioTests.mm; sourceTree = "<group>"; };
 		09B1F8D91D725E85D626A533 /* tiki.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = tiki.h; sourceTree = "<group>"; };
 		0F70268DE906BA94440F3DD5 /* tan.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = tan.h; sourceTree = "<group>"; };
 		108DB3490FF61A46713A1B2E /* crc.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = crc.c; sourceTree = "<group>"; };
@@ -298,6 +303,7 @@
 		5BD0AC2BCDA6F20689898A36 /* EngineSupport.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = EngineSupport.mm; sourceTree = "<group>"; };
 		6255BE0E667CD26325301ED6 /* AppDelegate.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = AppDelegate.mm; sourceTree = "<group>"; };
 		631C0256DB765CE3E8AC3957 /* q_version.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = q_version.h; sourceTree = "<group>"; };
+		64C0D81CB19C6E86BC2DC31F /* audio.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = audio.h; sourceTree = "<group>"; };
 		6567CFC641FADA057CE46E7B /* bsp.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = bsp.h; sourceTree = "<group>"; };
 		69F0B48F95D28EAE1AD18002 /* ioapi.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = ioapi.h; sourceTree = "<group>"; };
 		6A1C491C6512F901A9279005 /* sv_game.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = sv_game.c; sourceTree = "<group>"; };
@@ -310,6 +316,7 @@
 		7AF520580FD3D011178F5378 /* cm_trace_obfuscation.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = cm_trace_obfuscation.cpp; sourceTree = "<group>"; };
 		7C330C594A7F8AFE9CDBCF51 /* Open-F.A.K.K.2.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Open-F.A.K.K.2.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		7C5136769B3C006CE5ABE93B /* fakkded */ = {isa = PBXFileReference; includeInIndex = 0; path = fakkded; sourceTree = BUILT_PRODUCTS_DIR; };
+		7D0D759522A0B8373514D589 /* audio.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = audio.cpp; sourceTree = "<group>"; };
 		7E4D96DB9C0AEFC1F9DA73AB /* cm_terrain.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = cm_terrain.c; sourceTree = "<group>"; };
 		866184D670D9D32BDABF49D5 /* gamedata.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = gamedata.cpp; sourceTree = "<group>"; };
 		86717683F471488475A41031 /* PakTests.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = PakTests.mm; sourceTree = "<group>"; };
@@ -469,6 +476,7 @@
 		3F829DF2FA83DD187D52C7F6 /* src */ = {
 			isa = PBXGroup;
 			children = (
+				7D0D759522A0B8373514D589 /* audio.cpp */,
 				D96A8A1F775F342B98F92380 /* bsp.cpp */,
 				1BFDACDEAFCE92DDC6B8F872 /* ftx.cpp */,
 				866184D670D9D32BDABF49D5 /* gamedata.cpp */,
@@ -488,6 +496,7 @@
 		40DB8F39B9ABF1791C813B92 /* fakk */ = {
 			isa = PBXGroup;
 			children = (
+				64C0D81CB19C6E86BC2DC31F /* audio.h */,
 				6567CFC641FADA057CE46E7B /* bsp.h */,
 				3DB6A37EEDACEEDF75711BE1 /* bytes.h */,
 				53FB81101C88466BCA85AA8D /* ftx.h */,
@@ -547,6 +556,7 @@
 		9A45316F659AE89BE0DA7D75 /* unit */ = {
 			isa = PBXGroup;
 			children = (
+				07F9D4BD85A0D49047FA02EE /* AudioTests.mm */,
 				4A2718758FBA879AA027E2D3 /* BspReaderTests.mm */,
 				5408088A1D9AF5C32C22EB11 /* CollisionTests.mm */,
 				2BF5E11F59FE58E3F26D8C24 /* EngineBootTests.mm */,
@@ -961,6 +971,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				07936692FFB1FE82DD1ECC90 /* AudioTests.mm in Sources */,
 				A3E125E2DBE88BBA26CBC60C /* BspReaderTests.mm in Sources */,
 				C274E35173268C38671EFB76 /* CollisionTests.mm in Sources */,
 				3797A640D4C7D4C4C91DD02D /* EngineBootTests.mm in Sources */,
@@ -988,6 +999,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				DAAA1AF61BF42F9C5FB36588 /* audio.cpp in Sources */,
 				28CF1530CC716B8E50B3CB99 /* bsp.cpp in Sources */,
 				BFDF1AEE68568A313F1CC43B /* ftx.cpp in Sources */,
 				9F241CB59E06CCC36CE82D9C /* gamedata.cpp in Sources */,
@@ -1276,7 +1288,10 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				COMBINE_HIDPI_IMAGES = YES;
-				HEADER_SEARCH_PATHS = "$(SRCROOT)/engine/formats/include";
+				HEADER_SEARCH_PATHS = (
+					"$(SRCROOT)/engine/formats/include",
+					"$(SRCROOT)/vendor/minimp3",
+				);
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
@@ -1292,7 +1307,10 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				COMBINE_HIDPI_IMAGES = YES;
-				HEADER_SEARCH_PATHS = "$(SRCROOT)/engine/formats/include";
+				HEADER_SEARCH_PATHS = (
+					"$(SRCROOT)/engine/formats/include",
+					"$(SRCROOT)/vendor/minimp3",
+				);
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
