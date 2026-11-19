@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Open-F.A.K.K.2 - full BSP v12 reader (chunk 2.1, test T2.1).
 
-#import "TestSupport.h"
+#include "TestSupport.h"
 
 #include "fakk/bsp.h"
 #include "fakk/gamedata.h"
@@ -33,29 +33,25 @@ uint32_t LumpOffset(const std::vector<uint8_t> &bytes, int lump)
 
 } // namespace
 
-@interface BspReaderTests : XCTestCase
-@end
 
-@implementation BspReaderTests
-
-- (void)checkMap:(const fakk::BspMap &)map name:(const std::string &)name
+static void CheckMap(const fakk::BspMap &map, const std::string &name)
 {
-    XCTAssertFalse(map.shaders.empty(), @"%s", name.c_str());
-    XCTAssertFalse(map.planes.empty(), @"%s", name.c_str());
-    XCTAssertFalse(map.nodes.empty(), @"%s", name.c_str());
-    XCTAssertFalse(map.leafs.empty(), @"%s", name.c_str());
-    XCTAssertFalse(map.models.empty(), @"%s", name.c_str());
-    XCTAssertTrue(map.entities.find("worldspawn") != std::string::npos, @"%s", name.c_str());
-    XCTAssertGreaterThan(map.numAreas(), 0, @"%s", name.c_str());
-    XCTAssertGreaterThan(map.visibility.numClusters, 0, @"%s", name.c_str());
+    XCTAssertFalse(map.shaders.empty(), "%s", name.c_str());
+    XCTAssertFalse(map.planes.empty(), "%s", name.c_str());
+    XCTAssertFalse(map.nodes.empty(), "%s", name.c_str());
+    XCTAssertFalse(map.leafs.empty(), "%s", name.c_str());
+    XCTAssertFalse(map.models.empty(), "%s", name.c_str());
+    XCTAssertTrue(map.entities.find("worldspawn") != std::string::npos, "%s", name.c_str());
+    XCTAssertGreaterThan(map.numAreas(), 0, "%s", name.c_str());
+    XCTAssertGreaterThan(map.visibility.numClusters, 0, "%s", name.c_str());
 }
 
-- (void)testEveryRetailMapLoadsWithAllIndexesInRange
+FAKK_TEST(BspReaderTests, testEveryRetailMapLoadsWithAllIndexesInRange)
 {
     FAKK_REQUIRE_RETAIL_DATA(directory);
     fakk::GameData data;
     std::string    error;
-    XCTAssertTrue(fakk::OpenGameData(directory, data, &error), @"%s", error.c_str());
+    XCTAssertTrue(fakk::OpenGameData(directory, data, &error), "%s", error.c_str());
     size_t count = 0;
     for (const auto &pak : data.paks) {
         for (const fakk::PakEntry &entry : pak->entries()) {
@@ -64,43 +60,43 @@ uint32_t LumpOffset(const std::vector<uint8_t> &bytes, int lump)
             }
             std::vector<uint8_t> bytes;
             fakk::BspMap         map;
-            XCTAssertTrue(pak->read(entry, bytes, &error), @"%s", error.c_str());
-            XCTAssertTrue(fakk::LoadBsp(bytes.data(), bytes.size(), map, &error), @"%s: %s", entry.name.c_str(),
+            XCTAssertTrue(pak->read(entry, bytes, &error), "%s", error.c_str());
+            XCTAssertTrue(fakk::LoadBsp(bytes.data(), bytes.size(), map, &error), "%s: %s", entry.name.c_str(),
                           error.c_str());
-            [self checkMap:map name:entry.name];
+            CheckMap(map, entry.name);
             ++count;
         }
     }
     XCTAssertEqual(count, 49u);
 }
 
-- (void)testEveryExampleMapLoadsWithAllIndexesInRange
+FAKK_TEST(BspReaderTests, testEveryExampleMapLoadsWithAllIndexesInRange)
 {
     FAKK_REQUIRE_EXAMPLE_MAPS(directory);
     size_t count = 0;
-    for (NSString *file in [NSFileManager.defaultManager contentsOfDirectoryAtPath:@(directory.c_str()) error:nil]) {
-        if (![file.pathExtension.lowercaseString isEqualToString:@"bsp"]) {
+    for (const std::string &file : fakktest::ListDirectory(directory)) {
+        if (!fakktest::HasExtension(file, "bsp")) {
             continue;
         }
-        const std::string    path  = directory + "/" + file.UTF8String;
+        const std::string    path  = directory + "/" + file;
         std::vector<uint8_t> bytes = ReadFile(path);
         fakk::BspMap         map;
         std::string          error;
-        XCTAssertTrue(fakk::LoadBsp(bytes.data(), bytes.size(), map, &error), @"%s: %s", path.c_str(), error.c_str());
-        [self checkMap:map name:path];
+        XCTAssertTrue(fakk::LoadBsp(bytes.data(), bytes.size(), map, &error), "%s: %s", path.c_str(), error.c_str());
+        CheckMap(map, path);
         ++count;
     }
     XCTAssertEqual(count, 32u);
 }
 
 // Each corruption hits one cross-lump index of a real map and must be refused.
-- (void)testCorruptIndexesAreRefused
+FAKK_TEST(BspReaderTests, testCorruptIndexesAreRefused)
 {
     FAKK_REQUIRE_EXAMPLE_MAPS(directory);
     const std::vector<uint8_t> original = ReadFile(directory + "/letterbox.bsp");
     fakk::BspMap               map;
     std::string                error;
-    XCTAssertTrue(fakk::LoadBsp(original.data(), original.size(), map, &error), @"%s", error.c_str());
+    XCTAssertTrue(fakk::LoadBsp(original.data(), original.size(), map, &error), "%s", error.c_str());
 
     struct Corruption {
         const char *what;
@@ -130,8 +126,8 @@ uint32_t LumpOffset(const std::vector<uint8_t> &bytes, int lump)
         std::vector<uint8_t> bytes = original;
         PutI32At(bytes, LumpOffset(bytes, c.lump) + c.fieldOffset, c.value);
         fakk::BspMap corrupt;
-        XCTAssertFalse(fakk::LoadBsp(bytes.data(), bytes.size(), corrupt, &error), @"%s accepted", c.what);
-        XCTAssertTrue(error.find(c.expect) != std::string::npos, @"%s: %s", c.what, error.c_str());
+        XCTAssertFalse(fakk::LoadBsp(bytes.data(), bytes.size(), corrupt, &error), "%s accepted", c.what);
+        XCTAssertTrue(error.find(c.expect) != std::string::npos, "%s: %s", c.what, error.c_str());
     }
 
     // A count over its named limit is refused before any allocation.
@@ -143,8 +139,7 @@ uint32_t LumpOffset(const std::vector<uint8_t> &bytes, int lump)
     // Truncation anywhere is refused.
     for (size_t cut : {size_t(0), size_t(100), original.size() / 2, original.size() - 1}) {
         fakk::BspMap truncated;
-        XCTAssertFalse(fakk::LoadBsp(original.data(), cut, truncated, &error), @"accepted %zu bytes", cut);
+        XCTAssertFalse(fakk::LoadBsp(original.data(), cut, truncated, &error), "accepted %zu bytes", cut);
     }
 }
 
-@end

@@ -2,24 +2,20 @@
 // Open-F.A.K.K.2 - engine core: cvars, tokeniser, info strings, message bits
 // and Huffman coding. (Suite T1.2)
 
-#import "EngineSupport.h"
+#include "EngineSupport.h"
 
 #include <cstring>
 #include <vector>
 
-@interface EngineCoreTests : XCTestCase
-@end
 
-@implementation EngineCoreTests
-
-- (void)setUp
+FAKK_SETUP(EngineCoreTests)
 {
     enginetest::CoreInit();
 }
 
-// MARK: cvars
+// cvars
 
-- (void)testCvarGetParsesValueAndKeepsFirstDefault
+FAKK_TEST(EngineCoreTests, testCvarGetParsesValueAndKeepsFirstDefault)
 {
     cvar_t *var = Cvar_Get("t12_number", "42", 0);
     XCTAssertTrue(var != NULL);
@@ -33,7 +29,7 @@
     XCTAssertEqual(again->integer, 42);
 }
 
-- (void)testCvarSetAndLookup
+FAKK_TEST(EngineCoreTests, testCvarSetAndLookup)
 {
     Cvar_Get("t12_set", "1", 0);
     Cvar_Set("t12_set", "3.5");
@@ -43,7 +39,7 @@
     XCTAssertEqual(std::strcmp(Cvar_VariableString("t12_does_not_exist"), ""), 0);
 }
 
-- (void)testReadOnlyCvarRefusesUnforcedSet
+FAKK_TEST(EngineCoreTests, testReadOnlyCvarRefusesUnforcedSet)
 {
     cvar_t *var = Cvar_Get("t12_rom", "fixed", CVAR_ROM);
     Cvar_Set2("t12_rom", "changed", qfalse);
@@ -53,12 +49,12 @@
     XCTAssertEqual(std::strcmp(var->string, "forced"), 0);
 }
 
-- (void)testLatchedCvarWaitsForRegistration
+FAKK_TEST(EngineCoreTests, testLatchedCvarWaitsForRegistration)
 {
     // Console and config sets are unforced; Cvar_Set (engine code) forces.
     cvar_t *var = Cvar_Get("t12_latch", "1", CVAR_LATCH);
     Cvar_Set2("t12_latch", "2", qfalse);
-    XCTAssertEqual(var->integer, 1, @"a latched change must not apply at once");
+    XCTAssertEqual(var->integer, 1, "a latched change must not apply at once");
     XCTAssertTrue(var->latchedString != NULL);
     XCTAssertEqual(std::strcmp(var->latchedString, "2"), 0);
 
@@ -67,11 +63,11 @@
     XCTAssertEqual(var->integer, 2);
 }
 
-// MARK: tokeniser
+// tokeniser
 
 // COM_Parse is Ritual's COM_GetToken dialect (TIKI and script files): a block
 // comment also swallows the rest of the line it closes on.
-- (void)testComParseSkipsCommentsAndKeepsQuotedStrings
+FAKK_TEST(EngineCoreTests, testComParseSkipsCommentsAndKeepsQuotedStrings)
 {
     char  text[] = "  first \"two words\" // line comment\n 42 /* block\n comment */ hidden\n last {x}";
     char *cursor = text;
@@ -82,10 +78,10 @@
     XCTAssertEqual(std::strcmp(COM_Parse(&cursor), "last"), 0);
     XCTAssertEqual(std::strcmp(COM_Parse(&cursor), "{x}"), 0);
     XCTAssertEqual(std::strcmp(COM_Parse(&cursor), ""), 0);
-    XCTAssertTrue(cursor == NULL, @"end of data clears the cursor");
+    XCTAssertTrue(cursor == NULL, "end of data clears the cursor");
 }
 
-- (void)testComParseExtSplitsBracesAndSkipsBlockComments
+FAKK_TEST(EngineCoreTests, testComParseExtSplitsBracesAndSkipsBlockComments)
 {
     char  text[] = "a /* x\n y */ b{c}";
     char *cursor = text;
@@ -97,18 +93,18 @@
     XCTAssertEqual(std::strcmp(COM_ParseExt(&cursor, qtrue), "}"), 0);
 }
 
-- (void)testComParseExtStopsAtLineBreakWhenAsked
+FAKK_TEST(EngineCoreTests, testComParseExtStopsAtLineBreakWhenAsked)
 {
     char  text[] = "alpha beta\ngamma";
     char *cursor = text;
 
     XCTAssertEqual(std::strcmp(COM_ParseExt(&cursor, qfalse), "alpha"), 0);
     XCTAssertEqual(std::strcmp(COM_ParseExt(&cursor, qfalse), "beta"), 0);
-    XCTAssertEqual(std::strcmp(COM_ParseExt(&cursor, qfalse), ""), 0, @"no token across the line break");
+    XCTAssertEqual(std::strcmp(COM_ParseExt(&cursor, qfalse), ""), 0, "no token across the line break");
     XCTAssertEqual(std::strcmp(COM_ParseExt(&cursor, qtrue), "gamma"), 0);
 }
 
-- (void)testCommandTokeniser
+FAKK_TEST(EngineCoreTests, testCommandTokeniser)
 {
     Cmd_TokenizeString("map  \"Hub 1\" second\tthird");
     XCTAssertEqual(Cmd_Argc(), 4);
@@ -119,9 +115,9 @@
     XCTAssertEqual(std::strcmp(Cmd_Argv(4), ""), 0);
 }
 
-// MARK: filters and geometry
+// filters and geometry
 
-- (void)testComFilterMatchesWildcardsAndStopsAtTheEnd
+FAKK_TEST(EngineCoreTests, testComFilterMatchesWildcardsAndStopsAtTheEnd)
 {
     XCTAssertTrue(Com_Filter("maps/*.bsp", "maps/hub1.bsp", qfalse));
     XCTAssertTrue(Com_Filter("MAPS/*.BSP", "maps/hub1.bsp", qfalse));
@@ -139,7 +135,7 @@
     XCTAssertFalse(Com_Filter(longPattern.c_str(), "xxxx", qfalse));
 }
 
-- (void)testPointToSegmentDistance
+FAKK_TEST(EngineCoreTests, testPointToSegmentDistance)
 {
     const vec3_t a = {0, 0, 0};
     const vec3_t b = {10, 0, 0};
@@ -151,9 +147,9 @@
     XCTAssertEqualWithAccuracy(PointToSegmentDistanceSquared(after, a, b), 25.0f, 1e-4f);
 }
 
-// MARK: info strings
+// info strings
 
-- (void)testInfoStringSetGetReplaceRemove
+FAKK_TEST(EngineCoreTests, testInfoStringSetGetReplaceRemove)
 {
     char info[MAX_INFO_STRING] = "";
 
@@ -172,7 +168,7 @@
     XCTAssertTrue(Info_Validate(info));
 }
 
-- (void)testInfoStringRejectsSeparatorsInKeysAndValues
+FAKK_TEST(EngineCoreTests, testInfoStringRejectsSeparatorsInKeysAndValues)
 {
     char info[MAX_INFO_STRING] = "";
 
@@ -185,9 +181,9 @@
     XCTAssertFalse(Info_Validate("\\key\\va;lue"));
 }
 
-// MARK: message bits
+// message bits
 
-static void CheckBitsRoundTrip(XCTestCase *test, bool oob)
+static void CheckBitsRoundTrip(bool oob)
 {
     std::vector<byte> buffer(MAX_MSGLEN);
     msg_t             msg;
@@ -249,7 +245,7 @@ static void CheckBitsRoundTrip(XCTestCase *test, bool oob)
         // As in ioquake3, an out-of-band 16-bit read is a signed short.
         int expected = oob && item.bits == 16 ? static_cast<int16_t>(item.value) : item.value;
         if (read != expected) {
-            XCTFail(@"%s: %d bits wrote %d, read %d", oob ? "oob" : "huffman", item.bits, item.value, read);
+            XCTFail("%s: %d bits wrote %d, read %d", oob ? "oob" : "huffman", item.bits, item.value, read);
             return;
         }
     }
@@ -258,20 +254,19 @@ static void CheckBitsRoundTrip(XCTestCase *test, bool oob)
     XCTAssertEqual(MSG_ReadLong(&msg), -123456789);
     XCTAssertEqualWithAccuracy(MSG_ReadFloat(&msg), -3.25f, 0.0f);
     XCTAssertEqual(std::strcmp(MSG_ReadString(&msg), "maps/hub1.bsp"), 0);
-    (void)test;
 }
 
-- (void)testMessageBitsRoundTripOutOfBand
+FAKK_TEST(EngineCoreTests, testMessageBitsRoundTripOutOfBand)
 {
-    CheckBitsRoundTrip(self, true);
+    CheckBitsRoundTrip(true);
 }
 
-- (void)testMessageBitsRoundTripHuffman
+FAKK_TEST(EngineCoreTests, testMessageBitsRoundTripHuffman)
 {
-    CheckBitsRoundTrip(self, false);
+    CheckBitsRoundTrip(false);
 }
 
-- (void)testMessageOverflowIsFlagged
+FAKK_TEST(EngineCoreTests, testMessageOverflowIsFlagged)
 {
     byte  buffer[8];
     msg_t msg;
@@ -283,9 +278,9 @@ static void CheckBitsRoundTrip(XCTestCase *test, bool oob)
     XCTAssertTrue(msg.overflowed);
 }
 
-// MARK: Huffman
+// Huffman
 
-- (void)testHuffmanCompressDecompressRoundTrip
+FAKK_TEST(EngineCoreTests, testHuffmanCompressDecompressRoundTrip)
 {
     for (int pass = 0; pass < 3; ++pass) {
         std::vector<byte> buffer(MAX_MSGLEN);
@@ -312,18 +307,18 @@ static void CheckBitsRoundTrip(XCTestCase *test, bool oob)
         Huff_Compress(&msg, offset);
         XCTAssertFalse(msg.overflowed);
         if (pass != 1) {
-            XCTAssertLessThan(msg.cursize, length, @"pass %d should compress", pass);
+            XCTAssertLessThan(msg.cursize, length, "pass %d should compress", pass);
         } else {
-            XCTAssertGreaterThan(msg.cursize, length, @"random bytes expand, and must not be truncated");
+            XCTAssertGreaterThan(msg.cursize, length, "random bytes expand, and must not be truncated");
         }
         Huff_Decompress(&msg, offset);
 
         XCTAssertEqual(msg.cursize, length);
-        XCTAssertTrue(std::memcmp(buffer.data(), original.data(), length) == 0, @"pass %d differs", pass);
+        XCTAssertTrue(std::memcmp(buffer.data(), original.data(), length) == 0, "pass %d differs", pass);
     }
 }
 
-- (void)testHuffmanCompressThatDoesNotFitIsRefused
+FAKK_TEST(EngineCoreTests, testHuffmanCompressThatDoesNotFitIsRefused)
 {
     // Random bytes in a buffer with no room to expand.
     std::vector<byte> buffer(256);
@@ -340,7 +335,6 @@ static void CheckBitsRoundTrip(XCTestCase *test, bool oob)
     Huff_Compress(&msg, 0);
     XCTAssertTrue(msg.overflowed);
     XCTAssertEqual(msg.cursize, buffer.size());
-    XCTAssertTrue(buffer == original, @"a refused compression leaves the message untouched");
+    XCTAssertTrue(buffer == original, "a refused compression leaves the message untouched");
 }
 
-@end

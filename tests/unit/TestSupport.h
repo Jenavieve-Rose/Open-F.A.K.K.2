@@ -2,10 +2,11 @@
 // Open-F.A.K.K.2 - shared helpers for the unit tests.
 #pragma once
 
-#import <XCTest/XCTest.h>
+#include "fakktest.h"
 
 #include <cstdint>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace fakktest {
@@ -28,6 +29,29 @@ std::vector<uint8_t> Bytes(const std::string &text);
 void PutU16(std::vector<uint8_t> &out, uint16_t value);
 void PutU32(std::vector<uint8_t> &out, uint32_t value);
 
+// A new, empty directory under the system temporary folder.
+std::string MakeTempDirectory(const char *label);
+bool        MakeDirectories(const std::string &path);
+void        RemoveTree(const std::string &path);
+bool        CopyFile(const std::string &from, const std::string &to);
+// A symbolic link where the system allows one, else a hard link, else a copy.
+bool        LinkFile(const std::string &target, const std::string &link);
+bool        WriteBytes(const std::string &path, const std::vector<uint8_t> &bytes);
+bool        IsDirectory(const std::string &path);
+std::string ParentDirectory(const std::string &path);
+// name ends in "." + extension (lower case), ignoring case.
+bool HasExtension(const std::string &name, const char *extension);
+// File names in a directory, sorted; empty when it cannot be read.
+std::vector<std::string> ListDirectory(const std::string &path);
+
+// The folder of the running test binary.
+std::string ExecutableDirectory();
+// A tool built beside the tests (fakkded, fakkassets), or "".
+std::string FindTool(const char *name);
+// Runs a program, waits, and returns its exit status; output gets stdout and stderr.
+int RunProcess(const std::string &program, const std::vector<std::string> &arguments,
+               const std::vector<std::pair<std::string, std::string>> &environment, std::string *output);
+
 // Path of the retail "fakk" folder, or "" when it is not available.
 // Order: $FAKK2_DATA_DIR, then "Heavy Metal - FAKK 2/fakk" beside the project.
 std::string RetailDataDirectory();
@@ -46,12 +70,12 @@ std::string ProjectPath(const char *relative);
 #define FAKK_REQUIRE_RETAIL_DATA(directoryVariable)                                                 \
     const std::string directoryVariable = fakktest::RetailDataDirectory();                          \
     if (directoryVariable.empty()) {                                                                \
-        XCTSkip(@"Retail game data not found. Set FAKK2_DATA_DIR to the \"fakk\" folder.");        \
+        XCTSkip("Retail game data not found. Set FAKK2_DATA_DIR to the \"fakk\" folder.");        \
     }
 
 // Skips the calling test when the example maps are not on this machine.
 #define FAKK_REQUIRE_EXAMPLE_MAPS(directoryVariable)                                                \
     const std::string directoryVariable = fakktest::ExampleMapsDirectory();                         \
     if (directoryVariable.empty()) {                                                                \
-        XCTSkip(@"Example maps not found. Set FAKK2_EXAMPLES_DIR to fakk2-master/fakk/maps/example."); \
+        XCTSkip("Example maps not found. Set FAKK2_EXAMPLES_DIR to fakk2-master/fakk/maps/example."); \
     }

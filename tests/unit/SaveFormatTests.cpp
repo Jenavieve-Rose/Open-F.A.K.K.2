@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Open-F.A.K.K.2 - tests for the retail save-game reader on synthetic files. (Suite T0)
 
-#import "TestSupport.h"
+#include "TestSupport.h"
 
 #include "fakk/save.h"
 
@@ -81,16 +81,12 @@ bool Parse(const Bytes &bytes, fakk::LevelSave &save, std::string &error)
 
 } // namespace
 
-@interface SaveFormatTests : XCTestCase
-@end
 
-@implementation SaveFormatTests
-
-- (void)testWalksAWellFormedLevelSave
+FAKK_TEST(SaveFormatTests, testWalksAWellFormedLevelSave)
 {
     fakk::LevelSave save;
     std::string     error;
-    XCTAssertTrue(Parse(BuildLevel(LevelSpec()), save, error), @"%s", error.c_str());
+    XCTAssertTrue(Parse(BuildLevel(LevelSpec()), save, error), "%s", error.c_str());
     XCTAssertEqual(save.header.info, std::string("FAKK Archive Version 4"));
     XCTAssertEqual(save.header.classPointers, 64);
     XCTAssertEqual(save.gameApiVersion, 4);
@@ -107,7 +103,7 @@ bool Parse(const Bytes &bytes, fakk::LevelSave &save, std::string &error)
     XCTAssertEqual(save.trailingBytes, 5u);
 }
 
-- (void)testRejectsBadHeaders
+FAKK_TEST(SaveFormatTests, testRejectsBadHeaders)
 {
     Bytes                bytes = BuildLevel(LevelSpec());
     fakk::LevelSave      save;
@@ -132,7 +128,7 @@ bool Parse(const Bytes &bytes, fakk::LevelSave &save, std::string &error)
     }
 }
 
-- (void)testRejectsWrongObjectOrderAndMissingGame
+FAKK_TEST(SaveFormatTests, testRejectsWrongObjectOrderAndMissingGame)
 {
     fakk::LevelSave save;
     std::string     error;
@@ -140,7 +136,7 @@ bool Parse(const Bytes &bytes, fakk::LevelSave &save, std::string &error)
     LevelSpec swapped;
     std::swap(swapped.globals[1], swapped.globals[2]);
     XCTAssertFalse(Parse(BuildLevel(swapped), save, error));
-    XCTAssertTrue(error.find("expected ScriptVariableList") != std::string::npos, @"%s", error.c_str());
+    XCTAssertTrue(error.find("expected ScriptVariableList") != std::string::npos, "%s", error.c_str());
 
     LevelSpec noGame;
     noGame.globals[0] = "Gamf";
@@ -153,7 +149,7 @@ bool Parse(const Bytes &bytes, fakk::LevelSave &save, std::string &error)
     XCTAssertTrue(error.find("not World") != std::string::npos);
 }
 
-- (void)testRejectsBadIndicesAndEntityNumbers
+FAKK_TEST(SaveFormatTests, testRejectsBadIndicesAndEntityNumbers)
 {
     fakk::LevelSave save;
     std::string     error;
@@ -178,17 +174,17 @@ bool Parse(const Bytes &bytes, fakk::LevelSave &save, std::string &error)
     XCTAssertFalse(Parse(BuildLevel(eventsWithoutCount), save, error));
 }
 
-- (void)testRejectsAnObjectRunningPastTheEnd
+FAKK_TEST(SaveFormatTests, testRejectsAnObjectRunningPastTheEnd)
 {
     Bytes bytes = BuildLevel(LevelSpec());
     bytes.resize(bytes.size() - 5 - 12 + 4); // cut into the last entity's data
     fakk::LevelSave save;
     std::string     error;
     XCTAssertFalse(Parse(bytes, save, error));
-    XCTAssertTrue(error.find("past the end") != std::string::npos, @"%s", error.c_str());
+    XCTAssertTrue(error.find("past the end") != std::string::npos, "%s", error.c_str());
 }
 
-- (void)testPersistentSave
+FAKK_TEST(SaveFormatTests, testPersistentSave)
 {
     Bytes bytes;
     PutHeader(bytes, 3);
@@ -198,7 +194,7 @@ bool Parse(const Bytes &bytes, fakk::LevelSave &save, std::string &error)
 
     fakk::PersistentSave save;
     std::string          error;
-    XCTAssertTrue(fakk::ParsePersistentSave(bytes.data(), bytes.size(), save, &error), @"%s", error.c_str());
+    XCTAssertTrue(fakk::ParsePersistentSave(bytes.data(), bytes.size(), save, &error), "%s", error.c_str());
     XCTAssertEqual(save.gameVars.dataSize, 20u);
     XCTAssertEqual(save.trailingBytes, 7u);
 
@@ -215,7 +211,7 @@ bool Parse(const Bytes &bytes, fakk::LevelSave &save, std::string &error)
     XCTAssertFalse(fakk::ParsePersistentSave(wrongClass.data(), wrongClass.size(), save, &error));
 }
 
-- (void)testServerSaveInfo
+FAKK_TEST(SaveFormatTests, testServerSaveInfo)
 {
     Bytes bytes(204 + 36, 0);
     const std::string comment = "Starting Somewhere", map = "somewhere", slot = "somewhere0000";
@@ -226,7 +222,7 @@ bool Parse(const Bytes &bytes, fakk::LevelSave &save, std::string &error)
 
     fakk::ServerSaveInfo info;
     std::string          error;
-    XCTAssertTrue(fakk::ParseServerSaveInfo(bytes.data(), bytes.size(), info, &error), @"%s", error.c_str());
+    XCTAssertTrue(fakk::ParseServerSaveInfo(bytes.data(), bytes.size(), info, &error), "%s", error.c_str());
     XCTAssertEqual(info.comment, comment);
     XCTAssertEqual(info.mapName, map);
     XCTAssertEqual(info.saveName, slot);
@@ -239,4 +235,3 @@ bool Parse(const Bytes &bytes, fakk::LevelSave &save, std::string &error)
     XCTAssertFalse(fakk::ParseServerSaveInfo(noMap.data(), noMap.size(), info, &error));
 }
 
-@end

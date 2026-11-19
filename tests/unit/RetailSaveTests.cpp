@@ -10,11 +10,12 @@
 // Skipped without retail data. A slot whose file sizes differ from the
 // manifest belongs to another installation and is not compared.
 
-#import "TestSupport.h"
+#include "TestSupport.h"
 
 #include "fakk/gamedata.h"
 #include "fakk/save.h"
 
+#include <fstream>
 #include <map>
 #include <set>
 #include <sstream>
@@ -23,17 +24,14 @@ namespace {
 
 std::string ManifestPath()
 {
-    NSString *source = @__FILE__; // tests/unit/RetailSaveTests.mm
-    NSString *tests  = source.stringByDeletingLastPathComponent.stringByDeletingLastPathComponent;
-    return [tests stringByAppendingPathComponent:@"oracle/retail-saves.txt"].fileSystemRepresentation;
+    return fakktest::ProjectPath("tests/oracle/retail-saves.txt");
 }
 
 // Slot base name -> its block of manifest text, including the [slot] line.
 std::map<std::string, std::string> ReadManifest()
 {
     std::map<std::string, std::string> blocks;
-    NSString *text = [NSString stringWithContentsOfFile:@(ManifestPath().c_str()) encoding:NSUTF8StringEncoding error:nil];
-    std::istringstream in(text ? text.UTF8String : "");
+    std::ifstream      in(ManifestPath());
     std::string        line, current;
     while (std::getline(in, line)) {
         if (line.rfind("[slot ", 0) == 0) {
@@ -54,12 +52,8 @@ std::string BytesLine(const std::string &block)
 
 } // namespace
 
-@interface RetailSaveTests : XCTestCase
-@end
 
-@implementation RetailSaveTests
-
-- (std::string)saveDirectoryOrSkip:(std::string &)fakkDirectory
+static std::string SaveDirectory(std::string &fakkDirectory)
 {
     fakkDirectory = fakktest::RetailDataDirectory();
     const std::string saves = fakkDirectory + "/save";
@@ -69,53 +63,53 @@ std::string BytesLine(const std::string &block)
     return saves;
 }
 
-- (void)testEverySaveSlotWalksCleanly
+FAKK_TEST(RetailSaveTests, testEverySaveSlotWalksCleanly)
 {
     std::string       fakk;
-    const std::string saves = [self saveDirectoryOrSkip:fakk];
+    const std::string saves = SaveDirectory(fakk);
     if (saves.empty()) {
-        XCTSkip(@"No retail save games found.");
+        XCTSkip("No retail save games found.");
     }
     for (const std::string &base : fakk::ListSaveSlots(saves)) {
         fakk::SaveSlot slot;
         std::string    error;
-        XCTAssertTrue(fakk::OpenSaveSlot(saves, base, slot, &error), @"%s", error.c_str());
+        XCTAssertTrue(fakk::OpenSaveSlot(saves, base, slot, &error), "%s", error.c_str());
         XCTAssertEqual(slot.level.gameApiVersion, 4);
-        XCTAssertGreaterThan(slot.level.entities.size(), 1u, @"%s has no entities", base.c_str());
-        XCTAssertEqual(slot.level.entities[1].className, std::string("Player"), @"%s", base.c_str());
-        XCTAssertEqual(slot.level.entities[1].entityNumber, 0, @"%s", base.c_str());
+        XCTAssertGreaterThan(slot.level.entities.size(), 1u, "%s has no entities", base.c_str());
+        XCTAssertEqual(slot.level.entities[1].className, std::string("Player"), "%s", base.c_str());
+        XCTAssertEqual(slot.level.entities[1].entityNumber, 0, "%s", base.c_str());
     }
 }
 
-- (void)testEverySaveNamesAMapInTheGameData
+FAKK_TEST(RetailSaveTests, testEverySaveNamesAMapInTheGameData)
 {
     std::string       fakk;
-    const std::string saves = [self saveDirectoryOrSkip:fakk];
+    const std::string saves = SaveDirectory(fakk);
     if (saves.empty()) {
-        XCTSkip(@"No retail save games found.");
+        XCTSkip("No retail save games found.");
     }
     fakk::GameData data;
     std::string    error;
-    XCTAssertTrue(fakk::OpenGameData(fakk, data, &error), @"%s", error.c_str());
+    XCTAssertTrue(fakk::OpenGameData(fakk, data, &error), "%s", error.c_str());
     for (const std::string &base : fakk::ListSaveSlots(saves)) {
         fakk::SaveSlot slot;
         if (!fakk::OpenSaveSlot(saves, base, slot, &error)) {
             continue; // reported by testEverySaveSlotWalksCleanly
         }
         const std::string map = "maps/" + slot.server.mapName + ".bsp";
-        XCTAssertTrue(data.find(map) != nullptr, @"%s names %s, which is not in the paks", base.c_str(), map.c_str());
+        XCTAssertTrue(data.find(map) != nullptr, "%s names %s, which is not in the paks", base.c_str(), map.c_str());
     }
 }
 
-- (void)testSaveSlotsMatchTheCommittedOracleManifest
+FAKK_TEST(RetailSaveTests, testSaveSlotsMatchTheCommittedOracleManifest)
 {
     std::string       fakk;
-    const std::string saves = [self saveDirectoryOrSkip:fakk];
+    const std::string saves = SaveDirectory(fakk);
     if (saves.empty()) {
-        XCTSkip(@"No retail save games found.");
+        XCTSkip("No retail save games found.");
     }
     const auto manifest = ReadManifest();
-    XCTAssertFalse(manifest.empty(), @"manifest missing: %s", ManifestPath().c_str());
+    XCTAssertFalse(manifest.empty(), "manifest missing: %s", ManifestPath().c_str());
 
     size_t compared = 0;
     for (const std::string &base : fakk::ListSaveSlots(saves)) {
@@ -140,13 +134,12 @@ std::string BytesLine(const std::string &block)
             while (std::getline(a, lineA) && std::getline(e, lineE) && lineA == lineE) {
                 ++number;
             }
-            XCTFail(@"%s differs from tests/oracle/retail-saves.txt at line %d of its block: found \"%s\", "
-                    @"expected \"%s\"", base.c_str(), number + 1, lineA.c_str(), lineE.c_str());
+            XCTFail("%s differs from tests/oracle/retail-saves.txt at line %d of its block: found \"%s\", "
+                    "expected \"%s\"", base.c_str(), number + 1, lineA.c_str(), lineE.c_str());
         }
     }
     if (compared == 0) {
-        XCTSkip(@"None of this machine's save slots match the committed manifest.");
+        XCTSkip("None of this machine's save slots match the committed manifest.");
     }
 }
 
-@end

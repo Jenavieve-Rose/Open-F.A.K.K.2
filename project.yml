@@ -208,6 +208,7 @@ targets:
     platform: macOS
     sources:
       - path: tests/unit
+        excludes: [runner_main.cpp]
     dependencies:
       - target: fakkformats
       - target: fakkengine
@@ -233,6 +234,10 @@ targets:
         PRODUCT_NAME: OpenFAKK2Tests
         PRODUCT_BUNDLE_IDENTIFIER: org.openfakk2.OpenFAKK2Tests
         GENERATE_INFOPLIST_FILE: YES
+        # The tests are portable C++ (tests/unit/fakktest.h); XCTestAdapter.mm
+        # presents them to XCTest. C++20 for __VA_OPT__ in the assertion macros.
+        INFOPLIST_KEY_NSPrincipalClass: FakkTestPrincipal
+        CLANG_CXX_LANGUAGE_STANDARD: "c++20"
 
   OpenFAKK2UITests:
     type: bundle.ui-testing

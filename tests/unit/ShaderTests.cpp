@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Open-F.A.K.K.2 - shader scripts (chunk 2.7, test T2.8).
 
-#import "TestSupport.h"
+#include "TestSupport.h"
 
 #include "fakk/bsp.h"
 #include "fakk/gamedata.h"
@@ -12,17 +12,13 @@
 #include <set>
 #include <sstream>
 
-@interface ShaderTests : XCTestCase
-@end
 
-@implementation ShaderTests
-
-- (void)testEveryRetailScriptParsesAndEveryMapShaderResolves
+FAKK_TEST(ShaderTests, testEveryRetailScriptParsesAndEveryMapShaderResolves)
 {
     FAKK_REQUIRE_RETAIL_DATA(directory);
     fakk::GameData data;
     std::string    error;
-    XCTAssertTrue(fakk::OpenGameData(directory, data, &error), @"%s", error.c_str());
+    XCTAssertTrue(fakk::OpenGameData(directory, data, &error), "%s", error.c_str());
     auto reader = [&](const std::string &path, std::string &text) {
         const fakk::PakFile  *pak   = nullptr;
         const fakk::PakEntry *entry = data.find(path, &pak);
@@ -47,7 +43,7 @@
             XCTAssertTrue(pak->read(entry, bytes, &error));
             fakk::ShaderFile file;
             XCTAssertTrue(fakk::ParseShaderFile(entry.name, std::string(bytes.begin(), bytes.end()), file, &error),
-                          @"%s", error.c_str());
+                          "%s", error.c_str());
             scripts.insert(entry.key);
             ++entries;
         }
@@ -55,7 +51,7 @@
     XCTAssertEqual(entries, 63u);
 
     fakk::ShaderLibrary library;
-    XCTAssertTrue(fakk::LoadShaderLibrary({scripts.begin(), scripts.end()}, reader, library, &error), @"%s", error.c_str());
+    XCTAssertTrue(fakk::LoadShaderLibrary({scripts.begin(), scripts.end()}, reader, library, &error), "%s", error.c_str());
     XCTAssertEqual(library.byName.size(), 1590u);
 
     std::set<std::string> report;
@@ -73,7 +69,7 @@
             std::vector<uint8_t> bytes;
             fakk::BspMap         map;
             pak->read(entry, bytes, nullptr);
-            XCTAssertTrue(fakk::LoadBsp(bytes.data(), bytes.size(), map, &error), @"%s", error.c_str());
+            XCTAssertTrue(fakk::LoadBsp(bytes.data(), bytes.size(), map, &error), "%s", error.c_str());
             for (const fakk::BspShader &s : map.shaders) {
                 ++named;
                 if (!fakk::ShaderResolves(library, s.name, exists)) {
@@ -138,11 +134,11 @@
         std::ifstream      in(path);
         std::ostringstream stored;
         stored << in.rdbuf();
-        XCTAssertEqual(stored.str(), fresh.str(), @"tests/golden/shader-report.txt is out of date");
+        XCTAssertEqual(stored.str(), fresh.str(), "tests/golden/shader-report.txt is out of date");
     }
 }
 
-- (void)testGrammar
+FAKK_TEST(ShaderTests, testGrammar)
 {
     const std::string text = "// comment\n"
                              "textures/test/a\n{\n  qer_editorimage textures/test/a.tga\n  surfaceparm nolightmap\n"
@@ -155,7 +151,7 @@
                              "b\n{\n}\n";
     fakk::ShaderFile file;
     std::string      error;
-    XCTAssertTrue(fakk::ParseShaderFile("t.shader", text, file, &error), @"%s", error.c_str());
+    XCTAssertTrue(fakk::ParseShaderFile("t.shader", text, file, &error), "%s", error.c_str());
     XCTAssertTrue(file.unknown.empty());
     XCTAssertEqual(file.shaders.size(), 2u);
     const fakk::ShaderDef &a = file.shaders[0];
@@ -171,7 +167,7 @@
     XCTAssertEqual(a.stages[2].textures.size(), 3u);
 }
 
-- (void)testUnknownKeywordsAndSyntaxErrors
+FAKK_TEST(ShaderTests, testUnknownKeywordsAndSyntaxErrors)
 {
     fakk::ShaderFile file;
     std::string      error;
@@ -179,7 +175,7 @@
                                         "a\n{\n  sparkle\n  surfaceparm velvet\n  cull sideways\n  {\n    shimmer\n"
                                         "    blendFunc GL_ONE GL_TWO\n    rgbGen wave zigzag 0 1 0 1\n    tcMod wobble\n  }\n}\n",
                                         file, &error),
-                  @"%s", error.c_str());
+                  "%s", error.c_str());
     XCTAssertEqual(file.unknown.size(), 7u);
 
     const char *bad[] = {
@@ -190,11 +186,11 @@
         "a\n{\n{\n}\n{\n}\n{\n}\n{\n}\n{\n}\n{\n}\n{\n}\n{\n}\n{\n}\n}\n", // nine stages
     };
     for (const char *text : bad) {
-        XCTAssertFalse(fakk::ParseShaderFile("t.shader", text, file, &error), @"accepted: %s", text);
+        XCTAssertFalse(fakk::ParseShaderFile("t.shader", text, file, &error), "accepted: %s", text);
     }
 }
 
-- (void)testTextureResolutionTriesTheNameThenFtxThenTga
+FAKK_TEST(ShaderTests, testTextureResolutionTriesTheNameThenFtxThenTga)
 {
     const std::set<std::string> present = {"textures/a.ftx", "textures/b.tga", "textures/c.ftx", "textures/c.tga"};
     auto exists = [&](const std::string &p) { return present.count(p) > 0; };
@@ -206,4 +202,3 @@
     XCTAssertEqual(fakk::ResolveTexture("$lightmap", exists), "$lightmap");
 }
 
-@end

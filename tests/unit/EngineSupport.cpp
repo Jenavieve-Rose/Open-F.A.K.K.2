@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Open-F.A.K.K.2 - harness for the engine-core tests (suite T1).
 
-#import "EngineSupport.h"
+#include "EngineSupport.h"
+
+#include "TestSupport.h"
 
 #include <fstream>
 #include <sstream>
@@ -35,8 +37,7 @@ bool FilesystemUp(const std::string &fakkDir, const std::string &writePath, cons
     }
 
     // fs_basepath is the folder that holds "fakk".
-    NSString *base = [@(fakkDir.c_str()) stringByDeletingLastPathComponent];
-    Cvar_Set2("fs_basepath", base.fileSystemRepresentation, qtrue);
+    Cvar_Set2("fs_basepath", fakktest::ParentDirectory(fakkDir).c_str(), qtrue);
     Cvar_Set2("fs_homepath", writePath.c_str(), qtrue);
     Cvar_Set2("fs_homeconfigpath", writePath.c_str(), qtrue);
     Cvar_Set2("fs_homedatapath", writePath.c_str(), qtrue);
@@ -50,10 +51,7 @@ bool FilesystemUp(const std::string &fakkDir, const std::string &writePath, cons
 
 std::string MakeTempDirectory(const char *label)
 {
-    NSString *name = [NSString stringWithFormat:@"openfakk2-%s-%@", label, NSUUID.UUID.UUIDString];
-    NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:name];
-    [NSFileManager.defaultManager createDirectoryAtPath:path withIntermediateDirectories:YES attributes:nil error:nil];
-    return path.fileSystemRepresentation;
+    return fakktest::MakeTempDirectory(label);
 }
 
 bool ReadEngineFile(const std::string &qpath, std::string *out)
@@ -82,8 +80,7 @@ bool ReadDiskFile(const std::string &path, std::string *out)
 
 bool WriteDiskFile(const std::string &path, const std::string &bytes)
 {
-    NSString *directory = [@(path.c_str()) stringByDeletingLastPathComponent];
-    [NSFileManager.defaultManager createDirectoryAtPath:directory withIntermediateDirectories:YES attributes:nil error:nil];
+    fakktest::MakeDirectories(fakktest::ParentDirectory(path));
     std::ofstream out(path, std::ios::binary | std::ios::trunc);
     out.write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
     return static_cast<bool>(out);

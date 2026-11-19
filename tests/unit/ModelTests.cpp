@@ -2,7 +2,7 @@
 // Open-F.A.K.K.2 - TAN, SKB and SKA loaders and the pose evaluator
 // (chunks 2.4 and 2.5; tests T2.4, T2.5 and T2.6).
 
-#import "TestSupport.h"
+#include "TestSupport.h"
 
 #include "fakk/gamedata.h"
 #include "fakk/skeletal.h"
@@ -46,29 +46,26 @@ bool ReadData(const fakk::GameData &data, const std::string &name, std::vector<u
 
 } // namespace
 
-@interface ModelTests : XCTestCase
-@end
+namespace {
 
-@implementation ModelTests {
-    fakk::GameData _data;
-}
+fakk::GameData _data; // the retail data, opened once
 
-- (BOOL)openRetail
+void OpenRetail()
 {
-    const std::string directory = fakktest::RetailDataDirectory();
-    if (directory.empty()) {
-        return NO;
+    if (!_data.paks.empty()) {
+        return;
     }
     std::string error;
-    XCTAssertTrue(fakk::OpenGameData(directory, _data, &error), @"%s", error.c_str());
-    return YES;
+    XCTAssertTrue(fakk::OpenGameData(fakktest::RetailDataDirectory(), _data, &error), "%s", error.c_str());
 }
 
+} // namespace
+
 // T2.4
-- (void)testEveryTanLoadsAndItsVerticesSitInsideEachFramesBounds
+FAKK_TEST(ModelTests, testEveryTanLoadsAndItsVerticesSitInsideEachFramesBounds)
 {
     FAKK_REQUIRE_RETAIL_DATA(directory);
-    [self openRetail];
+    OpenRetail();
     size_t loaded = 0, total = 0;
     ForEachEntry(_data, "tan", [&](const fakk::PakEntry &entry, const std::vector<uint8_t> &bytes) {
         ++total;
@@ -76,10 +73,10 @@ bool ReadData(const fakk::GameData &data, const std::string &name, std::vector<u
         std::string    error;
         const bool     ok = fakk::LoadTan(bytes.data(), bytes.size(), model, &error);
         if (kCorruptTan.count(entry.key)) {
-            XCTAssertFalse(ok, @"%s", entry.name.c_str());
+            XCTAssertFalse(ok, "%s", entry.name.c_str());
             return;
         }
-        XCTAssertTrue(ok, @"%s: %s", entry.name.c_str(), error.c_str());
+        XCTAssertTrue(ok, "%s: %s", entry.name.c_str(), error.c_str());
         if (!ok) {
             return;
         }
@@ -92,7 +89,7 @@ bool ReadData(const fakk::GameData &data, const std::string &name, std::vector<u
                 for (size_t i = 0; i < xyz.size(); ++i) {
                     const int c = static_cast<int>(i % 3);
                     if (xyz[i] < frame.bounds[0][c] - 1e-3f || xyz[i] > frame.bounds[1][c] + 1e-3f) {
-                        XCTFail(@"%s surface %s frame %zu: vertex outside the stored bounds", entry.name.c_str(),
+                        XCTFail("%s surface %s frame %zu: vertex outside the stored bounds", entry.name.c_str(),
                                 surface.name.c_str(), f);
                         return;
                     }
@@ -105,16 +102,16 @@ bool ReadData(const fakk::GameData &data, const std::string &name, std::vector<u
 }
 
 // T2.5
-- (void)testEverySkbAndSkaLoadsWithNormalisedQuaternions
+FAKK_TEST(ModelTests, testEverySkbAndSkaLoadsWithNormalisedQuaternions)
 {
     FAKK_REQUIRE_RETAIL_DATA(directory);
-    [self openRetail];
+    OpenRetail();
     size_t skb = 0, skbTotal = 0;
     ForEachEntry(_data, "skb", [&](const fakk::PakEntry &entry, const std::vector<uint8_t> &bytes) {
         ++skbTotal;
         fakk::SkbModel model;
         std::string    error;
-        XCTAssertTrue(fakk::LoadSkb(bytes.data(), bytes.size(), model, &error), @"%s: %s", entry.name.c_str(),
+        XCTAssertTrue(fakk::LoadSkb(bytes.data(), bytes.size(), model, &error), "%s: %s", entry.name.c_str(),
                       error.c_str());
         skb += !model.bones.empty();
     });
@@ -129,17 +126,17 @@ bool ReadData(const fakk::GameData &data, const std::string &name, std::vector<u
         std::string   error;
         const bool    ok = fakk::LoadSka(bytes.data(), bytes.size(), anim, &error);
         if (kCorruptSka.count(entry.key)) {
-            XCTAssertFalse(ok, @"%s", entry.name.c_str());
+            XCTAssertFalse(ok, "%s", entry.name.c_str());
             return;
         }
-        XCTAssertTrue(ok, @"%s: %s", entry.name.c_str(), error.c_str());
+        XCTAssertTrue(ok, "%s: %s", entry.name.c_str(), error.c_str());
         ska += ok;
         for (const fakk::SkaFrame &frame : anim.frames) {
             for (const fakk::BonePose &bone : frame.bones) {
                 const float len = std::sqrt(bone.quat[0] * bone.quat[0] + bone.quat[1] * bone.quat[1]
                                             + bone.quat[2] * bone.quat[2] + bone.quat[3] * bone.quat[3]);
                 if (kLooseQuats.count(entry.key)) {
-                    XCTAssertLessThan(std::fabs(len - 1), 0.01f, @"%s", entry.name.c_str());
+                    XCTAssertLessThan(std::fabs(len - 1), 0.01f, "%s", entry.name.c_str());
                 } else {
                     worst = std::fmax(worst, std::fabs(len - 1));
                 }
@@ -153,10 +150,10 @@ bool ReadData(const fakk::GameData &data, const std::string &name, std::vector<u
 
 // T2.6: tags against the independent Python reference, and the evaluator's
 // conventions against the bounds Ritual's exporter stored in every frame.
-- (void)testPoseMatchesTheReferenceTagValues
+FAKK_TEST(ModelTests, testPoseMatchesTheReferenceTagValues)
 {
     FAKK_REQUIRE_RETAIL_DATA(directory);
-    [self openRetail];
+    OpenRetail();
     std::ifstream in(fakktest::ProjectPath("tests/golden/skeletal-tags.txt"));
     XCTAssertTrue(in.good());
 
@@ -189,18 +186,18 @@ bool ReadData(const fakk::GameData &data, const std::string &name, std::vector<u
         std::string          error;
         if (!models.count(modelName)) {
             XCTAssertTrue(ReadData(_data, folder + "/" + modelName, bytes));
-            XCTAssertTrue(fakk::LoadSkb(bytes.data(), bytes.size(), models[modelName], &error), @"%s", error.c_str());
+            XCTAssertTrue(fakk::LoadSkb(bytes.data(), bytes.size(), models[modelName], &error), "%s", error.c_str());
         }
         const std::string animKey = folder + "/" + animName + ".ska";
         if (!anims.count(animKey)) {
             XCTAssertTrue(ReadData(_data, animKey, bytes));
-            XCTAssertTrue(fakk::LoadSka(bytes.data(), bytes.size(), anims[animKey], &error), @"%s", error.c_str());
+            XCTAssertTrue(fakk::LoadSka(bytes.data(), bytes.size(), anims[animKey], &error), "%s", error.c_str());
         }
         const fakk::SkbModel &model = models[modelName];
         fakk::PoseInput        input;
         input.legs.to = {&anims[animKey], time, true};
         std::vector<fakk::BoneTransform> pose;
-        XCTAssertTrue(fakk::EvaluatePose(model, input, pose, &error), @"%s", error.c_str());
+        XCTAssertTrue(fakk::EvaluatePose(model, input, pose, &error), "%s", error.c_str());
         // Bone names in the golden file had spaces turned into underscores;
         // TAG_ names never contain either, so match on both spellings.
         int32_t index = model.findBone(bone);
@@ -211,7 +208,7 @@ bool ReadData(const fakk::GameData &data, const std::string &name, std::vector<u
             }
             index = model.findBone(underscored);
         }
-        XCTAssertGreaterThanOrEqual(index, 0, @"%s has no bone %s", modelName.c_str(), bone.c_str());
+        XCTAssertGreaterThanOrEqual(index, 0, "%s has no bone %s", modelName.c_str(), bone.c_str());
         if (index < 0) {
             continue;
         }
@@ -219,7 +216,7 @@ bool ReadData(const fakk::GameData &data, const std::string &name, std::vector<u
         const float actual[12] = {t.origin[0],  t.origin[1],  t.origin[2],  t.axis[0][0], t.axis[0][1], t.axis[0][2],
                                   t.axis[1][0], t.axis[1][1], t.axis[1][2], t.axis[2][0], t.axis[2][1], t.axis[2][2]};
         for (int k = 0; k < 12; ++k) {
-            XCTAssertEqualWithAccuracy(actual[k], expected[k], 0.01f, @"%s %s t=%.3f %s value %d", modelName.c_str(),
+            XCTAssertEqualWithAccuracy(actual[k], expected[k], 0.01f, "%s %s t=%.3f %s value %d", modelName.c_str(),
                                        animName.c_str(), time, bone.c_str(), k);
         }
         pairs.insert(modelName + animName);
@@ -241,10 +238,10 @@ bool ReadData(const fakk::GameData &data, const std::string &name, std::vector<u
     XCTAssertLessThan(pose[static_cast<size_t>(julie.findBone("Bip01 R Foot"))].origin[2], 10.0f);
 }
 
-- (void)testSkinnedMeshesFillTheExportersFrameBounds
+FAKK_TEST(ModelTests, testSkinnedMeshesFillTheExportersFrameBounds)
 {
     FAKK_REQUIRE_RETAIL_DATA(directory);
-    [self openRetail];
+    OpenRetail();
     struct Case {
         const char *model;
         const char *anim;
@@ -276,17 +273,17 @@ bool ReadData(const fakk::GameData &data, const std::string &name, std::vector<u
                 }
             }
             for (int k = 0; k < 3; ++k) {
-                XCTAssertEqualWithAccuracy(lo[k], anim.frames[f].bounds[0][k], 1.5f, @"%s frame %zu", c.anim, f);
-                XCTAssertEqualWithAccuracy(hi[k], anim.frames[f].bounds[1][k], 1.5f, @"%s frame %zu", c.anim, f);
+                XCTAssertEqualWithAccuracy(lo[k], anim.frames[f].bounds[0][k], 1.5f, "%s frame %zu", c.anim, f);
+                XCTAssertEqualWithAccuracy(hi[k], anim.frames[f].bounds[1][k], 1.5f, "%s frame %zu", c.anim, f);
             }
         }
     }
 }
 
-- (void)testLegsTorsoSplitAndCrossBlend
+FAKK_TEST(ModelTests, testLegsTorsoSplitAndCrossBlend)
 {
     FAKK_REQUIRE_RETAIL_DATA(directory);
-    [self openRetail];
+    OpenRetail();
     std::vector<uint8_t> bytes;
     fakk::SkbModel       julie;
     fakk::SkaAnim        run, attack;
@@ -348,7 +345,7 @@ bool ReadData(const fakk::GameData &data, const std::string &name, std::vector<u
     XCTAssertFalse(fakk::EvaluatePose(julie, bad, split, &error));
 }
 
-- (void)testMalformedModelsAreRefused
+FAKK_TEST(ModelTests, testMalformedModelsAreRefused)
 {
     std::string    error;
     fakk::SkbModel skb;
@@ -360,7 +357,7 @@ bool ReadData(const fakk::GameData &data, const std::string &name, std::vector<u
     XCTAssertFalse(fakk::LoadTan(junk.data(), junk.size(), tan, &error));
 
     FAKK_REQUIRE_RETAIL_DATA(directory);
-    [self openRetail];
+    OpenRetail();
     std::vector<uint8_t> bytes;
     XCTAssertTrue(ReadData(_data, "models/players/newjulie/julie_base.skb", bytes));
     // Bone count above TIKI_SKEL_MAXBONES, and a parent after its child.
@@ -371,8 +368,7 @@ bool ReadData(const fakk::GameData &data, const std::string &name, std::vector<u
     order[92 + 72] = 5; // bone 1's parent -> bone 5
     XCTAssertFalse(fakk::LoadSkb(order.data(), order.size(), skb, &error));
     for (size_t cut : {size_t(100), bytes.size() / 2, bytes.size() - 1}) {
-        XCTAssertFalse(fakk::LoadSkb(bytes.data(), cut, skb, &error), @"accepted %zu bytes", cut);
+        XCTAssertFalse(fakk::LoadSkb(bytes.data(), cut, skb, &error), "accepted %zu bytes", cut);
     }
 }
 
-@end

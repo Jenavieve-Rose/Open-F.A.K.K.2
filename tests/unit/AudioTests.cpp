@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Open-F.A.K.K.2 - sounds, soundtracks, lip-sync data and alias lists (chunk 2.8, test T2.9).
 
-#import "TestSupport.h"
+#include "TestSupport.h"
 
 #include "fakk/audio.h"
 #include "fakk/gamedata.h"
@@ -63,20 +63,16 @@ std::vector<uint8_t> Fmt(uint16_t format, uint16_t channels, uint32_t rate, uint
 
 } // namespace
 
-@interface AudioTests : XCTestCase
-@end
-
-@implementation AudioTests
 
 // T2.9: every sound decodes; every soundtrack, lip-sync file, sound manager
 // file and alias parses; what they name exists. Faults in Ritual's data are
 // reviewed in tests/golden/audio-report.txt.
-- (void)testEveryRetailSoundAndSoundListLoads
+FAKK_TEST(AudioTests, testEveryRetailSoundAndSoundListLoads)
 {
     FAKK_REQUIRE_RETAIL_DATA(directory);
     fakk::GameData data;
     std::string    error;
-    XCTAssertTrue(fakk::OpenGameData(directory, data, &error), @"%s", error.c_str());
+    XCTAssertTrue(fakk::OpenGameData(directory, data, &error), "%s", error.c_str());
     auto readText = [&](const std::string &path, std::string &text) {
         const fakk::PakFile  *pak   = nullptr;
         const fakk::PakEntry *entry = data.find(path, &pak);
@@ -104,19 +100,19 @@ std::vector<uint8_t> Fmt(uint16_t format, uint16_t channels, uint32_t rate, uint
             const std::string text(bytes.begin(), bytes.end());
             if (ext == "wav" || ext == "mp3") {
                 fakk::Sound sound;
-                XCTAssertTrue(fakk::DecodeSound(bytes.data(), bytes.size(), sound, &error), @"%s: %s",
+                XCTAssertTrue(fakk::DecodeSound(bytes.data(), bytes.size(), sound, &error), "%s: %s",
                               entry.name.c_str(), error.c_str());
                 // sound/misc/null.wav is empty on purpose: aliases use it for silence.
-                XCTAssertTrue(sound.frames() > 0 || entry.key == "sound/misc/null.wav", @"%s", entry.name.c_str());
+                XCTAssertTrue(sound.frames() > 0 || entry.key == "sound/misc/null.wav", "%s", entry.name.c_str());
                 // The engine finds the last pak's copy; so does this table.
                 lengths[entry.key] = sound.seconds();
                 if (ext == "wav") {
                     ++wav;
-                    XCTAssertFalse(sound.mp3, @"%s", entry.name.c_str());
+                    XCTAssertFalse(sound.mp3, "%s", entry.name.c_str());
                     loops += sound.loopStart >= 0;
                 } else {
                     ++mp3;
-                    XCTAssertTrue(sound.mp3, @"%s", entry.name.c_str());
+                    XCTAssertTrue(sound.mp3, "%s", entry.name.c_str());
                     riffMp3 += bytes.size() >= 4 && std::memcmp(bytes.data(), "RIFF", 4) == 0;
                 }
                 // A fact chunk gives the encoder's frame count; the decoder may add up
@@ -130,7 +126,7 @@ std::vector<uint8_t> Fmt(uint16_t format, uint16_t channels, uint32_t rate, uint
                 }
             } else if (ext == "mus") {
                 fakk::Soundtrack track;
-                XCTAssertTrue(fakk::ParseSoundtrack(entry.name, text, track, &error), @"%s", error.c_str());
+                XCTAssertTrue(fakk::ParseSoundtrack(entry.name, text, track, &error), "%s", error.c_str());
                 for (const fakk::AudioProblem &p : track.unknown) {
                     report.insert("soundtrack " + p.file + ":" + std::to_string(p.line) + " " + p.message);
                 }
@@ -142,15 +138,15 @@ std::vector<uint8_t> Fmt(uint16_t format, uint16_t channels, uint32_t rate, uint
                 ++mus;
             } else if (ext == "lip") {
                 fakk::LipSync sync;
-                XCTAssertTrue(fakk::ParseLipSync(text, sync, &error), @"%s: %s", entry.name.c_str(), error.c_str());
-                XCTAssertGreaterThan(sync.rate(), 15.0f, @"%s", entry.name.c_str());
-                XCTAssertLessThan(sync.rate(), 30.0f, @"%s", entry.name.c_str());
+                XCTAssertTrue(fakk::ParseLipSync(text, sync, &error), "%s: %s", entry.name.c_str(), error.c_str());
+                XCTAssertGreaterThan(sync.rate(), 15.0f, "%s", entry.name.c_str());
+                XCTAssertLessThan(sync.rate(), 30.0f, "%s", entry.name.c_str());
                 lips.emplace_back(entry.key, text);
                 ++lip;
             } else {
                 fakk::SoundManagerFile file;
-                XCTAssertTrue(fakk::ParseSoundManagerFile(entry.name, text, file, &error), @"%s", error.c_str());
-                XCTAssertTrue(file.unknown.empty(), @"%s", entry.name.c_str());
+                XCTAssertTrue(fakk::ParseSoundManagerFile(entry.name, text, file, &error), "%s", error.c_str());
+                XCTAssertTrue(file.unknown.empty(), "%s", entry.name.c_str());
                 for (const fakk::SoundEntity &e : file.entities) {
                     const std::string *sound = e.value("sound");
                     if (sound && !sound->empty() && !exists(*sound)) {
@@ -230,7 +226,7 @@ std::vector<uint8_t> Fmt(uint16_t format, uint16_t channels, uint32_t rate, uint
                 std::string text;
                 readText(entry.key, text);
                 std::vector<fakk::ScriptToken> tokens;
-                XCTAssertTrue(fakk::Tokenize(text, tokens, &error), @"%s: %s", entry.name.c_str(), error.c_str());
+                XCTAssertTrue(fakk::Tokenize(text, tokens, &error), "%s: %s", entry.name.c_str(), error.c_str());
                 fakk::ScriptCursor cursor(tokens);
                 fakk::AliasList    list;
                 while (!cursor.atEnd()) {
@@ -262,17 +258,17 @@ std::vector<uint8_t> Fmt(uint16_t format, uint16_t channels, uint32_t rate, uint
         std::ifstream      in(path);
         std::ostringstream stored;
         stored << in.rdbuf();
-        XCTAssertEqual(stored.str(), fresh.str(), @"tests/golden/audio-report.txt is out of date");
+        XCTAssertEqual(stored.str(), fresh.str(), "tests/golden/audio-report.txt is out of date");
     }
 }
 
-- (void)testWavDecodesPcmAndReadsTheLoopPoint
+FAKK_TEST(AudioTests, testWavDecodesPcmAndReadsTheLoopPoint)
 {
     // 8-bit mono: 128 is silence.
     const auto eight = Riff({{"fmt ", Fmt(1, 1, 22050, 8)}, {"data", {128, 255, 0}}});
     fakk::Sound sound;
     std::string error;
-    XCTAssertTrue(fakk::DecodeWav(eight.data(), eight.size(), sound, &error), @"%s", error.c_str());
+    XCTAssertTrue(fakk::DecodeWav(eight.data(), eight.size(), sound, &error), "%s", error.c_str());
     XCTAssertEqual(sound.samples, (std::vector<int16_t>{0, 127 * 256, -128 * 256}));
     XCTAssertEqual(sound.sourceBits, 8u);
     XCTAssertEqual(sound.loopStart, -1);
@@ -287,7 +283,7 @@ std::vector<uint8_t> Fmt(uint16_t format, uint16_t channels, uint32_t rate, uint
                               {"LIST", {1, 2, 3}},
                               {"data", {0x01, 0x00, 0xff, 0xff, 0x00, 0x80, 0xff, 0x7f}},
                               {"cue ", cue}});
-    XCTAssertTrue(fakk::DecodeWav(stereo.data(), stereo.size(), sound, &error), @"%s", error.c_str());
+    XCTAssertTrue(fakk::DecodeWav(stereo.data(), stereo.size(), sound, &error), "%s", error.c_str());
     XCTAssertEqual(sound.channels, 2u);
     XCTAssertEqual(sound.frames(), 2u);
     XCTAssertEqual(sound.samples, (std::vector<int16_t>{1, -1, -32768, 32767}));
@@ -295,7 +291,7 @@ std::vector<uint8_t> Fmt(uint16_t format, uint16_t channels, uint32_t rate, uint
     XCTAssertEqual(sound.seconds(), 2.0 / 44100.0);
 }
 
-- (void)testMalformedSoundsAreRejected
+FAKK_TEST(AudioTests, testMalformedSoundsAreRejected)
 {
     std::vector<uint8_t> loopPastEnd = Le32(1);
     for (uint32_t v : {0u, 0u, 0u, 0u, 0u, 9u}) {
@@ -319,7 +315,7 @@ std::vector<uint8_t> Fmt(uint16_t format, uint16_t channels, uint32_t rate, uint
     for (size_t i = 0; i < bad.size(); ++i) {
         fakk::Sound sound;
         std::string error;
-        XCTAssertFalse(fakk::DecodeSound(bad[i].data(), bad[i].size(), sound, &error), @"case %zu accepted", i);
+        XCTAssertFalse(fakk::DecodeSound(bad[i].data(), bad[i].size(), sound, &error), "case %zu accepted", i);
     }
     // A chunk length past the end.
     auto truncated = Riff({{"fmt ", Fmt(1, 1, 22050, 16)}, {"data", {0, 0, 0, 0}}});
@@ -328,14 +324,14 @@ std::vector<uint8_t> Fmt(uint16_t format, uint16_t channels, uint32_t rate, uint
     XCTAssertFalse(fakk::DecodeWav(truncated.data(), truncated.size(), sound, nullptr));
 }
 
-- (void)testSoundtrackGrammar
+FAKK_TEST(AudioTests, testSoundtrackGrammar)
 {
     const std::string text = "// comment\npath sound/music/test\nnormal normal.mp3\naction act.mp3\n"
                              "!normal loop\n!normal volume .5\n!action interrupt\n!action fadetime 4\n"
                              "!action restart\n!normal volume\n!ghost loop\n!action sparkle\n";
     fakk::Soundtrack track;
     std::string      error;
-    XCTAssertTrue(fakk::ParseSoundtrack("t.mus", text, track, &error), @"%s", error.c_str());
+    XCTAssertTrue(fakk::ParseSoundtrack("t.mus", text, track, &error), "%s", error.c_str());
     XCTAssertEqual(track.songs.size(), 2u);
     XCTAssertEqual(track.songs[0].file, "sound/music/test/normal.mp3");
     XCTAssertTrue(track.songs[0].loop);
@@ -353,15 +349,15 @@ std::vector<uint8_t> Fmt(uint16_t format, uint16_t channels, uint32_t rate, uint
     XCTAssertEqual(track.songs.size(), fakk::kMusicMaxSongs);
 }
 
-- (void)testLipSyncAndSoundManagerFiles
+FAKK_TEST(AudioTests, testLipSyncAndSoundManagerFiles)
 {
     fakk::LipSync sync;
     std::string   error;
-    XCTAssertTrue(fakk::ParseLipSync("1.5\r\n3\r\n4\r\n0\r\n", sync, &error), @"%s", error.c_str());
+    XCTAssertTrue(fakk::ParseLipSync("1.5\r\n3\r\n4\r\n0\r\n", sync, &error), "%s", error.c_str());
     XCTAssertEqual(sync.seconds, 1.5f);
     XCTAssertEqual(sync.levels, (std::vector<uint16_t>{3, 4, 0}));
     for (const char *bad : {"", "abc\n1\n", "0\n1\n", "1.0\n-3\n", "1.0\n2.5\n", "1.0\n70000\n"}) {
-        XCTAssertFalse(fakk::ParseLipSync(bad, sync, &error), @"accepted: %s", bad);
+        XCTAssertFalse(fakk::ParseLipSync(bad, sync, &error), "accepted: %s", bad);
     }
 
     fakk::SoundManagerFile file;
@@ -369,24 +365,24 @@ std::vector<uint8_t> Fmt(uint16_t format, uint16_t channels, uint32_t rate, uint
                       "t.snd",
                       "// header\nspawn TriggerSpeaker origin \"1 2 3\" sound \"sound/a.wav\"\nspawn Lamp x 1\nend\n",
                       file, &error),
-                  @"%s", error.c_str());
+                  "%s", error.c_str());
     XCTAssertEqual(file.entities.size(), 2u);
     XCTAssertEqual(*file.entities[0].value("ORIGIN"), "1 2 3");
     XCTAssertEqual(file.unknown.size(), 1u);
     for (const char *bad : {"spawn TriggerSpeaker origin \"1 2 3\"\n", "spawn TriggerSpeaker origin\nend\n",
                             "wait 1\nend\n"}) {
-        XCTAssertFalse(fakk::ParseSoundManagerFile("t.snd", bad, file, &error), @"accepted: %s", bad);
+        XCTAssertFalse(fakk::ParseSoundManagerFile("t.snd", bad, file, &error), "accepted: %s", bad);
     }
 }
 
-- (void)testAliasParametersAndWeightedChoice
+FAKK_TEST(AudioTests, testAliasParametersAndWeightedChoice)
 {
     fakk::SoundAlias alias;
     std::string      error;
     XCTAssertTrue(fakk::ParseAlias({"aliascache", "snd_idle1", "a.wav", "weight", ".25", "maxuse", "2", "timeout",
                                     "1.5", "stop", "global"},
                                    alias, &error),
-                  @"%s", error.c_str());
+                  "%s", error.c_str());
     XCTAssertEqual(alias.weight, 0.25f);
     XCTAssertEqual(alias.maxUse, 2);
     XCTAssertEqual(alias.timeout, 1.5f);
@@ -425,4 +421,3 @@ std::vector<uint8_t> Fmt(uint16_t format, uint16_t channels, uint32_t rate, uint
     XCTAssertTrue(list.pick("nothing", 0.5f) == nullptr);
 }
 
-@end

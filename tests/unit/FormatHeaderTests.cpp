@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Open-F.A.K.K.2 - tests for the BSP and FTX header parsers. (Suite T0)
 
-#import "TestSupport.h"
+#include "TestSupport.h"
 
 #include "fakk/bsp.h"
 #include "fakk/ftx.h"
@@ -42,12 +42,8 @@ static size_t LumpField(int lump, bool length)
     return 12 + static_cast<size_t>(lump) * 8 + (length ? 4 : 0);
 }
 
-@interface BspHeaderTests : XCTestCase
-@end
 
-@implementation BspHeaderTests
-
-- (void)testHeaderConstantsMatchRitualFormat
+FAKK_TEST(BspHeaderTests, testHeaderConstantsMatchRitualFormat)
 {
     XCTAssertEqual(fakk::kBspHeaderSize, 172u);
     XCTAssertEqual(static_cast<int>(fakk::kBspLumpCount), 20);
@@ -63,19 +59,19 @@ static size_t LumpField(int lump, bool length)
     XCTAssertTrue(std::string(fakk::BspLumpName(fakk::kLumpEntities)) == "entities");
 }
 
-- (void)testParsesAndValidatesWellFormedHeader
+FAKK_TEST(BspHeaderTests, testParsesAndValidatesWellFormedHeader)
 {
     uint64_t        fileSize = 0;
     auto            bytes    = MakeBspHeader(3, &fileSize);
     fakk::BspHeader header;
     std::string     error;
-    XCTAssertTrue(fakk::ParseBspHeader(bytes.data(), bytes.size(), header, &error), @"%s", error.c_str());
+    XCTAssertTrue(fakk::ParseBspHeader(bytes.data(), bytes.size(), header, &error), "%s", error.c_str());
     XCTAssertEqual(header.checksum, 0x12345678u);
     XCTAssertEqual(header.lumps[fakk::kLumpPlanes].length, 48u);
-    XCTAssertTrue(fakk::ValidateBspLumps(header, fileSize, &error), @"%s", error.c_str());
+    XCTAssertTrue(fakk::ValidateBspLumps(header, fileSize, &error), "%s", error.c_str());
 }
 
-- (void)testRejectsShortBufferWrongIdentAndWrongVersion
+FAKK_TEST(BspHeaderTests, testRejectsShortBufferWrongIdentAndWrongVersion)
 {
     auto            bytes = MakeBspHeader(1, nullptr);
     fakk::BspHeader header;
@@ -95,7 +91,7 @@ static size_t LumpField(int lump, bool length)
     XCTAssertTrue(error.find("version") != std::string::npos);
 }
 
-- (void)testRejectsLumpPastEndOfFile
+FAKK_TEST(BspHeaderTests, testRejectsLumpPastEndOfFile)
 {
     uint64_t        fileSize = 0;
     auto            bytes    = MakeBspHeader(2, &fileSize);
@@ -103,10 +99,10 @@ static size_t LumpField(int lump, bool length)
     std::string     error;
     XCTAssertTrue(fakk::ParseBspHeader(bytes.data(), bytes.size(), header, nullptr));
     XCTAssertFalse(fakk::ValidateBspLumps(header, fileSize - 1, &error));
-    XCTAssertTrue(error.find("lightdefs") != std::string::npos, @"%s", error.c_str());
+    XCTAssertTrue(error.find("lightdefs") != std::string::npos, "%s", error.c_str());
 }
 
-- (void)testRejectsOffsetPlusLengthOverflow
+FAKK_TEST(BspHeaderTests, testRejectsOffsetPlusLengthOverflow)
 {
     uint64_t fileSize = 0;
     auto     bytes    = MakeBspHeader(1, &fileSize);
@@ -117,7 +113,7 @@ static size_t LumpField(int lump, bool length)
     XCTAssertFalse(fakk::ValidateBspLumps(header, fileSize, nullptr));
 }
 
-- (void)testRejectsLumpInsideHeader
+FAKK_TEST(BspHeaderTests, testRejectsLumpInsideHeader)
 {
     uint64_t fileSize = 0;
     auto     bytes    = MakeBspHeader(1, &fileSize);
@@ -126,10 +122,10 @@ static size_t LumpField(int lump, bool length)
     std::string     error;
     XCTAssertTrue(fakk::ParseBspHeader(bytes.data(), bytes.size(), header, nullptr));
     XCTAssertFalse(fakk::ValidateBspLumps(header, fileSize, &error));
-    XCTAssertTrue(error.find("planes") != std::string::npos, @"%s", error.c_str());
+    XCTAssertTrue(error.find("planes") != std::string::npos, "%s", error.c_str());
 }
 
-- (void)testRejectsPartialRecord
+FAKK_TEST(BspHeaderTests, testRejectsPartialRecord)
 {
     uint64_t fileSize = 0;
     auto     bytes    = MakeBspHeader(2, &fileSize);
@@ -138,10 +134,10 @@ static size_t LumpField(int lump, bool length)
     std::string     error;
     XCTAssertTrue(fakk::ParseBspHeader(bytes.data(), bytes.size(), header, nullptr));
     XCTAssertFalse(fakk::ValidateBspLumps(header, fileSize + 1000, &error));
-    XCTAssertTrue(error.find("nodes") != std::string::npos, @"%s", error.c_str());
+    XCTAssertTrue(error.find("nodes") != std::string::npos, "%s", error.c_str());
 }
 
-- (void)testEmptyLumpsAreAllowed
+FAKK_TEST(BspHeaderTests, testEmptyLumpsAreAllowed)
 {
     auto            bytes = MakeBspHeader(0, nullptr);
     fakk::BspHeader header;
@@ -149,12 +145,6 @@ static size_t LumpField(int lump, bool length)
     XCTAssertTrue(fakk::ValidateBspLumps(header, fakk::kBspHeaderSize, nullptr));
 }
 
-@end
-
-@interface FtxHeaderTests : XCTestCase
-@end
-
-@implementation FtxHeaderTests
 
 static std::vector<uint8_t> MakeFtx(uint32_t width, uint32_t height, uint32_t alpha)
 {
@@ -165,12 +155,12 @@ static std::vector<uint8_t> MakeFtx(uint32_t width, uint32_t height, uint32_t al
     return out;
 }
 
-- (void)testParsesHeaderAndComputesSize
+FAKK_TEST(FtxHeaderTests, testParsesHeaderAndComputesSize)
 {
     auto            bytes = MakeFtx(256, 128, 1);
     fakk::FtxHeader header;
     std::string     error;
-    XCTAssertTrue(fakk::ParseFtxHeader(bytes.data(), bytes.size(), header, &error), @"%s", error.c_str());
+    XCTAssertTrue(fakk::ParseFtxHeader(bytes.data(), bytes.size(), header, &error), "%s", error.c_str());
     XCTAssertEqual(header.width, 256u);
     XCTAssertEqual(header.height, 128u);
     XCTAssertTrue(header.hasAlpha);
@@ -179,7 +169,7 @@ static std::vector<uint8_t> MakeFtx(uint32_t width, uint32_t height, uint32_t al
     XCTAssertFalse(fakk::ValidateFtxSize(header, 12 + 256 * 128 * 4 - 1, &error));
 }
 
-- (void)testRejectsImplausibleHeaders
+FAKK_TEST(FtxHeaderTests, testRejectsImplausibleHeaders)
 {
     fakk::FtxHeader header;
     auto            zero = MakeFtx(0, 64, 0);
@@ -193,7 +183,7 @@ static std::vector<uint8_t> MakeFtx(uint32_t width, uint32_t height, uint32_t al
     XCTAssertFalse(fakk::ParseFtxHeader(nullptr, 12, header, nullptr));
 }
 
-- (void)testLargestAllowedTextureDoesNotOverflow
+FAKK_TEST(FtxHeaderTests, testLargestAllowedTextureDoesNotOverflow)
 {
     auto            bytes = MakeFtx(fakk::kFtxMaxDimension, fakk::kFtxMaxDimension, 0);
     fakk::FtxHeader header;
@@ -201,4 +191,3 @@ static std::vector<uint8_t> MakeFtx(uint32_t width, uint32_t height, uint32_t al
     XCTAssertEqual(fakk::FtxBaseLevelBytes(header), 4096ull * 4096ull * 4ull);
 }
 
-@end

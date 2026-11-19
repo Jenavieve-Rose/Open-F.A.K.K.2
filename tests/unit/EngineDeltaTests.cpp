@@ -5,7 +5,7 @@
 // The member lists below are written from the structures in q_shared.h, not
 // from msg.cpp, so a field missing from the codec's tables fails the test.
 
-#import "EngineSupport.h"
+#include "EngineSupport.h"
 
 #include <cstddef>
 #include <cstring>
@@ -237,17 +237,13 @@ const int kPairs = 100000;
 
 } // namespace
 
-@interface EngineDeltaTests : XCTestCase
-@end
 
-@implementation EngineDeltaTests
-
-- (void)setUp
+FAKK_SETUP(EngineDeltaTests)
 {
     enginetest::CoreInit();
 }
 
-- (void)testMemberListsCoverTheStructures
+FAKK_TEST(EngineDeltaTests, testMemberListsCoverTheStructures)
 {
     // Every byte of entityState_t is either sent or listed as local.
     XCTAssertEqual(MemberBytes(EntityMembers()) + EntityLocalBytes(), sizeof(entityState_t));
@@ -257,7 +253,7 @@ const int kPairs = 100000;
     XCTAssertLessThan(sizeof(playerState_t) - covered, alignof(playerState_t));
 }
 
-- (void)testRandomEntityStatesRoundTrip
+FAKK_TEST(EngineDeltaTests, testRandomEntityStatesRoundTrip)
 {
     const std::vector<Member> members = EntityMembers();
     std::vector<byte>         buffer(MAX_MSGLEN);
@@ -282,13 +278,13 @@ const int kPairs = 100000;
         MSG_ReadDeltaEntity(&msg, &from, &decoded, number);
 
         if (std::memcmp(&decoded, &to, sizeof(to)) != 0) {
-            XCTFail(@"entity pair %d did not round-trip", pair);
+            XCTFail("entity pair %d did not round-trip", pair);
             return;
         }
     }
 }
 
-- (void)testRandomPlayerStatesRoundTrip
+FAKK_TEST(EngineDeltaTests, testRandomPlayerStatesRoundTrip)
 {
     const std::vector<Member> members = PlayerMembers();
     std::vector<byte>         buffer(MAX_MSGLEN);
@@ -310,13 +306,13 @@ const int kPairs = 100000;
         MSG_ReadDeltaPlayerstate(&msg, &from, &decoded);
 
         if (std::memcmp(&decoded, &to, sizeof(to)) != 0) {
-            XCTFail(@"player pair %d did not round-trip", pair);
+            XCTFail("player pair %d did not round-trip", pair);
             return;
         }
     }
 }
 
-- (void)testPlayerStateFromNullDeltasAgainstZero
+FAKK_TEST(EngineDeltaTests, testPlayerStateFromNullDeltasAgainstZero)
 {
     Random        rng{0x11ull};
     playerState_t zero, to, decoded;
@@ -333,7 +329,7 @@ const int kPairs = 100000;
     XCTAssertEqual(std::memcmp(&decoded, &to, sizeof(to)), 0);
 }
 
-- (void)testEntityRemoveAndUnchanged
+FAKK_TEST(EngineDeltaTests, testEntityRemoveAndUnchanged)
 {
     entityState_t from, decoded;
     std::memset(&from, 0, sizeof(from));
@@ -365,7 +361,7 @@ const int kPairs = 100000;
     XCTAssertEqual(msg.cursize, 0u);
 }
 
-- (void)testLocalFieldsAreNotSent
+FAKK_TEST(EngineDeltaTests, testLocalFieldsAreNotSent)
 {
     entityState_t from, to;
     std::memset(&from, 0, sizeof(from));
@@ -380,7 +376,6 @@ const int kPairs = 100000;
     msg_t             msg;
     MSG_Init(&msg, buffer.data(), buffer.size());
     MSG_WriteDeltaEntity(&msg, &from, &to, qfalse);
-    XCTAssertEqual(msg.cursize, 0u, @"bone_quat, bindparent, quat and mat are local to each side");
+    XCTAssertEqual(msg.cursize, 0u, "bone_quat, bindparent, quat and mat are local to each side");
 }
 
-@end

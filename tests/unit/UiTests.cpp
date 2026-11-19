@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Open-F.A.K.K.2 - menu layouts and fonts (chunk 2.9, test T2.10).
 
-#import "TestSupport.h"
+#include "TestSupport.h"
 
 #include "fakk/audio.h"
 #include "fakk/gamedata.h"
@@ -49,18 +49,14 @@ std::string Repeat(const std::string &s, int n)
 
 } // namespace
 
-@interface UiTests : XCTestCase
-@end
-
-@implementation UiTests
 
 // T2.10: the 53 menus and 17 fonts load; what the menus name exists.
-- (void)testEveryRetailMenuAndFontLoads
+FAKK_TEST(UiTests, testEveryRetailMenuAndFontLoads)
 {
     FAKK_REQUIRE_RETAIL_DATA(directory);
     fakk::GameData data;
     std::string    error;
-    XCTAssertTrue(fakk::OpenGameData(directory, data, &error), @"%s", error.c_str());
+    XCTAssertTrue(fakk::OpenGameData(directory, data, &error), "%s", error.c_str());
     auto reader = [&](const std::string &path, std::string &text) {
         const fakk::PakFile  *pak   = nullptr;
         const fakk::PakEntry *entry = data.find(path, &pak);
@@ -82,7 +78,7 @@ std::string Repeat(const std::string &s, int n)
         }
     }
     fakk::ShaderLibrary library;
-    XCTAssertTrue(fakk::LoadShaderLibrary(scripts, reader, library, &error), @"%s", error.c_str());
+    XCTAssertTrue(fakk::LoadShaderLibrary(scripts, reader, library, &error), "%s", error.c_str());
 
     std::set<std::string> report;
     size_t fonts = 0, menus = 0, widgets = 0;
@@ -93,8 +89,8 @@ std::string Repeat(const std::string &s, int n)
                 std::string text;
                 XCTAssertTrue(reader(entry.key, text));
                 fakk::RitualFont font;
-                XCTAssertTrue(fakk::LoadRitualFont(text, font, &error), @"%s: %s", entry.name.c_str(), error.c_str());
-                XCTAssertTrue(font.glyph('0') != nullptr, @"%s", entry.name.c_str());
+                XCTAssertTrue(fakk::LoadRitualFont(text, font, &error), "%s: %s", entry.name.c_str(), error.c_str());
+                XCTAssertTrue(font.glyph('0') != nullptr, "%s", entry.name.c_str());
                 const std::string stem = entry.key.substr(6, entry.key.size() - 6 - 11); // fonts/<stem>.ritualfont
                 if (fakk::ResolveTexture("gfx/fonts/" + stem, exists).empty()) {
                     report.insert("missing font image gfx/fonts/" + stem + " <- " + entry.name);
@@ -106,7 +102,7 @@ std::string Repeat(const std::string &s, int n)
                 continue;
             }
             fakk::UrcMenu menu;
-            XCTAssertTrue(fakk::ParseUrc(entry.key, reader, menu, &error), @"%s", error.c_str());
+            XCTAssertTrue(fakk::ParseUrc(entry.key, reader, menu, &error), "%s", error.c_str());
             for (const fakk::UrcProblem &u : menu.unknown) {
                 report.insert("unknown " + u.file + ":" + std::to_string(u.line) + " " + u.message);
             }
@@ -185,11 +181,11 @@ std::string Repeat(const std::string &s, int n)
         std::ifstream      in(path);
         std::ostringstream stored;
         stored << in.rdbuf();
-        XCTAssertEqual(stored.str(), fresh.str(), @"tests/golden/ui-report.txt is out of date");
+        XCTAssertEqual(stored.str(), fresh.str(), "tests/golden/ui-report.txt is out of date");
     }
 }
 
-- (void)testUrcGrammar
+FAKK_TEST(UiTests, testUrcGrammar)
 {
     const std::map<std::string, std::string> files = {
         {"ui/a.urc", "menu \"main\" 640 480 from_top 0.5\nbgfill 0 0 0 1\ninclude \"ui/b.inc\"\npostinclude ui/c.inc\n"
@@ -200,7 +196,7 @@ std::string Repeat(const std::string &s, int n)
     };
     fakk::UrcMenu menu;
     std::string   error;
-    XCTAssertTrue(fakk::ParseUrc("ui/a.urc", MapReader(files), menu, &error), @"%s", error.c_str());
+    XCTAssertTrue(fakk::ParseUrc("ui/a.urc", MapReader(files), menu, &error), "%s", error.c_str());
     XCTAssertEqual(menu.name, "main");
     XCTAssertEqual(menu.width, 640.0f);
     XCTAssertEqual(menu.direction, "from_top");
@@ -229,16 +225,16 @@ std::string Repeat(const std::string &s, int n)
         "menu m 1 1\ninclude x\n",                      // includes itself forever
     };
     for (const char *text : bad) {
-        XCTAssertFalse(fakk::ParseUrc("x", MapReader({{"x", text}}), menu, &error), @"accepted: %s", text);
+        XCTAssertFalse(fakk::ParseUrc("x", MapReader({{"x", text}}), menu, &error), "accepted: %s", text);
     }
 }
 
-- (void)testRitualFonts
+FAKK_TEST(UiTests, testRitualFonts)
 {
     const std::string indirections = Repeat("-1 ", 48) + "0 1 2 3 4 5 6 7 8 9 " + Repeat("-1 ", 198);
     fakk::RitualFont  font;
     std::string       error;
-    XCTAssertTrue(fakk::LoadRitualFont(FontText(indirections, "{ 1 2 3 4 }"), font, &error), @"%s", error.c_str());
+    XCTAssertTrue(fakk::LoadRitualFont(FontText(indirections, "{ 1 2 3 4 }"), font, &error), "%s", error.c_str());
     XCTAssertEqual(font.height, 16.0f);
     XCTAssertTrue(font.glyph('A') == nullptr);
     XCTAssertTrue(font.glyph('0') == &font.glyphs[0]);
@@ -255,8 +251,7 @@ std::string Repeat(const std::string &s, int n)
         FontText(indirections, "{ 1 2 3 4 }") + "kerning 2\n",
     };
     for (const std::string &text : bad) {
-        XCTAssertFalse(fakk::LoadRitualFont(text, font, &error), @"accepted: %s", text.substr(0, 60).c_str());
+        XCTAssertFalse(fakk::LoadRitualFont(text, font, &error), "accepted: %s", text.substr(0, 60).c_str());
     }
 }
 
-@end

@@ -7,15 +7,19 @@
 // no test touches the real home folder.
 #pragma once
 
-#import <XCTest/XCTest.h>
+#include "fakktest.h"
 
 #include <string>
 
+#if defined(__clang__)
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wmacro-redefined"   // q_shared.h and <sys/param.h> both define ALIGN
+#endif
 #include "q_shared.h"
 #include "qcommon.h"
+#if defined(__clang__)
 #pragma clang diagnostic pop
+#endif
 
 namespace enginetest {
 

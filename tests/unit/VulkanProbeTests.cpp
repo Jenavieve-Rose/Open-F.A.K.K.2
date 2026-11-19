@@ -7,14 +7,16 @@
 // test bundle has no link-time Vulkan dependency; the test is skipped when no
 // loader is installed (brew install vulkan-loader molten-vk).
 
-#import "TestSupport.h"
+#include "TestSupport.h"
 
 #define VK_NO_PROTOTYPES
 #define VK_ENABLE_BETA_EXTENSIONS
 #include <vulkan/vulkan.h>
 
 #include <dlfcn.h>
+#include <cstdio>
 #include <cstdlib>
+#include <string>
 #include <cstring>
 #include <vector>
 
@@ -49,16 +51,12 @@ bool HasExtension(const std::vector<VkExtensionProperties> &list, const char *na
 
 } // namespace
 
-@interface VulkanProbeTests : XCTestCase
-@end
 
-@implementation VulkanProbeTests
-
-- (void)testInstanceAndDeviceThroughMoltenVK
+FAKK_TEST(VulkanProbeTests, testInstanceAndDeviceThroughMoltenVK)
 {
     void *loader = OpenLoader();
     if (loader == nullptr) {
-        XCTSkip(@"No Vulkan loader found. Install vulkan-loader and molten-vk, or set FAKK2_VULKAN_LIBRARY.");
+        XCTSkip("No Vulkan loader found. Install vulkan-loader and molten-vk, or set FAKK2_VULKAN_LIBRARY.");
     }
 
     auto getInstanceProc = reinterpret_cast<PFN_vkGetInstanceProcAddr>(dlsym(loader, "vkGetInstanceProcAddr"));
@@ -99,7 +97,7 @@ bool HasExtension(const std::vector<VkExtensionProperties> &list, const char *na
 
     VkInstance     instance = VK_NULL_HANDLE;
     const VkResult created  = vkCreateInstance(&instanceInfo, nullptr, &instance);
-    XCTAssertEqual(created, VK_SUCCESS, @"vkCreateInstance failed");
+    XCTAssertEqual(created, VK_SUCCESS, "vkCreateInstance failed");
     if (created != VK_SUCCESS) {
         dlclose(loader);
         return;
@@ -118,7 +116,7 @@ bool HasExtension(const std::vector<VkExtensionProperties> &list, const char *na
 
     uint32_t gpuCount = 0;
     vkEnumeratePhysicalDevices(instance, &gpuCount, nullptr);
-    XCTAssertGreaterThan(gpuCount, 0u, @"MoltenVK reported no physical device");
+    XCTAssertGreaterThan(gpuCount, 0u, "MoltenVK reported no physical device");
     if (gpuCount == 0) {
         vkDestroyInstance(instance, nullptr);
         dlclose(loader);
@@ -136,7 +134,7 @@ bool HasExtension(const std::vector<VkExtensionProperties> &list, const char *na
     std::vector<VkExtensionProperties> deviceExts(devExtCount);
     vkEnumerateDeviceExtensionProperties(gpu, nullptr, &devExtCount, deviceExts.data());
     const bool portabilitySubset = HasExtension(deviceExts, VK_KHR_PORTABILITY_SUBSET_EXTENSION_NAME);
-    XCTAssertTrue(portabilitySubset, @"MoltenVK device must expose VK_KHR_portability_subset");
+    XCTAssertTrue(portabilitySubset, "MoltenVK device must expose VK_KHR_portability_subset");
 
     VkPhysicalDevicePortabilitySubsetFeaturesKHR subset = {};
     subset.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PORTABILITY_SUBSET_FEATURES_KHR;
@@ -145,8 +143,8 @@ bool HasExtension(const std::vector<VkExtensionProperties> &list, const char *na
     features.pNext                     = &subset;
     vkGetPhysicalDeviceFeatures2(gpu, &features);
 
-    XCTAssertEqual(subset.triangleFans, VK_TRUE, @"triangle fans are required by the renderer");
-    XCTAssertEqual(features.features.samplerAnisotropy, VK_TRUE, @"anisotropic filtering is required");
+    XCTAssertEqual(subset.triangleFans, VK_TRUE, "triangle fans are required by the renderer");
+    XCTAssertEqual(features.features.samplerAnisotropy, VK_TRUE, "anisotropic filtering is required");
 
     uint32_t familyCount = 0;
     vkGetPhysicalDeviceQueueFamilyProperties(gpu, &familyCount, nullptr);
@@ -159,7 +157,7 @@ bool HasExtension(const std::vector<VkExtensionProperties> &list, const char *na
             break;
         }
     }
-    XCTAssertNotEqual(graphicsFamily, UINT32_MAX, @"no graphics queue family");
+    XCTAssertNotEqual(graphicsFamily, UINT32_MAX, "no graphics queue family");
 
     // Enable exactly what the renderer will ask for.
     VkPhysicalDevicePortabilitySubsetFeaturesKHR wantSubset = {};
@@ -188,30 +186,41 @@ bool HasExtension(const std::vector<VkExtensionProperties> &list, const char *na
 
     VkDevice       device        = VK_NULL_HANDLE;
     const VkResult deviceCreated = vkCreateDevice(gpu, &deviceInfo, nullptr, &device);
-    XCTAssertEqual(deviceCreated, VK_SUCCESS, @"vkCreateDevice failed");
+    XCTAssertEqual(deviceCreated, VK_SUCCESS, "vkCreateDevice failed");
 
-    NSMutableString *report = [NSMutableString string];
-    [report appendFormat:@"device            %s\n", props.deviceName];
-    [report appendFormat:@"api version       %u.%u.%u\n", VK_API_VERSION_MAJOR(props.apiVersion),
-                         VK_API_VERSION_MINOR(props.apiVersion), VK_API_VERSION_PATCH(props.apiVersion)];
-    [report appendFormat:@"driver version    0x%08x\n", props.driverVersion];
-    [report appendFormat:@"max image 2D      %u\n", props.limits.maxImageDimension2D];
-    [report appendFormat:@"max anisotropy    %.1f\n", static_cast<double>(props.limits.maxSamplerAnisotropy)];
-    [report appendFormat:@"samplerAnisotropy %d\n", features.features.samplerAnisotropy];
-    [report appendFormat:@"fillModeNonSolid  %d\n", features.features.fillModeNonSolid];
-    [report appendFormat:@"depthClamp        %d\n", features.features.depthClamp];
-    [report appendFormat:@"textureCompressionBC %d\n", features.features.textureCompressionBC];
-    [report appendFormat:@"triangleFans      %d\n", subset.triangleFans];
-    [report appendFormat:@"pointPolygons     %d\n", subset.pointPolygons];
-    [report appendFormat:@"separateStencilMaskRef %d\n", subset.separateStencilMaskRef];
-    [report appendFormat:@"imageViewFormatSwizzle %d\n", subset.imageViewFormatSwizzle];
-    [report appendFormat:@"device extensions %u\n", devExtCount];
-    printf("Vulkan probe:\n%s", report.UTF8String);
+    std::string report;
+    char        line[256];
+    std::snprintf(line, sizeof(line), "device            %s\n", props.deviceName);
+    report += line;
+    std::snprintf(line, sizeof(line), "api version       %u.%u.%u\n", VK_API_VERSION_MAJOR(props.apiVersion),
+                         VK_API_VERSION_MINOR(props.apiVersion), VK_API_VERSION_PATCH(props.apiVersion));
+    report += line;
+    std::snprintf(line, sizeof(line), "driver version    0x%08x\n", props.driverVersion);
+    report += line;
+    std::snprintf(line, sizeof(line), "max image 2D      %u\n", props.limits.maxImageDimension2D);
+    report += line;
+    std::snprintf(line, sizeof(line), "max anisotropy    %.1f\n", static_cast<double>(props.limits.maxSamplerAnisotropy));
+    report += line;
+    std::snprintf(line, sizeof(line), "samplerAnisotropy %d\n", features.features.samplerAnisotropy);
+    report += line;
+    std::snprintf(line, sizeof(line), "fillModeNonSolid  %d\n", features.features.fillModeNonSolid);
+    report += line;
+    std::snprintf(line, sizeof(line), "depthClamp        %d\n", features.features.depthClamp);
+    report += line;
+    std::snprintf(line, sizeof(line), "textureCompressionBC %d\n", features.features.textureCompressionBC);
+    report += line;
+    std::snprintf(line, sizeof(line), "triangleFans      %d\n", subset.triangleFans);
+    report += line;
+    std::snprintf(line, sizeof(line), "pointPolygons     %d\n", subset.pointPolygons);
+    report += line;
+    std::snprintf(line, sizeof(line), "separateStencilMaskRef %d\n", subset.separateStencilMaskRef);
+    report += line;
+    std::snprintf(line, sizeof(line), "imageViewFormatSwizzle %d\n", subset.imageViewFormatSwizzle);
+    report += line;
+    std::snprintf(line, sizeof(line), "device extensions %u\n", devExtCount);
+    report += line;
+    std::printf("Vulkan probe:\n%s", report.c_str());
 
-    XCTAttachment *attachment = [XCTAttachment attachmentWithString:report];
-    attachment.name           = @"vulkan-probe.txt";
-    attachment.lifetime       = XCTAttachmentLifetimeKeepAlways;
-    [self addAttachment:attachment];
 
     if (device != VK_NULL_HANDLE) {
         auto vkDestroyDevice = reinterpret_cast<PFN_vkDestroyDevice>(vkGetDeviceProcAddr(device, "vkDestroyDevice"));
@@ -221,4 +230,3 @@ bool HasExtension(const std::vector<VkExtensionProperties> &list, const char *na
     dlclose(loader);
 }
 
-@end

@@ -3,16 +3,15 @@
 // search order (T1.5), mixed-case and backslash paths (T1.9) and the write
 // guard (audit A1.4). Retail tests skip when the game data is absent.
 
-#import "EngineSupport.h"
-#import "TestSupport.h"
+#include "EngineSupport.h"
+#include "TestSupport.h"
 
 #include "fakk/gamedata.h"
 
 #include <cctype>
 #include <cstring>
 #include <map>
-#include <sys/stat.h>
-#include <unistd.h>
+#include <cstdio>
 
 using enginetest::FilesystemUp;
 using enginetest::MakeTempDirectory;
@@ -20,24 +19,23 @@ using enginetest::ReadDiskFile;
 using enginetest::ReadEngineFile;
 using enginetest::WriteDiskFile;
 
-static std::string PakBytes(XCTestCase *test, const std::string &pakPath, const std::string &name)
+static std::string PakBytes(const std::string &pakPath, const std::string &name)
 {
     std::string error;
     auto        pak = fakk::PakFile::Open(pakPath, &error);
     if (!pak) {
-        XCTFail(@"cannot open %s: %s", pakPath.c_str(), error.c_str());
+        XCTFail("cannot open %s: %s", pakPath.c_str(), error.c_str());
         return std::string();
     }
     const fakk::PakEntry *entry = pak->find(name);
     if (!entry) {
-        XCTFail(@"%s has no %s", pakPath.c_str(), name.c_str());
+        XCTFail("%s has no %s", pakPath.c_str(), name.c_str());
         return std::string();
     }
     std::vector<uint8_t> bytes;
     if (!pak->read(*entry, bytes, &error)) {
-        XCTFail(@"cannot read %s from %s: %s", name.c_str(), pakPath.c_str(), error.c_str());
+        XCTFail("cannot read %s from %s: %s", name.c_str(), pakPath.c_str(), error.c_str());
     }
-    (void)test;
     return std::string(bytes.begin(), bytes.end());
 }
 
@@ -57,34 +55,30 @@ static std::string Mangle(const std::string &path, uint32_t &state)
     return out;
 }
 
-@interface EngineFilesystemTests : XCTestCase
-@end
 
-@implementation EngineFilesystemTests
-
-- (void)setUp
+FAKK_SETUP(EngineFilesystemTests)
 {
     enginetest::CoreInit();
 }
 
-// MARK: T1.4
+// T1.4
 
-- (void)testEngineCensusMatchesFormatLibrary
+FAKK_TEST(EngineFilesystemTests, testEngineCensusMatchesFormatLibrary)
 {
     FAKK_REQUIRE_RETAIL_DATA(fakkDir);
     XCTAssertTrue(FilesystemUp(fakkDir, MakeTempDirectory("t14")));
 
     fakk::GameData data;
     std::string    error;
-    XCTAssertTrue(fakk::OpenGameData(fakkDir, data, &error), @"%s", error.c_str());
+    XCTAssertTrue(fakk::OpenGameData(fakkDir, data, &error), "%s", error.c_str());
 
     XCTAssertEqual(static_cast<size_t>(FS_PackFileCount()), data.fileCount());
-    XCTAssertEqual(FS_PackFileCount(), 12246, @"the retail game has 12,246 files in pak0, pak1, pak4 and pak5");
+    XCTAssertEqual(FS_PackFileCount(), 12246, "the retail game has 12,246 files in pak0, pak1, pak4 and pak5");
 }
 
-// MARK: T1.5
+// T1.5
 
-- (void)testLaterPaksOverrideEarlierOnes
+FAKK_TEST(EngineFilesystemTests, testLaterPaksOverrideEarlierOnes)
 {
     FAKK_REQUIRE_RETAIL_DATA(fakkDir);
     XCTAssertTrue(FilesystemUp(fakkDir, MakeTempDirectory("t15-paks")));
@@ -101,59 +95,59 @@ static std::string Mangle(const std::string &path, uint32_t &state)
         {"maps/blood.scr", "pak4", "pak0"},
     };
     for (const auto &c : cases) {
-        const std::string winner = PakBytes(self, fakkDir + "/" + c.winner + ".pk3", c.file);
-        const std::string loser  = PakBytes(self, fakkDir + "/" + c.loser + ".pk3", c.file);
-        XCTAssertNotEqual(winner, loser, @"%s should differ between %s and %s", c.file, c.winner, c.loser);
+        const std::string winner = PakBytes(fakkDir + "/" + c.winner + ".pk3", c.file);
+        const std::string loser  = PakBytes(fakkDir + "/" + c.loser + ".pk3", c.file);
+        XCTAssertNotEqual(winner, loser, "%s should differ between %s and %s", c.file, c.winner, c.loser);
 
         std::string engine;
-        XCTAssertTrue(ReadEngineFile(c.file, &engine), @"%s", c.file);
-        XCTAssertTrue(engine == winner, @"%s should come from %s", c.file, c.winner);
+        XCTAssertTrue(ReadEngineFile(c.file, &engine), "%s", c.file);
+        XCTAssertTrue(engine == winner, "%s should come from %s", c.file, c.winner);
     }
 }
 
-- (void)testLanguagePakOverlaysPak1Only
+FAKK_TEST(EngineFilesystemTests, testLanguagePakOverlaysPak1Only)
 {
     FAKK_REQUIRE_RETAIL_DATA(fakkDir);
     const std::string deuPak   = fakkDir + "/deu/pak1.pk3";
     const std::string lip      = "sound/dialog/eden/aerial/badman.lip";
-    const std::string english  = PakBytes(self, fakkDir + "/pak1.pk3", lip);
-    const std::string german   = PakBytes(self, deuPak, lip);
-    const std::string pak5Urc  = PakBytes(self, fakkDir + "/pak5.pk3", "ui/cheats.urc");
+    const std::string english  = PakBytes(fakkDir + "/pak1.pk3", lip);
+    const std::string german   = PakBytes(deuPak, lip);
+    const std::string pak5Urc  = PakBytes(fakkDir + "/pak5.pk3", "ui/cheats.urc");
     XCTAssertNotEqual(english, german);
 
     std::string engine;
     XCTAssertTrue(FilesystemUp(fakkDir, MakeTempDirectory("t15-enu")));
     XCTAssertTrue(ReadEngineFile(lip, &engine));
-    XCTAssertTrue(engine == english, @"no fs_language: pak1 wins");
+    XCTAssertTrue(engine == english, "no fs_language: pak1 wins");
 
     XCTAssertTrue(FilesystemUp(fakkDir, MakeTempDirectory("t15-deu"), "deu"));
     XCTAssertTrue(ReadEngineFile(lip, &engine));
-    XCTAssertTrue(engine == german, @"fs_language deu: deu/pak1 overlays pak1");
+    XCTAssertTrue(engine == german, "fs_language deu: deu/pak1 overlays pak1");
     XCTAssertTrue(ReadEngineFile("ui/cheats.urc", &engine));
-    XCTAssertTrue(engine == pak5Urc, @"the language pak sits below pak4 and pak5");
+    XCTAssertTrue(engine == pak5Urc, "the language pak sits below pak4 and pak5");
 
     // Back to the default for the tests that follow.
     XCTAssertTrue(FilesystemUp(fakkDir, MakeTempDirectory("t15-reset")));
 }
 
-- (void)testWritePathBeatsRetailFolderBeatsPk3
+FAKK_TEST(EngineFilesystemTests, testWritePathBeatsRetailFolderBeatsPk3)
 {
     FAKK_REQUIRE_RETAIL_DATA(fakkDir);
 
-    // A copy of the retail layout (symbolic links to the paks) with one loose
+    // A copy of the retail layout (links to the paks) with one loose
     // file that shadows a pk3 entry, so the real retail folder is never written.
     const std::string base   = MakeTempDirectory("t15-base");
     const std::string mirror = base + "/fakk";
-    mkdir(mirror.c_str(), 0755);
+    fakktest::MakeDirectories(mirror);
     for (const char *pak : {"pak0.pk3", "pak1.pk3", "pak4.pk3", "pak5.pk3"}) {
-        XCTAssertEqual(symlink((fakkDir + "/" + pak).c_str(), (mirror + "/" + pak).c_str()), 0);
+        XCTAssertTrue(fakktest::LinkFile(fakkDir + "/" + pak, mirror + "/" + pak));
     }
     std::string defaultCfg;
     XCTAssertTrue(ReadDiskFile(fakkDir + "/default.cfg", &defaultCfg));
     XCTAssertTrue(WriteDiskFile(mirror + "/default.cfg", defaultCfg));
 
     const std::string file      = "ui/maps.urc";
-    const std::string pakCopy   = PakBytes(self, fakkDir + "/pak5.pk3", file);
+    const std::string pakCopy   = PakBytes(fakkDir + "/pak5.pk3", file);
     const std::string looseCopy = "// loose copy in the retail folder\n";
     const std::string homeCopy  = "// copy in the write path\n";
     XCTAssertTrue(WriteDiskFile(mirror + "/" + file, looseCopy));
@@ -163,30 +157,30 @@ static std::string Mangle(const std::string &path, uint32_t &state)
 
     std::string engine;
     XCTAssertTrue(ReadEngineFile(file, &engine));
-    XCTAssertTrue(engine == looseCopy, @"retail folder beats pk3");
+    XCTAssertTrue(engine == looseCopy, "retail folder beats pk3");
 
     XCTAssertTrue(WriteDiskFile(writePath + "/" BASEGAME "/" + file, homeCopy));
     XCTAssertTrue(ReadEngineFile(file, &engine));
-    XCTAssertTrue(engine == homeCopy, @"write path beats retail folder");
+    XCTAssertTrue(engine == homeCopy, "write path beats retail folder");
 
-    unlink((writePath + "/" BASEGAME "/" + file).c_str());
-    unlink((mirror + "/" + file).c_str());
+    std::remove((writePath + "/" BASEGAME "/" + file).c_str());
+    std::remove((mirror + "/" + file).c_str());
     XCTAssertTrue(ReadEngineFile(file, &engine));
-    XCTAssertTrue(engine == pakCopy, @"with no loose copies the pk3 is used");
+    XCTAssertTrue(engine == pakCopy, "with no loose copies the pk3 is used");
 
     XCTAssertTrue(FilesystemUp(fakkDir, MakeTempDirectory("t15-reset")));
 }
 
-// MARK: T1.9
+// T1.9
 
 // 40 pk3 files and 10 loose files, each read back through a mangled path.
-- (void)checkMixedCasePathsWithWritePath:(const std::string &)writePath fakkDir:(const std::string &)fakkDir
+static void CheckMixedCasePaths(const std::string &writePath, const std::string &fakkDir)
 {
     XCTAssertTrue(FilesystemUp(fakkDir, writePath));
 
     fakk::GameData data;
     std::string    error;
-    XCTAssertTrue(fakk::OpenGameData(fakkDir, data, &error), @"%s", error.c_str());
+    XCTAssertTrue(fakk::OpenGameData(fakkDir, data, &error), "%s", error.c_str());
 
     std::map<std::string, bool> seen;
     std::vector<std::string>    picks;
@@ -217,7 +211,7 @@ static std::string Mangle(const std::string &path, uint32_t &state)
         if (ReadEngineFile(mangled, &engine) && engine == std::string(expected.begin(), expected.end())) {
             ++resolved;
         } else {
-            XCTFail(@"pk3 path did not resolve: %s", mangled.c_str());
+            XCTFail("pk3 path did not resolve: %s", mangled.c_str());
         }
     }
 
@@ -231,71 +225,68 @@ static std::string Mangle(const std::string &path, uint32_t &state)
         if (ReadEngineFile(mangled, &engine) && engine == contents) {
             ++resolved;
         } else {
-            XCTFail(@"loose path did not resolve: %s (on disk %s)", mangled.c_str(), onDisk.c_str());
+            XCTFail("loose path did not resolve: %s (on disk %s)", mangled.c_str(), onDisk.c_str());
         }
     }
     XCTAssertEqual(resolved, 50);
 }
 
-- (void)testMixedCaseAndBackslashPathsResolve
+FAKK_TEST(EngineFilesystemTests, testMixedCaseAndBackslashPathsResolve)
 {
     FAKK_REQUIRE_RETAIL_DATA(fakkDir);
-    [self checkMixedCasePathsWithWritePath:MakeTempDirectory("t19") fakkDir:fakkDir];
+    CheckMixedCasePaths(MakeTempDirectory("t19"), fakkDir);
     XCTAssertTrue(FilesystemUp(fakkDir, MakeTempDirectory("t19-reset")));
 }
 
-static int RunTool(NSString *tool, NSArray<NSString *> *arguments)
-{
-    NSTask *task        = [[NSTask alloc] init];
-    task.executableURL  = [NSURL fileURLWithPath:tool];
-    task.arguments      = arguments;
-    task.standardOutput = NSFileHandle.fileHandleWithNullDevice;
-    task.standardError  = NSFileHandle.fileHandleWithNullDevice;
-    NSError *error      = nil;
-    if (![task launchAndReturnError:&error]) {
-        return -1;
-    }
-    [task waitUntilExit];
-    return task.terminationStatus;
-}
-
-- (void)testMixedCaseAndBackslashPathsResolveOnCaseSensitiveVolume
+// The same check on a case-sensitive file system: a disk image formatted
+// case-sensitive APFS on macOS, the temporary folder on Linux. Windows file
+// systems are case-insensitive, so there the test has nothing to prove.
+FAKK_TEST(EngineFilesystemTests, testMixedCaseAndBackslashPathsResolveOnCaseSensitiveVolume)
 {
     FAKK_REQUIRE_RETAIL_DATA(fakkDir);
-
     const std::string scratch = MakeTempDirectory("t19-cs");
-    NSString         *image   = [@(scratch.c_str()) stringByAppendingPathComponent:@"cs.dmg"];
-    NSString         *mount   = [@(scratch.c_str()) stringByAppendingPathComponent:@"volume"];
-    [NSFileManager.defaultManager createDirectoryAtPath:mount withIntermediateDirectories:YES attributes:nil error:nil];
-
-    XCTAssertEqual(RunTool(@"/usr/bin/hdiutil", @[ @"create", @"-size", @"32m", @"-fs", @"Case-sensitive APFS",
-                                                   @"-volname", @"OpenFAKK2CS", image ]),
-                   0, @"hdiutil create");
-    XCTAssertEqual(RunTool(@"/usr/bin/hdiutil", @[ @"attach", @"-nobrowse", @"-noverify", @"-mountpoint", mount, image ]), 0,
-                   @"hdiutil attach");
+#if defined(__APPLE__)
+    const std::string image = scratch + "/cs.dmg";
+    const std::string mount = scratch + "/volume";
+    fakktest::MakeDirectories(mount);
+    XCTAssertEqual(fakktest::RunProcess("/usr/bin/hdiutil",
+                                        {"create", "-size", "32m", "-fs", "Case-sensitive APFS", "-volname",
+                                         "OpenFAKK2CS", image},
+                                        {}, nullptr),
+                   0, "hdiutil create");
+    XCTAssertEqual(fakktest::RunProcess("/usr/bin/hdiutil",
+                                        {"attach", "-nobrowse", "-noverify", "-mountpoint", mount, image}, {}, nullptr),
+                   0, "hdiutil attach");
+    const std::string volume = mount;
+#elif defined(_WIN32)
+    XCTSkip("Windows file systems are case-insensitive");
+#else
+    const std::string volume = scratch;
+#endif
 
     // Prove the volume really is case-sensitive.
-    const std::string volume = mount.fileSystemRepresentation;
     XCTAssertTrue(WriteDiskFile(volume + "/probe.txt", "x"));
-    struct stat info;
-    XCTAssertNotEqual(stat((volume + "/PROBE.TXT").c_str(), &info), 0, @"volume is not case-sensitive");
+    std::string ignored;
+    XCTAssertFalse(ReadDiskFile(volume + "/PROBE.TXT", &ignored), "volume is not case-sensitive");
 
-    [self checkMixedCasePathsWithWritePath:volume + "/home" fakkDir:fakkDir];
+    CheckMixedCasePaths(volume + "/home", fakkDir);
 
     XCTAssertTrue(FilesystemUp(fakkDir, MakeTempDirectory("t19-cs-reset")));
-    RunTool(@"/usr/bin/hdiutil", @[ @"detach", @"-force", mount ]);
+#if defined(__APPLE__)
+    fakktest::RunProcess("/usr/bin/hdiutil", {"detach", "-force", mount}, {}, nullptr);
+#endif
 }
 
-// MARK: A1.4
+// A1.4
 
-- (void)testWritePathGuardRejectsTraversalAndAbsolutePaths
+FAKK_TEST(EngineFilesystemTests, testWritePathGuardRejectsTraversalAndAbsolutePaths)
 {
     const char *refused[] = {
         "", "/etc/passwd", "\\windows\\system.ini", "C:/autoexec.bat", "c:relative", "../escape.txt",
         "..", "a/../../b", "a\\..\\..\\b", "maps/..", "foo::bar", "tab\there", "line\nbreak",
     };
     for (const char *path : refused) {
-        XCTAssertFalse(FS_IsSafeWritePath(path), @"should refuse \"%s\"", path);
+        XCTAssertFalse(FS_IsSafeWritePath(path), "should refuse \"%s\"", path);
     }
     XCTAssertFalse(FS_IsSafeWritePath(NULL));
 
@@ -303,11 +294,11 @@ static int RunTool(NSString *tool, NSArray<NSString *> *arguments)
         "config.cfg", "save/slot1/quick.ssv", "screenshots\\shot0001.tga", "a..b/name..ext", ".hidden", "dir/./file",
     };
     for (const char *path : allowed) {
-        XCTAssertTrue(FS_IsSafeWritePath(path), @"should allow \"%s\"", path);
+        XCTAssertTrue(FS_IsSafeWritePath(path), "should allow \"%s\"", path);
     }
 }
 
-- (void)testWritesOutsideTheWritePathAreRefused
+FAKK_TEST(EngineFilesystemTests, testWritesOutsideTheWritePathAreRefused)
 {
     FAKK_REQUIRE_RETAIL_DATA(fakkDir);
     const std::string writePath = MakeTempDirectory("a14");
@@ -320,11 +311,11 @@ static int RunTool(NSString *tool, NSArray<NSString *> *arguments)
     XCTAssertTrue(FS_PrepFileWrite("../escape.dat") == NULL);
     FS_WriteFile("a/../../escape.bin", "x", 1);
 
-    struct stat info;
-    XCTAssertNotEqual(stat((writePath + "/escape.txt").c_str(), &info), 0);
-    XCTAssertNotEqual(stat((writePath + "/escape.cfg").c_str(), &info), 0);
-    XCTAssertNotEqual(stat((writePath + "/escape.bin").c_str(), &info), 0);
-    XCTAssertNotEqual(stat("/tmp/openfakk2-absolute.txt", &info), 0);
+    std::string ignored;
+    XCTAssertFalse(ReadDiskFile(writePath + "/escape.txt", &ignored));
+    XCTAssertFalse(ReadDiskFile(writePath + "/escape.cfg", &ignored));
+    XCTAssertFalse(ReadDiskFile(writePath + "/escape.bin", &ignored));
+    XCTAssertFalse(ReadDiskFile("/tmp/openfakk2-absolute.txt", &ignored));
 
     // An ordinary relative write still works and lands under the write path.
     fileHandle_t handle = FS_FOpenFileWrite_HomeData("save/test/ok.txt");
@@ -338,4 +329,3 @@ static int RunTool(NSString *tool, NSArray<NSString *> *arguments)
     XCTAssertTrue(FilesystemUp(fakkDir, MakeTempDirectory("a14-reset")));
 }
 
-@end

@@ -14,8 +14,8 @@
 //     change to collision results is caught. Regenerate them deliberately with
 //     FAKK2_UPDATE_GOLDEN=1 (TEST_RUNNER_FAKK2_UPDATE_GOLDEN=1 under xcodebuild).
 
-#import "EngineSupport.h"
-#import "TestSupport.h"
+#include "EngineSupport.h"
+#include "TestSupport.h"
 
 #include "fakk/bsp.h"
 
@@ -274,10 +274,9 @@ std::map<std::string, std::string> ReadGolden(const std::string &path)
 std::vector<std::string> ExampleMapNames(const std::string &directory)
 {
     std::vector<std::string> names;
-    for (NSString *file in [[NSFileManager.defaultManager contentsOfDirectoryAtPath:@(directory.c_str()) error:nil]
-             sortedArrayUsingSelector:@selector(compare:)]) {
-        if ([file.pathExtension.lowercaseString isEqualToString:@"bsp"]) {
-            names.push_back(file.stringByDeletingPathExtension.UTF8String);
+    for (const std::string &file : fakktest::ListDirectory(directory)) {
+        if (fakktest::HasExtension(file, "bsp")) {
+            names.push_back(file.substr(0, file.size() - 4));
         }
     }
     return names;
@@ -285,39 +284,33 @@ std::vector<std::string> ExampleMapNames(const std::string &directory)
 
 } // namespace
 
-@interface CollisionTests : XCTestCase
-@end
-
-@implementation CollisionTests
 
 // Copies the example maps into <write path>/fakk/maps/example, where the
 // engine's search path finds them ahead of the retail paks.
-- (bool)mountExamples:(const std::string &)examples retail:(const std::string &)retail
+static bool MountExamples(const std::string &examples, const std::string &retail)
 {
     const std::string writePath = MakeTempDirectory("t22");
-    NSString         *target    = @((writePath + "/" BASEGAME "/maps/example").c_str());
-    [NSFileManager.defaultManager createDirectoryAtPath:target withIntermediateDirectories:YES attributes:nil error:nil];
+    const std::string target    = writePath + "/" BASEGAME "/maps/example";
+    fakktest::MakeDirectories(target);
     for (const std::string &name : ExampleMapNames(examples)) {
-        NSString *from = @((examples + "/" + name + ".bsp").c_str());
-        NSString *to   = [target stringByAppendingPathComponent:@((name + ".bsp").c_str())];
-        [NSFileManager.defaultManager copyItemAtPath:from toPath:to error:nil];
+        fakktest::CopyFile(examples + "/" + name + ".bsp", target + "/" + name + ".bsp");
     }
     return FilesystemUp(retail, writePath);
 }
 
-- (void)loadMap:(const std::string &)qpath
+static void LoadMap(const std::string &qpath)
 {
     int checksum = 0;
     CM_LoadMap(qpath.c_str(), qfalse, &checksum);
     Cvar_Set2("cm_noCurves", "0", qtrue);
 }
 
-- (void)testLetterboxTracesMatchTheMapSource
+FAKK_TEST(CollisionTests, testLetterboxTracesMatchTheMapSource)
 {
     FAKK_REQUIRE_RETAIL_DATA(retail);
     FAKK_REQUIRE_EXAMPLE_MAPS(examples);
-    XCTAssertTrue([self mountExamples:examples retail:retail]);
-    [self loadMap:"maps/example/letterbox.bsp"];
+    XCTAssertTrue(MountExamples(examples, retail));
+    LoadMap("maps/example/letterbox.bsp");
 
     // letterbox.map: floor brush top z = 0, ceiling z = 256, walls x, y = +-256.
     const vec3_t origin = {0, 0, 0}, player[2] = {{-16, -16, 0}, {16, 16, 72}};
@@ -351,11 +344,11 @@ std::vector<std::string> ExampleMapNames(const std::string &directory)
     (void)outside;
 }
 
-- (void)testSeededTracesMatchBruteForceAndStoredDigests
+FAKK_TEST(CollisionTests, testSeededTracesMatchBruteForceAndStoredDigests)
 {
     FAKK_REQUIRE_RETAIL_DATA(retail);
     FAKK_REQUIRE_EXAMPLE_MAPS(examples);
-    XCTAssertTrue([self mountExamples:examples retail:retail]);
+    XCTAssertTrue(MountExamples(examples, retail));
 
     const std::string goldenPath = fakktest::ProjectPath("tests/golden/collision-traces.txt");
     const auto        golden     = ReadGolden(goldenPath);
@@ -376,12 +369,12 @@ std::vector<std::string> ExampleMapNames(const std::string &directory)
         XCTAssertTrue(enginetest::ReadDiskFile(examples + "/" + name + ".bsp", &bytes));
         fakk::BspMap map;
         XCTAssertTrue(fakk::LoadBsp(reinterpret_cast<const uint8_t *>(bytes.data()), bytes.size(), map, &fileError),
-                      @"%s: %s", name.c_str(), fileError.c_str());
-        [self loadMap:"maps/example/" + name + ".bsp"];
+                      "%s: %s", name.c_str(), fileError.c_str());
+        LoadMap("maps/example/" + name + ".bsp");
 
         // The engine and engine/formats agree on the map's shape.
-        XCTAssertEqual(CM_NumInlineModels(), static_cast<int>(map.models.size()), @"%s", name.c_str());
-        XCTAssertEqual(CM_NumClusters(), map.visibility.numClusters, @"%s", name.c_str());
+        XCTAssertEqual(CM_NumInlineModels(), static_cast<int>(map.models.size()), "%s", name.c_str());
+        XCTAssertEqual(CM_NumClusters(), map.visibility.numClusters, "%s", name.c_str());
 
         const auto cases = MakeCases(map.models[0], name);
 
@@ -401,9 +394,9 @@ std::vector<std::string> ExampleMapNames(const std::string &directory)
         fresh << row << "\n";
         if (!update) {
             auto it = golden.find(name);
-            XCTAssertTrue(it != golden.end(), @"no golden digest for %s; computed: %s", name.c_str(), row);
+            XCTAssertTrue(it != golden.end(), "no golden digest for %s; computed: %s", name.c_str(), row);
             if (it != golden.end()) {
-                XCTAssertEqual(it->second, std::string(row), @"%s", name.c_str());
+                XCTAssertEqual(it->second, std::string(row), "%s", name.c_str());
             }
         }
 
@@ -424,14 +417,14 @@ std::vector<std::string> ExampleMapNames(const std::string &directory)
                 same = std::fabs(e.normal[k] - r.normal[k]) <= 1e-6f;
             }
             if (!same && mismatches++ < 5) {
-                XCTFail(@"%s trace %zu: engine frac %.6f solid %d/%d contents %x n(%g %g %g), brute force frac %.6f "
-                        @"solid %d/%d contents %x n(%g %g %g)",
+                XCTFail("%s trace %zu: engine frac %.6f solid %d/%d contents %x n(%g %g %g), brute force frac %.6f "
+                        "solid %d/%d contents %x n(%g %g %g)",
                         name.c_str(), i, e.fraction, e.startsolid, e.allsolid, e.contents, e.normal[0], e.normal[1],
                         e.normal[2], r.fraction, r.startsolid, r.allsolid, r.contents, r.normal[0], r.normal[1],
                         r.normal[2]);
             }
         }
-        XCTAssertEqual(mismatches, 0, @"%s", name.c_str());
+        XCTAssertEqual(mismatches, 0, "%s", name.c_str());
 
         // Point contents agree at the start of every trace.
         for (const TraceCase &c : cases) {
@@ -442,7 +435,7 @@ std::vector<std::string> ExampleMapNames(const std::string &directory)
             }
             const int engine    = CM_PointContents(p.start, 0) & mask;
             const int reference = ReferenceTrace(map, p, mask).contents & mask;
-            XCTAssertEqual(engine, reference, @"%s at (%g %g %g)", name.c_str(), p.start[0], p.start[1], p.start[2]);
+            XCTAssertEqual(engine, reference, "%s at (%g %g %g)", name.c_str(), p.start[0], p.start[1], p.start[2]);
         }
         Cvar_Set2("cm_noCurves", "0", qtrue);
     }
@@ -450,11 +443,11 @@ std::vector<std::string> ExampleMapNames(const std::string &directory)
     if (update) {
         std::ofstream out(goldenPath, std::ios::trunc);
         out << fresh.str();
-        NSLog(@"wrote %s", goldenPath.c_str());
+        std::printf("wrote %s\n", goldenPath.c_str());
     }
 }
 
-- (void)testEveryRetailMapLoadsIntoTheClipModel
+FAKK_TEST(CollisionTests, testEveryRetailMapLoadsIntoTheClipModel)
 {
     FAKK_REQUIRE_RETAIL_DATA(retail);
     XCTAssertTrue(FilesystemUp(retail, MakeTempDirectory("t22r")));
@@ -464,13 +457,12 @@ std::vector<std::string> ExampleMapNames(const std::string &directory)
     list         = FS_ListFiles("maps", ".bsp", qfalse, &n);
     for (int i = 0; i < n; ++i) {
         const std::string qpath = std::string("maps/") + list[i];
-        [self loadMap:qpath];
-        XCTAssertGreaterThan(CM_NumInlineModels(), 0, @"%s", qpath.c_str());
-        XCTAssertGreaterThan(CM_NumClusters(), 0, @"%s", qpath.c_str());
+        LoadMap(qpath);
+        XCTAssertGreaterThan(CM_NumInlineModels(), 0, "%s", qpath.c_str());
+        XCTAssertGreaterThan(CM_NumClusters(), 0, "%s", qpath.c_str());
         ++count;
     }
     FS_FreeFileList(list);
     XCTAssertEqual(count, 49);
 }
 
-@end

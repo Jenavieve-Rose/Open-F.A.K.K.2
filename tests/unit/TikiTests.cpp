@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Open-F.A.K.K.2 - TIKI text and .cik cache (chunk 2.6; tests T2.5, T2.7).
 
-#import "TestSupport.h"
+#include "TestSupport.h"
 
 #include "fakk/gamedata.h"
 #include "fakk/skeletal.h"
@@ -51,19 +51,15 @@ fakk::TikiFileReader MapReader(const std::map<std::string, std::string> &files)
 
 } // namespace
 
-@interface TikiTests : XCTestCase
-@end
-
-@implementation TikiTests
 
 // T2.7: every .tik parses with no unknown keyword; references, the tolerated
 // structural slips and the .cik caches are checked against the retail data.
-- (void)testEveryRetailTikiParsesAndMatchesItsCompiledCache
+FAKK_TEST(TikiTests, testEveryRetailTikiParsesAndMatchesItsCompiledCache)
 {
     FAKK_REQUIRE_RETAIL_DATA(directory);
     fakk::GameData data;
     std::string    error;
-    XCTAssertTrue(fakk::OpenGameData(directory, data, &error), @"%s", error.c_str());
+    XCTAssertTrue(fakk::OpenGameData(directory, data, &error), "%s", error.c_str());
     const auto reader = PakReader(data);
 
     std::set<std::string> report; // warnings and missing references, reviewed in tests/golden
@@ -76,7 +72,7 @@ fakk::TikiFileReader MapReader(const std::map<std::string, std::string> &files)
                 std::vector<uint8_t> bytes;
                 fakk::CikModel       model;
                 XCTAssertTrue(pak->read(entry, bytes, &error));
-                XCTAssertTrue(fakk::LoadCik(bytes.data(), bytes.size(), model, &error), @"%s: %s", entry.name.c_str(),
+                XCTAssertTrue(fakk::LoadCik(bytes.data(), bytes.size(), model, &error), "%s: %s", entry.name.c_str(),
                               error.c_str());
                 ++cik;
                 continue;
@@ -85,9 +81,9 @@ fakk::TikiFileReader MapReader(const std::map<std::string, std::string> &files)
                 continue;
             }
             fakk::TikiModel model;
-            XCTAssertTrue(fakk::ParseTiki(entry.name, reader, model, &error), @"%s", error.c_str());
+            XCTAssertTrue(fakk::ParseTiki(entry.name, reader, model, &error), "%s", error.c_str());
             for (const fakk::TikiProblem &u : model.unknown) {
-                XCTFail(@"%s:%d %s", u.file.c_str(), u.line, u.message.c_str());
+                XCTFail("%s:%d %s", u.file.c_str(), u.line, u.message.c_str());
             }
             for (const fakk::TikiProblem &w : model.warnings) {
                 report.insert("warning " + w.file + ":" + std::to_string(w.line) + " " + w.message);
@@ -142,7 +138,7 @@ fakk::TikiFileReader MapReader(const std::map<std::string, std::string> &files)
                     fakk::SkaAnim ska;
                     if (reader(anim.file, skaText)
                         && fakk::LoadSka(reinterpret_cast<const uint8_t *>(skaText.data()), skaText.size(), ska, nullptr)) {
-                        XCTAssertEqual(static_cast<size_t>(ska.numBones), skb.bones.size(), @"%s: %s", entry.name.c_str(),
+                        XCTAssertEqual(static_cast<size_t>(ska.numBones), skb.bones.size(), "%s: %s", entry.name.c_str(),
                                        anim.file.c_str());
                         ++skeletalPairs;
                     }
@@ -159,7 +155,7 @@ fakk::TikiFileReader MapReader(const std::map<std::string, std::string> &files)
     // Files no loader can read are not used by any TIKI.
     for (const char *corrupt : {"models/monster/grawlix/marktest.ska", "models/players/newjulie/marktest.ska",
                                 "models/monster/spad/body/back/body_unhide.tan"}) {
-        XCTAssertEqual(referenced.count(corrupt), 0u, @"%s is referenced", corrupt);
+        XCTAssertEqual(referenced.count(corrupt), 0u, "%s is referenced", corrupt);
     }
 
     std::ostringstream fresh;
@@ -177,11 +173,11 @@ fakk::TikiFileReader MapReader(const std::map<std::string, std::string> &files)
         std::ifstream      in(path);
         std::ostringstream stored;
         stored << in.rdbuf();
-        XCTAssertEqual(stored.str(), fresh.str(), @"tests/golden/tiki-report.txt is out of date");
+        XCTAssertEqual(stored.str(), fresh.str(), "tests/golden/tiki-report.txt is out of date");
     }
 }
 
-- (void)testGrammar
+FAKK_TEST(TikiTests, testGrammar)
 {
     const std::map<std::string, std::string> files = {
         {"models/base.tik",
@@ -197,7 +193,7 @@ fakk::TikiFileReader MapReader(const std::map<std::string, std::string> &files)
     };
     fakk::TikiModel model;
     std::string     error;
-    XCTAssertTrue(fakk::ParseTiki("models/test.tik", MapReader(files), model, &error), @"%s", error.c_str());
+    XCTAssertTrue(fakk::ParseTiki("models/test.tik", MapReader(files), model, &error), "%s", error.c_str());
     XCTAssertTrue(model.unknown.empty());
     XCTAssertTrue(model.warnings.empty());
     XCTAssertEqual(model.scale, 0.5f);
@@ -233,14 +229,14 @@ fakk::TikiFileReader MapReader(const std::map<std::string, std::string> &files)
     XCTAssertEqual(client[5].frame, fakk::kTikiFrameLast);
 }
 
-- (void)testUnknownKeywordsAreReportedAndErrorsFail
+FAKK_TEST(TikiTests, testUnknownKeywordsAreReportedAndErrorsFail)
 {
     std::map<std::string, std::string> files = {
         {"a.tik", "setup\n{\n  scale 1\n  sparkle 3\n  surface s glitter\n}\nanimations\n{\n  idle i.ska shiny\n}\n"},
     };
     fakk::TikiModel model;
     std::string     error;
-    XCTAssertTrue(fakk::ParseTiki("a.tik", MapReader(files), model, &error), @"%s", error.c_str());
+    XCTAssertTrue(fakk::ParseTiki("a.tik", MapReader(files), model, &error), "%s", error.c_str());
     XCTAssertEqual(model.unknown.size(), 3u);
 
     const char *bad[] = {
@@ -253,12 +249,12 @@ fakk::TikiFileReader MapReader(const std::map<std::string, std::string> &files)
     };
     for (const char *text : bad) {
         files["a.tik"] = text;
-        XCTAssertFalse(fakk::ParseTiki("a.tik", MapReader(files), model, &error), @"accepted: %s", text);
+        XCTAssertFalse(fakk::ParseTiki("a.tik", MapReader(files), model, &error), "accepted: %s", text);
     }
 
     // The end of the file closes open blocks, with a warning.
     files["a.tik"] = "animations\n{\n  idle i.ska\n  {\n    server\n    {\n      first anim idle\n";
-    XCTAssertTrue(fakk::ParseTiki("a.tik", MapReader(files), model, &error), @"%s", error.c_str());
+    XCTAssertTrue(fakk::ParseTiki("a.tik", MapReader(files), model, &error), "%s", error.c_str());
     XCTAssertEqual(model.anims.size(), 1u);
     XCTAssertEqual(model.warnings.size(), 3u);
 
@@ -271,7 +267,7 @@ fakk::TikiFileReader MapReader(const std::map<std::string, std::string> &files)
     XCTAssertFalse(fakk::ParseTiki("a.tik", MapReader(files), model, &error));
 }
 
-- (void)testMalformedCikIsRefused
+FAKK_TEST(TikiTests, testMalformedCikIsRefused)
 {
     std::vector<uint8_t> junk(400, 0);
     fakk::CikModel       model;
@@ -284,4 +280,3 @@ fakk::TikiFileReader MapReader(const std::map<std::string, std::string> &files)
     XCTAssertFalse(fakk::LoadCik(junk.data(), junk.size(), model, &error));
 }
 
-@end
