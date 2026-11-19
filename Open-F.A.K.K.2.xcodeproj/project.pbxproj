@@ -53,6 +53,7 @@
 		60F8D0EF1A847BDF5AD449CB /* huffman.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 2D4C99F7431FB883533B9C8A /* huffman.cpp */; };
 		6113EBAD32FCA47DB4F28BAE /* cm_trace_obfuscation.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 7AF520580FD3D011178F5378 /* cm_trace_obfuscation.cpp */; };
 		613212D4C4FC3F6FB33D8180 /* sys_local.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = 2A78072F3C22CA75A5AF7D74 /* sys_local.h */; };
+		618D7F24F2E70ADE139B2037 /* shader.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 729EA95572E0E590591512C5 /* shader.cpp */; };
 		64595FFD175487EC89949ABA /* libz.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = 14EF5497821DC5AECA9D2CCD /* libz.tbd */; };
 		656CFAB5A2192CFA7BFA2C07 /* FormatHeaderTests.mm in Sources */ = {isa = PBXBuildFile; fileRef = BBDE18C333C51AAF28FD55CC /* FormatHeaderTests.mm */; };
 		692BBEDA0969B6314380B361 /* bytes.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = 3DB6A37EEDACEEDF75711BE1 /* bytes.h */; };
@@ -70,6 +71,7 @@
 		830ECE2D5667B99B67D9C3F0 /* cm_terrain.c in Sources */ = {isa = PBXBuildFile; fileRef = 7E4D96DB9C0AEFC1F9DA73AB /* cm_terrain.c */; };
 		842AFFA6B5FB79EDF67E54CD /* cm_polylib.c in Sources */ = {isa = PBXBuildFile; fileRef = 2E1D03E3BFF940928C906CEE /* cm_polylib.c */; };
 		84FD0A4212D97A44BEB19096 /* sys_main_new.c in Sources */ = {isa = PBXBuildFile; fileRef = CEBEA8BF54831CE707A4796B /* sys_main_new.c */; };
+		86A807A0CB00819DB708A4E6 /* shader.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = C07605FACA6E33D186A6AD93 /* shader.h */; };
 		89B79EF415A338EEAA285AF4 /* sys_unix.c in Sources */ = {isa = PBXBuildFile; fileRef = 8DDCDD3719BFA2F8BD32DDCF /* sys_unix.c */; };
 		8C8963380A3014638996ADEE /* cm_local.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = AAAA1A94D9FC8967C6385C2D /* cm_local.h */; };
 		8D6E64DF397512B398D93F35 /* gamedata.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = A32F46C43B3911D2112EAB37 /* gamedata.h */; };
@@ -126,6 +128,7 @@
 		EFAC1509FBF87D452416EAC6 /* sv_ccmds.c in Sources */ = {isa = PBXBuildFile; fileRef = 4949F6DF123534659D975873 /* sv_ccmds.c */; };
 		F05254F17E85E2898B81E7A3 /* tan.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 3097C248B37D73F741B7D88E /* tan.cpp */; };
 		F9BDB2761C493704E71623E2 /* pak.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A1D2E506A11D51FD65556556 /* pak.cpp */; };
+		F9F37A5438C3A7C03C2A5C4F /* ShaderTests.mm in Sources */ = {isa = PBXBuildFile; fileRef = 8B825A174CFE430C56B9021F /* ShaderTests.mm */; };
 		FC2BE1C29FBFE50639BE25B8 /* alias.c in Sources */ = {isa = PBXBuildFile; fileRef = 14911F21F460B793837DF9A5 /* alias.c */; };
 		FD22FBEA8DB4688A9305F9D8 /* Cocoa.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A6F6E4B009D653DDDDDB0EF9 /* Cocoa.framework */; };
 		FE303E26B093246D0ED5499C /* null_snddma.c in Sources */ = {isa = PBXBuildFile; fileRef = 91E1F4842624962C96856B7C /* null_snddma.c */; };
@@ -230,6 +233,7 @@
 				1A2A9463A70CC2D63F9C9D7F /* pak.h in CopyFiles */,
 				34D3DBFB0A17DB43CF569608 /* save.h in CopyFiles */,
 				3BFD9685F5F7FB9C85950601 /* script.h in CopyFiles */,
+				86A807A0CB00819DB708A4E6 /* shader.h in CopyFiles */,
 				AD180E39D163214E3CFF9FF2 /* skeletal.h in CopyFiles */,
 				19BF0ABF46CF794E3B43163F /* tan.h in CopyFiles */,
 				7C683D751A89B25BCA4313F2 /* tiki.h in CopyFiles */,
@@ -298,6 +302,7 @@
 		69F0B48F95D28EAE1AD18002 /* ioapi.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = ioapi.h; sourceTree = "<group>"; };
 		6A1C491C6512F901A9279005 /* sv_game.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = sv_game.c; sourceTree = "<group>"; };
 		6EDFB0943330A659E6314F9F /* md5.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = md5.c; sourceTree = "<group>"; };
+		729EA95572E0E590591512C5 /* shader.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = shader.cpp; sourceTree = "<group>"; };
 		73C3A97954A9F3E15F9A23EC /* script.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = script.h; sourceTree = "<group>"; };
 		760AB14D9FFD4FADA853704C /* AppShellUITests.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = AppShellUITests.m; sourceTree = "<group>"; };
 		78538EB6B4A112EF26D0F2C7 /* cm_patch.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = cm_patch.c; sourceTree = "<group>"; };
@@ -311,6 +316,7 @@
 		88DCDD80351EC629BA71C38A /* unzip.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = unzip.h; sourceTree = "<group>"; };
 		89B4025B5ACFBCEAE4C48D92 /* cm_trace.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = cm_trace.c; sourceTree = "<group>"; };
 		8A825C571448DF0E2006D7FA /* main.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = main.mm; sourceTree = "<group>"; };
+		8B825A174CFE430C56B9021F /* ShaderTests.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = ShaderTests.mm; sourceTree = "<group>"; };
 		8CF84656E3940F27D1B503FC /* skeletal.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = skeletal.h; sourceTree = "<group>"; };
 		8DDCDD3719BFA2F8BD32DDCF /* sys_unix.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = sys_unix.c; sourceTree = "<group>"; };
 		91B8B1B7DBC0FECFDC94059A /* sys_loadlib.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = sys_loadlib.h; sourceTree = "<group>"; };
@@ -342,6 +348,7 @@
 		BBDE18C333C51AAF28FD55CC /* FormatHeaderTests.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = FormatHeaderTests.mm; sourceTree = "<group>"; };
 		BBF60022B11F42CDE0FE4061 /* q_platform.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = q_platform.h; sourceTree = "<group>"; };
 		BD29BFFB984FE2BFA113966C /* cm_patch.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = cm_patch.h; sourceTree = "<group>"; };
+		C07605FACA6E33D186A6AD93 /* shader.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = shader.h; sourceTree = "<group>"; };
 		C1B4A638EC7474FC8815DA39 /* alias.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = alias.h; sourceTree = "<group>"; };
 		C27C4B4DA0C9282E77974627 /* skeletal.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = skeletal.cpp; sourceTree = "<group>"; };
 		C567BDFD20A771D0E6987088 /* files.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = files.cpp; sourceTree = "<group>"; };
@@ -469,6 +476,7 @@
 				A1D2E506A11D51FD65556556 /* pak.cpp */,
 				53F52983732C8A50E4F92DF1 /* save.cpp */,
 				E2B726D8BCEF1B5925A455AE /* script.cpp */,
+				729EA95572E0E590591512C5 /* shader.cpp */,
 				C27C4B4DA0C9282E77974627 /* skeletal.cpp */,
 				3097C248B37D73F741B7D88E /* tan.cpp */,
 				37B61DA57579061DA5A7CBE4 /* tiki.cpp */,
@@ -488,6 +496,7 @@
 				9A2F0A54C1E81B485D5ABB46 /* pak.h */,
 				3C54E230F83D702E2D0139B6 /* save.h */,
 				73C3A97954A9F3E15F9A23EC /* script.h */,
+				C07605FACA6E33D186A6AD93 /* shader.h */,
 				8CF84656E3940F27D1B503FC /* skeletal.h */,
 				0F70268DE906BA94440F3DD5 /* tan.h */,
 				09B1F8D91D725E85D626A533 /* tiki.h */,
@@ -555,6 +564,7 @@
 				B93BDA5822EEDF8EE0F32AA4 /* RetailDataTests.mm */,
 				F22300CA894011B7F65C9A5E /* RetailSaveTests.mm */,
 				DBF2FCEA280C0D1CF84E5911 /* SaveFormatTests.mm */,
+				8B825A174CFE430C56B9021F /* ShaderTests.mm */,
 				A79C4B6448519AAEA19F7519 /* TestSupport.h */,
 				2A514EDDC408B5494F6C6529 /* TestSupport.mm */,
 				2ACDD551AFFC5930765A186B /* TikiTests.mm */,
@@ -967,6 +977,7 @@
 				25787E42E99BC1C741C3A75C /* RetailDataTests.mm in Sources */,
 				B9CE0D210FD44E488FB87BFC /* RetailSaveTests.mm in Sources */,
 				9AB2A40E6353094647A1F2D0 /* SaveFormatTests.mm in Sources */,
+				F9F37A5438C3A7C03C2A5C4F /* ShaderTests.mm in Sources */,
 				32FF9962349C804973D28C4E /* TestSupport.mm in Sources */,
 				8EE22E4F68CBFFA95D9293ED /* TikiTests.mm in Sources */,
 				6D3F200BB723FB708CD08BC3 /* VulkanProbeTests.mm in Sources */,
@@ -984,6 +995,7 @@
 				F9BDB2761C493704E71623E2 /* pak.cpp in Sources */,
 				BF2548792ACC1F138A2E6340 /* save.cpp in Sources */,
 				4A219954B234593CFD6768ED /* script.cpp in Sources */,
+				618D7F24F2E70ADE139B2037 /* shader.cpp in Sources */,
 				033510425B847FE7C915141C /* skeletal.cpp in Sources */,
 				F05254F17E85E2898B81E7A3 /* tan.cpp in Sources */,
 				DED2DBDC1184600E77089E26 /* tiki.cpp in Sources */,

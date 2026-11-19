@@ -1,0 +1,143 @@
+# Open-F.A.K.K.2 shader report (test T2.8, ShaderTests.mm).
+# Lines the retail renderer would not recognise (it printed 'unknown ... parameter' for
+# each), shader names no script or image answers (drawn with the default shader), and
+# images the scripts name that the data lacks. Reviewed; all are faults in Ritual's data.
+duplicate definitions: 111
+missing image gfx/2d/smallchars.tga <- scripts/gfx.shader gfx/2d/smallchars
+missing image models/animals/butterfly/butterfly.tga <- scripts/e1amodels.shader butterfly
+missing image models/fx/edensky/edenmount.tga <- scripts/e1amodels.shader edenmount
+missing image models/monster/spinningplant/spinningplant4.tga <- scripts/e1amodels.shader spinningplant4
+missing image models/obj/curtain/curtaincinch.tga <- scripts/e1amodels.shader models/obj/curtain/curtaincinch
+missing image models/obj/curtain/curtaindrape.tga <- scripts/e1amodels.shader models/obj/curtain/curtaindrape
+missing image models/obj/curtain/curtainshut.tga <- scripts/e1amodels.shader models/obj/curtain/curtainshut
+missing image models/plants/swplant/swplant2/swplant2a.tga <- scripts/e1amodels.shader swplant2
+missing image models/players/julie/julia2.tga <- scripts/beau.shader swordjulie
+missing image models/players/julie/julie.tga <- scripts/mph.shader head_hair_bangs
+missing image models/players/newjulie/julie1_jungle.tga <- scripts/jungle.shader junglebootlights
+missing image models/players/newjulie/julie1_jungle.tga <- scripts/jungle.shader junglespikes
+missing image models/players/newjulie/julie3_jungle.tga <- scripts/jungle.shader jungleglasses
+missing image textures/eden/edenmount.tga <- scripts/phook.shader textures/eden/edenmount
+missing image textures/eden/elec_blue2.tga <- scripts/eden_base.shader textures/eden/oraclewall5c
+missing image textures/eden/fl_street5.tga <- scripts/eden_density.shader textures/eden/fl_street5
+missing image textures/eden/wl_edendoor4.tga <- scripts/eden_base.shader textures/eden/wl_edendoor4_unlocked
+missing image textures/jack/cloud3.tga <- scripts/phook.shader textures/phook/ground_cloud
+missing image textures/kilt_texpack03/kilt_bloody_bricks1.tga <- scripts/maf2-details.shader textures/kilt_texpack03/kilt_bloody_bricks1_detail
+missing image textures/kilt_texpack03/kilt_bloody_fence.tga <- scripts/maf204_a.shader textures/kilt_texpack03/kilt_bloody_fence
+missing image textures/kilt_texpack03/kilt_gate_09.tga <- scripts/maf204_a.shader textures/kilt_texpack03/kilt_gate_09
+missing image textures/kilt_texpack03/kilt_metal_floor1.tga <- scripts/maf2-details.shader textures/kilt_texpack03/kilt_metal_floor1_detail
+missing image textures/kilt_texpack03/kilt_metal_floor2.tga <- scripts/maf2-details.shader textures/kilt_texpack03/kilt_metal_floor2_detail
+missing image textures/kilt_texpack03/kilt_scale_brdr1.tga <- scripts/maf2-details_a.shader textures/kilt_texpack03/kilt_scale_brdr1_detail
+missing image textures/kilt_texpack03/pipes02_glass.tga <- scripts/maf204_a.shader textures/kilt_texpack03/pipes02_glass-a
+missing image textures/maf201/kilt_iceblade_bld.tga <- scripts/maf201.shader textures/maf201/kilt_iceblade_bld
+missing image textures/maf201/kilt_lavaclouds2.tga <- scripts/maf201.shader textures/maf201/kilt_lavaclouds2
+missing image textures/maf201/kilt_lavastars.tga <- scripts/maf201.shader textures/maf201/kilt_lavaclouds2
+missing image textures/maf201/kilt_lavastars.tga <- scripts/maf201.shader textures/maf201/kilt_lavastars
+missing image textures/maf201/kilt_redwarp.tga <- scripts/maf201.shader textures/maf201/kilt_redwarp
+missing image textures/maf201/kilt_sawblade1.tga <- scripts/maf201.shader textures/maf201/kilt_sawblade1
+missing image textures/maf201/kilt_slimage_bars1.tga <- scripts/maf201.shader textures/maf201/kilt_slimage_bars1
+missing image textures/maf201/kilt_slimagebottom1_brdr2.tga <- scripts/maf2-details.shader textures/maf201/kilt_slimagebottom1_brdr2_detail
+missing image textures/maf201/swamp_pads2.tga <- scripts/maf201.shader textures/maf201/swamp_pads2
+missing image textures/maf201/web01.tga <- scripts/maf201.shader textures/maf201/web01
+missing image textures/maf201/web02.tga <- scripts/maf201.shader textures/maf201/web02
+missing image textures/maf201/web03.tga <- scripts/maf201.shader textures/maf201/web03
+missing image textures/maf204/kilt_shield_fx2.tga <- scripts/maf204_a.shader textures/maf204/kilt_shield_fx
+missing image textures/maf204/shield_fx1.tga <- scripts/maf204_a.shader textures/maf204/kilt_shield_fx
+missing image textures/maf204/shield_fx2.tga <- scripts/maf204_a.shader textures/maf204/kilt_shield_fx
+missing image textures/maf204/shield_fx3.tga <- scripts/maf204_a.shader textures/maf204/kilt_shield_fx
+missing image textures/maf205/kilt_brick_neutral_trm3.tga <- scripts/maf2-details.shader textures/maf205/kilt_brick_neutral_trm3_detail
+missing image textures/maf205/water_bloody1.tga <- scripts/maf2-details.shader textures/maf205/water_bloody1_detail
+missing image textures/maf206/cloud_overlay.tga <- scripts/maf206.shader textures/maf206/clouds_moving2
+missing image textures/maf206/cloud_overlay.tga <- scripts/maf206.shader textures/maf206/clouds_moving3
+missing image textures/maf206/cloud_overlay.tga <- scripts/maf206.shader textures/maf206/clouds_moving4
+missing image textures/maf206/clouds.tga <- scripts/maf206.shader textures/maf206/clouds
+missing image textures/maf206/clouds.tga <- scripts/maf206.shader textures/maf206/clouds_moving
+missing image textures/maf206/clouds.tga <- scripts/maf206.shader textures/maf206/clouds_moving2
+missing image textures/maf206/clouds.tga <- scripts/maf206.shader textures/maf206/clouds_moving3
+missing image textures/maf206/clouds.tga <- scripts/maf206.shader textures/maf206/clouds_moving4
+missing image textures/maf206/flame_swirl_final.tga <- scripts/maf206.shader textures/maf206/flame_swirl_final
+missing image textures/maf206/kilt_bloodywall2_brdr_skls.tga <- scripts/maf2-details.shader textures/maf206/kilt_bloodywall2_brdr_skls_detail
+missing image textures/maf206/skulls_cement_rock1.tga <- scripts/maf2-details.shader textures/maf206/skulls_cement_rock1_detail
+missing image textures/maf207/arches02.tga <- scripts/maf2-details.shader textures/maf207/arches02_detail
+missing image textures/maf207/dark_stone1.tga <- scripts/maf2-details.shader textures/maf207/dark_stone1_detail
+missing image textures/maf207/dark_stone1_goyles7.tga <- scripts/maf2-details.shader textures/maf207/dark_stone1_goyles7_detail
+missing image textures/maf207/dark_stone1_goyles8.tga <- scripts/maf2-details.shader textures/maf207/dark_stone1_goyles8_detail
+missing image textures/maf207/dark_stone1_skls_trm.tga <- scripts/maf2-details.shader textures/maf207/dark_stone1_skls_trm_detail
+missing image textures/maf207/dark_stone2_skls.tga <- scripts/maf2-details.shader textures/maf207/dark_stone2_skls_detail
+missing image textures/maf207/dark_stone_lion.tga <- scripts/maf2-details.shader textures/maf207/dark_stone_lion_detail
+missing image textures/maf207/rock_flsh_brdr3_rck1.tga <- scripts/maf2-details.shader textures/maf207/rock_flsh_brdr3_rck1_detail
+missing image textures/maf207/rock_flsh_brdr3_rck6.tga <- scripts/maf2-details.shader textures/maf207/rock_flsh_brdr3_rck6_detail
+missing image textures/maf207/rock_stone_heads1.tga <- scripts/maf2-details.shader textures/maf207/rock_stone_heads1_detail
+missing image textures/maf207/skull_chunks_terrain2_edge3.tga <- scripts/maf2-details.shader textures/maf207/skull_chunks_terrain2_edge3_detail
+missing image textures/maf207/skull_chunks_terrain2_edge4.tga <- scripts/maf2-details.shader textures/maf207/skull_chunks_terrain2_edge4_detail
+missing image textures/maf207/skull_chunks_terrain2_edge5.tga <- scripts/maf2-details.shader textures/maf207/skull_chunks_terrain2_edge5_detail
+missing image textures/maf207/stone_floor_brown1.tga <- scripts/maf2-details.shader textures/maf207/stone_floor_brown1_detail
+missing image textures/maf207/stone_wall_brown2.tga <- scripts/maf2-details.shader textures/maf207/stone_wall_brown2_climb_detail
+missing image textures/maf207/wooden_web_door1.tga <- scripts/maf2-details.shader textures/maf207/wooden_web_door1_detail
+missing image textures/maf209/bloody_skls_fetus1.tga <- scripts/maf2-details_a.shader textures/maf209/bloody_skls_fetus1_detail
+missing image textures/maf209/bloody_skls_fetus2.tga <- scripts/maf2-details_a.shader textures/maf209/bloody_skls_fetus2_detail
+missing image textures/maf209/bloody_skls_fetus3.tga <- scripts/maf2-details_a.shader textures/maf209/bloody_skls_fetus3_detail
+missing image textures/maf209/floor_tile.tga <- scripts/maf2-details.shader textures/maf209/floor_tile_detail
+missing image textures/maf209/floor_tile_edge2.tga <- scripts/maf2-details.shader textures/maf209/floor_tile_edge2_detail
+missing image textures/maf209/floor_tile_edge2b.tga <- scripts/maf2-details.shader textures/maf209/floor_tile_edge2b_detail
+missing image textures/maf209/kilt_brick_neutral_trm3.tga <- scripts/maf2-details_a.shader textures/maf209/kilt_brick_neutral_trm3_detail
+missing image textures/maf209/rock_base_fetus2.tga <- scripts/maf2-details_a.shader textures/maf209/rock_base_fetus2_detail
+missing image textures/maf209/rock_base_fetus3.tga <- scripts/maf2-details_a.shader textures/maf209/rock_base_fetus3_detail
+missing image textures/maf209/rock_base_fetus_bloody1.tga <- scripts/maf2-details_a.shader textures/maf209/rock_base_fetus_bloody1_detail
+missing image textures/maf209/water_bloody1.tga <- scripts/maf2-details_a.shader textures/maf209/water_bloody1_detail
+missing image textures/menu/b_driver.tga <- scripts/menu.shader textures/menu/b_driver_selected
+missing image textures/phook/unrealsky_east.tga <- scripts/phook.shader textures/phook/unrealsky_east
+missing image textures/phook/unrealsky_north.tga <- scripts/phook.shader textures/phook/unrealsky_north
+missing image textures/phook/unrealsky_south.tga <- scripts/phook.shader textures/phook/unrealsky_south
+missing image textures/phook/unrealsky_west.tga <- scripts/phook.shader textures/phook/unrealsky_west
+missing image textures/sprites/lochbloodsmoke-0001.tga <- scripts/sprites.shader lochbloodsmoke
+missing image textures/sprites/lochbloodsmoke-0002.tga <- scripts/sprites.shader lochbloodsmoke
+missing image textures/sprites/lochbloodsmoke-0003.tga <- scripts/sprites.shader lochbloodsmoke
+missing image textures/sprites/lochbloodsmoke-0004.tga <- scripts/sprites.shader lochbloodsmoke
+missing image textures/swamps/fl_swampwater3.tga <- scripts/phook.shader textures/phook/wa_gruff_test
+missing image textures/swamps/fl_swampwater3.tga <- scripts/water_base.shader textures/water/water_swirl
+missing image textures/under/wl_cave_under_trans.tga <- scripts/rob.shader textures/under/wl_cave_under_trans
+missing image textures/we_cemetary/wa_add3.tga <- scripts/phook.shader textures/we_cemetary/wl_slime_2
+missing image textures/we_cemetary/wl_slime_2.tga <- scripts/phook.shader textures/we_cemetary/wl_slime_2
+missing image textures/we_cemetary_test/metal_red.tga <- scripts/metals.shader textures/we_cemetary_test/wavy_slime
+missing image textures/we_cemetary_test/watermetal.tga <- scripts/water_base.shader textures/lochnar/water_pedestal
+missing image textures/zor/lilypad.tga <- scripts/zor.shader textures/zor/lilypad
+missing image textures/zor/statuestone2.tga <- scripts/lord.shader textures/lochnar/bloodskin
+missing image textures/zor/swvinescum.tga <- scripts/zor.shader textures/zor/swvinescum
+missing image textures/zor/water1.tga <- scripts/mark.shader textures/test_deform
+missing image textures/zor/water1.tga <- scripts/mark.shader textures/test_offset
+missing image textures/zor/water1.tga <- scripts/mark.shader textures/test_rotate
+missing image textures/zor/water1.tga <- scripts/mark.shader textures/test_trans
+unknown scripts/beau.shader:3 crank: unknown general keyword 'map'
+unknown scripts/beau.shader:4 crank: unknown general keyword 'blendFunc'
+unknown scripts/beau.shader:5 crank: unknown general keyword 'rgbGen'
+unknown scripts/sprites.shader:794 textures/aldiewater: unknown general keyword 'deform'
+unresolved '' <- maps/swamp3.bsp
+unresolved 'textures/(0' <- maps/bcl_assault.bsp
+unresolved 'textures/notexture' <- maps/bcl_escape.bsp
+unresolved 'textures/sky/cliffsky' <- maps/zoo.bsp
+unresolved model shader 'claw.tga' <- models/monster/claw/claw.tik
+unresolved model shader 'creeper1.tga' <- models/monster/creeper/creeper.tik
+unresolved model shader 'creeper2.tga' <- models/monster/creeper/creeper.tik
+unresolved model shader 'models/fx/fx_obidiah/pillow1.tga' <- models/fx_obidiah.tik
+unresolved model shader 'models/grawlix/grawlix1.tga' <- models/monster/grawlix/grawlix.tik
+unresolved model shader 'models/grawlix/grawlix2.tga' <- models/monster/grawlix/grawlix.tik
+unresolved model shader 'models/monster/hatchling/hatchling.tga' <- models/hatchling.tik
+unresolved model shader 'models/monster/horde/horde.tga' <- models/htest.tik
+unresolved model shader 'models/obj/clutter/edenmetal1.tga' <- models/obj_clutter4.tik
+unresolved model shader 'models/statuefem/statuefem1.tga' <- models/obj/statuefem/statuefem.tik
+unresolved model shader 'models/statuefem/statuefem2.tga' <- models/obj/statuefem/statuefem.tik
+unresolved model shader 'monster/gasyerass2/gasyerass2.tga' <- models/ammo_gasplant.tik
+unresolved model shader 'sb1.tga' <- models/monster/suckblow/sb.tik
+unresolved model shader 'spinplant_body.tga' <- models/monster/spinningplant/spinningplant.tik
+unresolved model shader 'spinplant_leaves.tga' <- models/monster/spinningplant/spinningleaves.tik
+unresolved model shader 'statueb1.tga' <- models/obj/bloodstatue/statueb.tik
+unresolved model shader 'tikiglow_blue' <- models/item_tikismall_blue.tik
+unresolved model shader 'tikiglow_green' <- models/item_tikismall_green.tik
+unresolved model shader 'tikiglow_yellow' <- models/item_tikismall_yellow.tik
+unresolved model shader 'tikismall_blue' <- models/item_tikismall_blue.tik
+unresolved model shader 'tikismall_green' <- models/item_tikismall_green.tik
+unresolved model shader 'tikismall_yellow' <- models/item_tikismall_yellow.tik
+unresolved model shader 'tr_body.tga' <- models/monster/trangler/tr_body.tik
+unresolved model shader 'tr_flower.tga' <- models/monster/trangler/tr_flower.tik
+unresolved model shader 'tr_vine.tga' <- models/monster/trangler/tr_vine.tik
+unresolved model shader 'vymith.tga' <- models/monster/vymith/vymith.tik
