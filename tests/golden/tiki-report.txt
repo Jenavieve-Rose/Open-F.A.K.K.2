@@ -1,0 +1,106 @@
+# Open-F.A.K.K.2 TIKI report (test T2.7, TikiTests.mm).
+# Structure the retail parser tolerated, references to files the retail data does
+# not contain, and compiled caches that disagree with their text. Reviewed; every
+# line is a fault in Ritual's data, not in the parser.
+cache differs models/gruff.cik
+cache differs models/obj_bcl.cik
+missing _walk.tan <- models/monster/vymith/vymith.tik
+missing body_bite.tan <- models/monster/trangler/tr_body.tik
+missing body_chew.tan <- models/monster/trangler/tr_body.tik
+missing body_close.tan <- models/monster/trangler/tr_body.tik
+missing body_death.tan <- models/monster/trangler/tr_body.tik
+missing body_idleclosed.tan <- models/monster/trangler/tr_body.tik
+missing body_idleopen.tan <- models/monster/trangler/tr_body.tik
+missing body_open.tan <- models/monster/trangler/tr_body.tik
+missing body_painclosed.tan <- models/monster/trangler/tr_body.tik
+missing body_painopen.tan <- models/monster/trangler/tr_body.tik
+missing body_quiver.tan <- models/monster/trangler/tr_body.tik
+missing claw_idle.tan <- models/monster/claw/claw.tik
+missing claw_strike.tan <- models/monster/claw/claw.tik
+missing creeper_attack1.tan <- models/monster/creeper/creeper.tik
+missing creeper_attack2.tan <- models/monster/creeper/creeper.tik
+missing creeper_attack3.tan <- models/monster/creeper/creeper.tik
+missing creeper_attack4.tan <- models/monster/creeper/creeper.tik
+missing creeper_block.tan <- models/monster/creeper/creeper.tik
+missing creeper_death1.tan <- models/monster/creeper/creeper.tik
+missing creeper_death2.tan <- models/monster/creeper/creeper.tik
+missing creeper_death3.tan <- models/monster/creeper/creeper.tik
+missing creeper_graze.tan <- models/monster/creeper/creeper.tik
+missing creeper_hide.tan <- models/monster/creeper/creeper.tik
+missing creeper_idle1.tan <- models/monster/creeper/creeper.tik
+missing creeper_jump.tan <- models/monster/creeper/creeper.tik
+missing creeper_pain1.tan <- models/monster/creeper/creeper.tik
+missing creeper_pain2.tan <- models/monster/creeper/creeper.tik
+missing creeper_run.tan <- models/monster/creeper/creeper.tik
+missing creeper_stepleft.tan <- models/monster/creeper/creeper.tik
+missing creeper_stepright.tan <- models/monster/creeper/creeper.tik
+missing flower_deathchop.tan <- models/monster/trangler/tr_flower.tik
+missing flower_deathwilt.tan <- models/monster/trangler/tr_flower.tik
+missing flower_hide.tan <- models/monster/trangler/tr_flower.tik
+missing flower_hiding.tan <- models/monster/trangler/tr_flower.tik
+missing flower_idleup.tan <- models/monster/trangler/tr_flower.tik
+missing flower_pain.tan <- models/monster/trangler/tr_flower.tik
+missing flower_unhide.tan <- models/monster/trangler/tr_flower.tik
+missing models/grawlix/grawlix_charge1.tan <- models/monster/grawlix/grawlix.tik
+missing models/grawlix/grawlix_jump.tan <- models/monster/grawlix/grawlix.tik
+missing models/grawlix/grawlix_taunt.tan <- models/monster/grawlix/grawlix.tik
+missing models/lochnar/idle.tan <- models/lochnar.tik
+missing models/lochnar/lochnar.tan <- models/lochnar.tik
+missing models/npc/gruff/sit_gesture1.ska <- models/gruff.tik
+missing models/statuefem/statuefem.tan <- models/obj/statuefem/statuefem.tik
+missing sb_closing.tan <- models/monster/suckblow/sb.tik
+missing sb_death.tan <- models/monster/suckblow/sb.tik
+missing sb_digest.tan <- models/monster/suckblow/sb.tik
+missing sb_digest_to_open.tan <- models/monster/suckblow/sb.tik
+missing sb_idle_closed.tan <- models/monster/suckblow/sb.tik
+missing sb_open.tan <- models/monster/suckblow/sb.tik
+missing sb_opening.tan <- models/monster/suckblow/sb.tik
+missing sb_spit.tan <- models/monster/suckblow/sb.tik
+missing spinleaves_idle.tan <- models/monster/spinningplant/spinningleaves.tik
+missing spinplant_idle.tan <- models/monster/spinningplant/spinningplant.tik
+missing spinplant_spin.tan <- models/monster/spinningplant/spinningplant.tik
+missing spinplant_spindown.tan <- models/monster/spinningplant/spinningplant.tik
+missing spinplant_spinup.tan <- models/monster/spinningplant/spinningplant.tik
+missing statueb.tan <- models/obj/bloodstatue/statueb.tik
+missing vine_death.tan <- models/monster/trangler/tr_vine.tik
+missing vine_down2ready.tan <- models/monster/trangler/tr_vine.tik
+missing vine_feed.tan <- models/monster/trangler/tr_vine.tik
+missing vine_feed2ready.tan <- models/monster/trangler/tr_vine.tik
+missing vine_idleangry.tan <- models/monster/trangler/tr_vine.tik
+missing vine_idledown.tan <- models/monster/trangler/tr_vine.tik
+missing vine_idleready.tan <- models/monster/trangler/tr_vine.tik
+missing vine_pain.tan <- models/monster/trangler/tr_vine.tik
+missing vine_raise.tan <- models/monster/trangler/tr_vine.tik
+missing vine_ready2angry.tan <- models/monster/trangler/tr_vine.tik
+missing vine_ready2idledown.tan <- models/monster/trangler/tr_vine.tik
+missing vine_strike.tan <- models/monster/trangler/tr_vine.tik
+missing vymith_eatidle.tan <- models/monster/vymith/vymith.tik
+missing vymith_fly.tan <- models/monster/vymith/vymith.tik
+missing vymith_flyattack.tan <- models/monster/vymith/vymith.tik
+missing vymith_groundattack.tan <- models/monster/vymith/vymith.tik
+missing vymith_jump.tan <- models/monster/vymith/vymith.tik
+missing vymith_lookidle.tan <- models/monster/vymith/vymith.tik
+warning models/admin_backup.obj_fountain2.tik:190 animations closed by the end of the file
+warning models/badgirl_easy.tik:362 animations closed by the end of the file
+warning models/badgirl_hard.tik:361 animations closed by the end of the file
+warning models/badgirl_med.tik:361 animations closed by the end of the file
+warning models/bcl_cr_fireshoot.tik:164 '{' skipped inside an animation block
+warning models/bcl_cr_fireshoot.tik:166 'pain1' skipped inside an animation block
+warning models/bcl_cr_fireshoot.tik:177 'ranged' skipped inside an animation block
+warning models/bcl_cr_fireshoot.tik:193 animations closed by the end of the file
+warning models/fx_dirtstep.tik:28 command 'cache' has no frame number; it runs at frame 0
+warning models/fx_dirtstep.tik:29 command 'cache' has no frame number; it runs at frame 0
+warning models/fx_dirtstep.tik:30 command 'cache' has no frame number; it runs at frame 0
+warning models/fx_elec.tik:57 animations closed by the end of the file
+warning models/fx_elecstrike.tik:59 animation block closed by the end of the file
+warning models/fx_elecstrike.tik:59 animations closed by the end of the file
+warning models/fx_helix.tik:58 animations closed by the end of the file
+warning models/fx_helix2.tik:54 animations closed by the end of the file
+warning models/fx_tikihead.tik:73 ( inside an open group
+warning models/gasyerass2.tik:84 ) with no open group
+warning models/harvester.tik:538 animations closed by the end of the file
+warning models/harvwork.tik:189 animations closed by the end of the file
+warning models/obj_dropship.tik:172 animations closed by the end of the file
+warning models/obj_fountain2.tik:62 animations closed by the end of the file
+warning models/otto.tik:96 stray } at the top level
+warning models/otto.tik:98 stray } at the top level
