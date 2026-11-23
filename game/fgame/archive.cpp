@@ -538,7 +538,9 @@ inline size_t Archiver::ReadSize
    )
 
    {
-   size_t s;
+   // Open-F.A.K.K.2: sizes are 32 bits on disk, as in Ritual's 32-bit
+   // build, whatever size_t is on this system.
+   unsigned int s;
 
    s = 0;
    if ( !fileerror )
@@ -575,7 +577,10 @@ inline void Archiver::WriteSize
    )
 
    {
-   gi.FS_Write( &size, sizeof( size ), file );
+   // Open-F.A.K.K.2: 32 bits on disk (see ReadSize)
+   unsigned int s = ( unsigned int )size;
+
+   gi.FS_Write( &s, sizeof( s ), file );
    }
 
 inline int Archiver::ReadType
@@ -682,6 +687,13 @@ void Archiver::Archive##func								\
 	ArchiveData( ARC_##func, v, sizeof( type ) );	\
 	}
 
+	// Open-F.A.K.K.2 (chunk 3.5): these go to disk as their in-memory bytes;
+	// each keeps the size it had in Ritual's 32-bit build on every system.
+	static_assert( sizeof( Vector ) == 12 && sizeof( Quat ) == 16, "archived vector types" );
+	static_assert( sizeof( int ) == 4 && sizeof( unsigned ) == 4 && sizeof( short ) == 2, "archived integers" );
+	static_assert( sizeof( float ) == 4 && sizeof( double ) == 8, "archived floats" );
+	static_assert( sizeof( qboolean ) == 4 && sizeof( bool ) == 1, "archived booleans" );
+
 	ARCHIVE( Vector, Vector );
 	ARCHIVE( Integer, int );
 	ARCHIVE( Unsigned, unsigned );
@@ -770,7 +782,7 @@ void Archiver::ArchiveSafePointer
       {
       pointer_fixup_t *fixup;
 
-	   ArchiveData( ARC_SafePointer, &index, sizeof( &index ) );
+	   ArchiveData( ARC_SafePointer, &index, sizeof( index ) ); // Open-F.A.K.K.2: was sizeof( &index ), 8 bytes on 64-bit systems
 
       // Check for a NULL pointer
       assert( ptr );

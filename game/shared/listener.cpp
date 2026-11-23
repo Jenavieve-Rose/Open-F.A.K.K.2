@@ -2534,6 +2534,7 @@ void Event::Archive
       *this = Event( name );
       }
 
+   static_assert( sizeof( info ) == 4, "raw-archived: Ritual's 32-bit size (chunk 3.5)" );
    arc.ArchiveRaw( &info, sizeof( info ) );
    arc.ArchiveInteger( &threadnum );
    arc.ArchiveShort( &anim_number );

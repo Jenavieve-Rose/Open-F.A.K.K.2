@@ -1617,6 +1617,49 @@ ScriptThread * ExecuteThread
 
 /*
 ==============
+G_ArchiveClient
+
+Open-F.A.K.K.2 (chunk 3.6): Ritual wrote gclient_t raw, so every save holds
+its 32-bit layout: 2112 bytes, including the value of ps.groundTrace.ent, a
+pointer, in 4 bytes. This reads and writes that layout field by field on
+every system. The pointer slot is data: the value read is kept in
+savedGroundTraceEnt and written back unchanged, so a retail save round-trips
+byte for byte, and no pointer of ours reaches a file (audit A3.3). After a
+load ps.groundTrace.ent is NULL; Ritual's build kept the stale pointer until
+the next move recomputed it (DEVIATIONS.md).
+==============
+*/
+void G_ArchiveClient
+   (
+   Archiver &arc,
+   gclient_t *client
+   )
+
+   {
+   const size_t entOffset = offsetof( playerState_t, groundTrace ) + offsetof( trace_t, ent );
+   const size_t restStart = offsetof( playerState_t, clientNum );
+   const size_t restEnd   = offsetof( playerState_t, ping ) + sizeof( client->ps.ping );
+
+   // The retail (32-bit) layout these pieces reproduce.
+   static_assert( offsetof( playerState_t, groundTrace ) + offsetof( trace_t, ent ) == 152, "playerState_t before groundTrace.ent" );
+   static_assert( offsetof( playerState_t, ping ) + sizeof( int ) - offsetof( playerState_t, clientNum ) == 892, "playerState_t after groundTrace" );
+   static_assert( sizeof( client_persistant_t ) == 1048, "client_persistant_t" );
+   static_assert( 152 + 4 + 892 + 4 + 1048 + 12 == 2112, "gclient_t is 2112 bytes in Ritual's build" );
+
+   arc.ArchiveRaw( &client->ps, entOffset );
+   arc.ArchiveUnsigned( &client->savedGroundTraceEnt );
+   if ( arc.Loading() )
+      {
+      client->ps.groundTrace.ent = NULL;
+      }
+   arc.ArchiveRaw( ( byte * )&client->ps + restStart, restEnd - restStart );
+   arc.ArchiveInteger( &client->ping );
+   arc.ArchiveRaw( &client->pers, sizeof( client->pers ) );
+   arc.ArchiveVec3( client->cmd_angles );
+   }
+
+/*
+==============
 G_ArchiveEdict
 ==============
 */
@@ -1638,7 +1681,7 @@ void G_ArchiveEdict
 
    if ( edict->client )
       {
-      arc.ArchiveRaw( edict->client, sizeof( *edict->client ) );
+      G_ArchiveClient( arc, edict->client );
       }
 
    arc.ArchiveInteger( &edict->s.eType );
@@ -1697,6 +1740,7 @@ void G_ArchiveEdict
       arc.ArchiveVec4( edict->s.bone_quat[ i ] );
       }
 
+   static_assert( sizeof( edict->s.surfaces ) == 32, "raw-archived: Ritual's 32-bit size (chunk 3.5)" );
    arc.ArchiveRaw( &edict->s.surfaces, sizeof( edict->s.surfaces ) );
 
    arc.ArchiveInteger( &edict->s.clientNum );
@@ -1707,6 +1751,7 @@ void G_ArchiveEdict
    arc.ArchiveFloat( &edict->s.alpha );
    arc.ArchiveInteger( &edict->s.renderfx );
    arc.ArchiveVec4( edict->s.quat );
+   static_assert( sizeof( edict->s.mat ) == 36, "raw-archived: Ritual's 32-bit size (chunk 3.5)" );
    arc.ArchiveRaw( &edict->s.mat, sizeof( edict->s.mat ) );
 
    arc.ArchiveInteger( &edict->svflags );

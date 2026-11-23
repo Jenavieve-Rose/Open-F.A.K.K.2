@@ -670,6 +670,7 @@ void PathNode::Archive
 		{
 		arc.ArchiveShort( &Child[ i ].node );
 		arc.ArchiveShort( &Child[ i ].moveCost );
+		static_assert( sizeof( Child[ i ].maxheight ) == NUM_WIDTH_VALUES, "raw-archived: Ritual's 32-bit size (chunk 3.5)" );
 		arc.ArchiveRaw( Child[ i ].maxheight, sizeof( Child[ i ].maxheight ) );
 		arc.ArchiveInteger( &Child[ i ].door );
 		}

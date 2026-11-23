@@ -139,6 +139,7 @@ inline void Script::Archive
       script_p = buffer + pos;
       }
    arc.ArchiveInteger( &line );
+   static_assert( sizeof( token ) == MAXTOKEN, "raw-archived: Ritual's 32-bit size (chunk 3.5)" );
    arc.ArchiveRaw( token, sizeof( token ) );
    }
 

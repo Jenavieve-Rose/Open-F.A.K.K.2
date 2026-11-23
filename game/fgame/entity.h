@@ -1104,6 +1104,7 @@ inline void Entity::Archive
    arc.ArchiveInteger( &movetype );
    arc.ArchiveInteger( &mass );
    arc.ArchiveFloat( &gravity );
+   static_assert( sizeof( orientation ) == 36, "raw-archived: Ritual's 32-bit size (chunk 3.5)" );
    arc.ArchiveRaw( orientation, sizeof( orientation ) );
 
    if ( arc.Saving() )
@@ -1132,10 +1133,12 @@ inline void Entity::Archive
          }
       }
 
+   static_assert( sizeof( cplane_t ) == 20, "raw-archived: Ritual's 32-bit size (chunk 3.5)" );
    arc.ArchiveRaw( &groundplane, sizeof( groundplane ) );
    arc.ArchiveInteger( &groundcontents );
 
    arc.ArchiveInteger( &numchildren );
+   static_assert( sizeof( children ) == 32, "raw-archived: Ritual's 32-bit size (chunk 3.5)" );
    arc.ArchiveRaw( children, sizeof( children ) );
 
    arc.ArchiveInteger( &numsurfaces );

@@ -63,6 +63,7 @@ inline void GameScriptMarker::Archive
    arc.ArchiveBoolean( &scriptmarker.tokenready );
    arc.ArchiveInteger( &scriptmarker.offset );
    arc.ArchiveInteger( &scriptmarker.line );
+   static_assert( sizeof( scriptmarker.token ) == MAXTOKEN, "raw-archived: Ritual's 32-bit size (chunk 3.5)" );
    arc.ArchiveRaw( scriptmarker.token, sizeof( scriptmarker.token ) );
    }
 

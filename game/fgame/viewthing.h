@@ -207,6 +207,7 @@ inline void Viewthing::Archive
    arc.ArchiveInteger( &frame );
    arc.ArchiveInteger( &lastframe );
    arc.ArchiveVector( &baseorigin );
+   static_assert( sizeof( origSurfaces ) == 32, "raw-archived: Ritual's 32-bit size (chunk 3.5)" );
    arc.ArchiveRaw( origSurfaces, sizeof( origSurfaces ) );
    }
 

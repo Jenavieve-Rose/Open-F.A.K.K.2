@@ -151,6 +151,11 @@ typedef struct gclient_s
 	// private to game
 	client_persistant_t	pers;
    vec3_t		         cmd_angles;	   // angles sent over in the last command
+
+   // Open-F.A.K.K.2: the 4 bytes a save holds where Ritual's 32-bit build
+   // wrote ps.groundTrace.ent, a pointer. Kept as data to write back
+   // unchanged; never used as a pointer (G_ArchiveClient).
+   unsigned int            savedGroundTraceEnt;
    } gclient_t;
 
 struct gentity_s

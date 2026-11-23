@@ -72,7 +72,7 @@ void Game::Archive
 
    for( i = 0; i < maxclients; i++ )
       {
-      arc.ArchiveRaw( &clients[ i ], sizeof( gclient_t ) );
+      G_ArchiveClient( arc, &clients[ i ] ); // Open-F.A.K.K.2: was ArchiveRaw of gclient_t
       }
    }
 

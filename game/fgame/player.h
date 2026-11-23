@@ -1483,6 +1483,7 @@ inline void Player::Archive
    arc.ArchiveFloat( &animspeed );
    arc.ArchiveFloat( &airspeed );
 
+   static_assert( sizeof( blend ) == 16, "raw-archived: Ritual's 32-bit size (chunk 3.5)" );
    arc.ArchiveRaw( blend, sizeof( blend ) );
    arc.ArchiveFloat( &fov );
 
@@ -1555,6 +1556,7 @@ inline void Player::Archive
 
    arc.ArchiveBoolean( &music_forced );
 
+   static_assert( sizeof( usercmd_t ) == 20, "raw-archived: Ritual's 32-bit size (chunk 3.5)" );
    arc.ArchiveRaw( &last_ucmd, sizeof( last_ucmd ) );
 
    arc.ArchiveVector( &base_righthand_pos );
