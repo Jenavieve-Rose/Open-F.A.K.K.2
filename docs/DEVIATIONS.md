@@ -35,6 +35,8 @@ The on-disk format is otherwise Ritual's, byte for byte: 32-bit size records, 4-
 | --- | --- | --- | --- |
 | `Q_rsqrt` (`q_math.c`) | x87 assembly: the bit trick, then one Newton step in 80-bit precision | The C version: the same bit trick, one Newton step in single precision | No assembly in the port (design doc, section 5). Results differ in the last bits; replay tests pin the effect (T3.9) |
 | `BoxOnPlaneSide` (`q_math.c`) | x87 assembly | Ritual's own C version | As above; the comparisons are the same, intermediate precision is not |
+| Script `%` by zero (`ScriptVariable::Var_Mod`) | The x86 division trapped and the game crashed | A script error; the variable keeps its value | Integer division by zero is undefined, and arm64 returns 0 without trapping |
+| Script `/` into an integer (`Var_Div`) when the quotient is outside `int`'s range, a division by zero among them | x86's conversion gave INT_MIN | INT_MIN, written out | The conversion is undefined in C; arm64 saturates instead |
 | Actor flags 32 to 63 (`Actor::SetActorFlag`, `GetActorFlag`) | `1 << flag` with `flag` up to 63; the x86 shift instruction used the count modulo 32, which picked the right bit of `actor_flags2` | `1u << ( flag & 31 )`: the same bit, written out | Shifting a 32-bit value by 32 or more is undefined; arm64 does not mask the same way for every width |
 
 ## Build

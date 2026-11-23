@@ -1133,7 +1133,14 @@ void ScriptVariable::Var_Div
 	)
 
 	{
-	setIntValue( floatValue() / ev->GetInteger( 1 ) );
+	// Open-F.A.K.K.2: x86 turned a quotient outside int's range (a division
+	// by zero among them) into INT_MIN; C leaves the conversion undefined.
+	double quotient = floatValue() / ( double )ev->GetInteger( 1 );
+
+	if ( quotient > -2147483649.0 && quotient < 2147483648.0 )
+		setIntValue( ( int )quotient );
+	else
+		setIntValue( -2147483647 - 1 );
 	}
 
 void ScriptVariable::Var_Mod
@@ -1142,7 +1149,16 @@ void ScriptVariable::Var_Mod
 	)
 
 	{
-	setIntValue( intValue() % ev->GetInteger( 1 ) );
+	int divisor = ev->GetInteger( 1 );
+
+	// Open-F.A.K.K.2: the retail game crashed on a remainder by zero (x86
+	// traps); report it as a script error instead and leave the value
+	if ( !divisor )
+		{
+		ev->Error( "Remainder by zero for variable '%s'", getName() );
+		return;
+		}
+	setIntValue( intValue() % divisor );
 	}
 
 
