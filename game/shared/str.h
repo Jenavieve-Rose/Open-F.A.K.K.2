@@ -110,7 +110,7 @@ class strdata
    };
 
 #if 1
-class __declspec( dllexport ) str
+class str
 #else
 class str : public Class
 #endif
