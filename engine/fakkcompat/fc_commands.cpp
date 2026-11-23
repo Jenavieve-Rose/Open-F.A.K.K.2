@@ -44,6 +44,33 @@ void TikiQuery_f( void )
     }
 }
 
+// tracebox <x y z> <minx miny minz maxx maxy maxz> <drop> [passent]: a
+// developer probe of gi.trace, the way Entity::droptofloor calls it.
+void TraceBox_f( void )
+{
+    if ( Cmd_Argc() < 11 ) {
+        Com_Printf( "usage: tracebox x y z minx miny minz maxx maxy maxz drop [passent]\n" );
+        return;
+    }
+    vec3_t start, mins, maxs, end;
+    for ( int i = 0; i < 3; i++ ) {
+        start[ i ] = float( atof( Cmd_Argv( 1 + i ) ) );
+        mins[ i ]  = float( atof( Cmd_Argv( 4 + i ) ) );
+        maxs[ i ]  = float( atof( Cmd_Argv( 7 + i ) ) );
+    }
+    VectorCopy( start, end );
+    end[ 2 ] -= float( atof( Cmd_Argv( 10 ) ) );
+    const int pass = Cmd_Argc() > 11 ? atoi( Cmd_Argv( 11 ) ) : ENTITYNUM_NONE;
+    trace_t   tr;
+    SV_Trace( &tr, start, mins, maxs, end, pass, CONTENTS_SOLID, qfalse );   // MASK_SOLID
+    const char *model = "";
+    if ( tr.entityNum >= 0 && tr.entityNum < ENTITYNUM_MAX_NORMAL ) {
+        model = sv.configstrings[ CS_MODELS + SV_GentityNum( tr.entityNum )->s.modelindex ];
+    }
+    Com_Printf( "tracebox fraction %.3f startsolid %d allsolid %d entity %d (%s) end %.2f %.2f %.2f\n", tr.fraction,
+                tr.startsolid, tr.allsolid, tr.entityNum, model, tr.endpos[ 0 ], tr.endpos[ 1 ], tr.endpos[ 2 ] );
+}
+
 void TikiStats_f( void )
 {
     int models = 0;
@@ -63,6 +90,7 @@ void FC_AddCommands( void )
     Cmd_AddCommand( "tikiquery", TikiQuery_f );
     Cmd_AddCommand( "tikistats", TikiStats_f );
     Cmd_AddCommand( "importcalls", FC_PrintImportCalls );
+    Cmd_AddCommand( "tracebox", TraceBox_f );
 }
 
 // The level time a .sav recorded: its Level object's second field (after

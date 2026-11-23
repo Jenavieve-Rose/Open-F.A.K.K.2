@@ -466,9 +466,13 @@ bool ReadGameFile( const std::string &path, std::string &out )
     return true;
 }
 
+// A TIKI model: brush models ("*3") and sprites are not models here. The game
+// relies on it: Entity::Shader refuses TIKI models, so scripts that set brush
+// entities' shaders error if a brush counts as a model, and Entity::setModel
+// runs init commands and sizes from the TIKI only for models.
 qboolean IsModel( int index )
 {
-    return ConfigName( index ) ? qtrue : qfalse;
+    return GetTiki( index ) ? qtrue : qfalse;
 }
 
 const char *NameForNum( int modelindex )
