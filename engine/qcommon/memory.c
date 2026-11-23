@@ -45,7 +45,7 @@ typedef struct zonedebug_s {
 // after the data, so even a one-byte overrun is caught. The header is padded
 // to 16 bytes so user pointers keep malloc's 16-byte alignment.
 typedef struct memblock_s {
-	size_t	size;			// whole block: header, data, trailer and padding
+	_Alignas( 16 ) size_t size;			// whole block: header, data, trailer and padding
 	struct memblock_s		*next, *prev;
 	unsigned short id;		// should be ZONEID
 	unsigned short tag;		// memtag_t the block is linked on
@@ -53,7 +53,7 @@ typedef struct memblock_s {
 #ifdef ZONE_DEBUG
 	zonedebug_t d;
 #endif
-} __attribute__((aligned(16))) memblock_t;
+} memblock_t;
 
 _Static_assert( sizeof( memblock_t ) % 16 == 0, "zone header must keep 16-byte alignment" );
 

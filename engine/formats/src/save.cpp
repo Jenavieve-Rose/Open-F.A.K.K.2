@@ -7,7 +7,8 @@
 
 #include <algorithm>
 #include <cstdio>
-#include <dirent.h>
+#include <filesystem>
+#include <system_error>
 #include <set>
 
 namespace fakk {
@@ -135,14 +136,13 @@ bool ReadWholeFile(const std::string &path, std::vector<uint8_t> &out, std::stri
 std::vector<std::string> ListSaveSlots(const std::string &saveDirectory)
 {
     std::vector<std::string> slots;
-    if (DIR *dir = opendir(saveDirectory.c_str())) {
-        while (const dirent *item = readdir(dir)) {
-            const std::string name = item->d_name;
-            if (name.size() > 4 && name.compare(name.size() - 4, 4, ".sav") == 0) {
-                slots.push_back(name.substr(0, name.size() - 4));
-            }
+    std::error_code                     ec;
+    std::filesystem::directory_iterator dir(std::filesystem::u8path(saveDirectory), ec);
+    for (; !ec && dir != std::filesystem::directory_iterator(); dir.increment(ec)) {
+        const std::string name = dir->path().filename().u8string();
+        if (name.size() > 4 && name.compare(name.size() - 4, 4, ".sav") == 0) {
+            slots.push_back(name.substr(0, name.size() - 4));
         }
-        closedir(dir);
     }
     std::sort(slots.begin(), slots.end());
     return slots;

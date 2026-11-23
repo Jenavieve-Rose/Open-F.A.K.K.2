@@ -59,7 +59,7 @@ Chunk 1.1 copied `code/qcommon`, `code/server`, `code/sys`, `code/sdl` and `code
 | `qcommon/cm_trace.c` | `code/qcommon/cm_trace.c` | modified | +10 −17 |
 | `qcommon/cm_trace_obfuscation.cpp` | `code/qcommon/cm_trace_obfuscation.cpp` | unchanged |  |
 | `qcommon/cmd.c` | `code/qcommon/cmd.c` | unchanged |  |
-| `qcommon/common.c` | `code/qcommon/common.c` | modified | +43 −353 |
+| `qcommon/common.c` | `code/qcommon/common.c` | modified | +44 −354 |
 | `qcommon/crc.c` | `code/qcommon/crc.c` | unchanged |  |
 | `qcommon/crc.h` | `code/qcommon/crc.h` | unchanged |  |
 | `qcommon/cvar.c` | `code/qcommon/cvar.c` | modified | +3 −10 |
@@ -69,7 +69,7 @@ Chunk 1.1 copied `code/qcommon`, `code/server`, `code/sys`, `code/sdl` and `code
 | `qcommon/ioapi.h` | `code/qcommon/ioapi.h` | unchanged |  |
 | `qcommon/md4.c` | `code/qcommon/md4.c` | unchanged |  |
 | `qcommon/md5.c` | `code/qcommon/md5.c` | modified | +2 −2 |
-| `qcommon/memory.c` | `code/qcommon/memory.c` | modified | +146 −35 |
+| `qcommon/memory.c` | `code/qcommon/memory.c` | modified | +145 −34 |
 | `qcommon/msg.cpp` | `code/qcommon/msg.cpp` | modified | +663 −3070 |
 | `qcommon/net_chan.c` | `code/qcommon/net_chan.c` | modified | +11 −22 |
 | `qcommon/net_ip.c` | `code/qcommon/net_ip.c` | modified | +12 −12 |
@@ -91,7 +91,7 @@ Chunk 1.1 copied `code/qcommon`, `code/server`, `code/sys`, `code/sdl` and `code
 | `sdl/sdl_window.c` | — | new |  |
 | `sdl/sdl_window.h` | — | new |  |
 | `server/bg_public.h` | `code/fgame/bg_public.h` | unchanged |  |
-| `server/g_public.h` | `code/fgame/g_public.h` | modified | +15 −371 |
+| `server/g_public.h` | `code/fgame/g_public.h` | modified | +16 −372 |
 | `server/server.h` | `code/server/server.h` | modified | +24 −77 |
 | `server/sv_ccmds.c` | `code/server/sv_ccmds.c` | modified | +19 −183 |
 | `server/sv_client.c` | `code/server/sv_client.c` | modified | +33 −477 |
@@ -115,7 +115,7 @@ Chunk 1.1 copied `code/qcommon`, `code/server`, `code/sys`, `code/sdl` and `code
 | `sys/sys_local.h` | `code/sys/sys_local.h` | modified | +8 −16 |
 | `sys/sys_main.c` | `code/sys/sys_main.c` | modified | +24 −175 |
 | `sys/sys_osx.m` | `code/sys/sys_osx.m` | modified | +52 −0 |
-| `sys/sys_unix.c` | `code/sys/sys_unix.c` | modified | +3 −3 |
+| `sys/sys_unix.c` | `code/sys/sys_unix.c` | modified | +6 −6 |
 | `sys/sys_win32.c` | `code/sys/sys_win32.c` | modified | +2 −2 |
 
 ### Imported and then removed

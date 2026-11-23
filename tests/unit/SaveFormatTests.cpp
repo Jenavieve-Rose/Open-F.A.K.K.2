@@ -3,6 +3,8 @@
 
 #include "TestSupport.h"
 
+#include <algorithm>
+
 #include "fakk/save.h"
 
 using fakktest::PutU32;

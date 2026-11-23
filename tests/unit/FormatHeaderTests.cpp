@@ -3,6 +3,8 @@
 
 #include "TestSupport.h"
 
+#include <cstring>
+
 #include "fakk/bsp.h"
 #include "fakk/ftx.h"
 

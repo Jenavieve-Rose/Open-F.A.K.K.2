@@ -600,7 +600,7 @@ extern "C"
 #endif
 
 #ifdef GAME_DLL
-__attribute__((visibility("default")))
+Q_EXPORT
 #endif
         game_export_t *GetGameAPI(game_import_t *import);
 

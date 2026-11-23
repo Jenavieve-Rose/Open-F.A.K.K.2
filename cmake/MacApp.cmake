@@ -20,7 +20,7 @@ function(fakk2_xcode_defaults target)
         XCODE_ATTRIBUTE_GCC_TREAT_WARNINGS_AS_ERRORS "YES")
 endfunction()
 
-foreach(target fakkformats fakkengine fakknullinput fakkded fakkassets fakkzlib)
+foreach(target fakkformats fakkminimp3 fakkengine fakknullinput fakkded fakkassets fakkzlib)
     fakk2_xcode_defaults(${target})
     set_target_properties(${target} PROPERTIES XCODE_ATTRIBUTE_CLANG_ENABLE_OBJC_ARC "NO")
 endforeach()

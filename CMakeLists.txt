@@ -86,13 +86,12 @@ endif()
 # engine/formats
 
 file(GLOB FAKK2_FORMATS_SOURCES CONFIGURE_DEPENDS engine/formats/src/*.cpp)
-add_library(fakkformats STATIC ${FAKK2_FORMATS_SOURCES} engine/formats/src/minimp3_impl.c)
-# minimp3 is third-party code: its own warnings are not ours to fix.
-if(MSVC)
-    set_source_files_properties(engine/formats/src/minimp3_impl.c PROPERTIES COMPILE_OPTIONS "/W0")
-else()
-    set_source_files_properties(engine/formats/src/minimp3_impl.c PROPERTIES COMPILE_OPTIONS "-w")
-endif()
+# minimp3 is third-party code built under its own warning settings, so it
+# gets a target of its own (MSVC cannot lower one file's /W4 without a warning).
+add_library(fakkminimp3 OBJECT engine/formats/src/minimp3_impl.c)
+target_include_directories(fakkminimp3 SYSTEM PRIVATE vendor/minimp3)
+fakk2_third_party_warnings(fakkminimp3)
+add_library(fakkformats STATIC ${FAKK2_FORMATS_SOURCES} $<TARGET_OBJECTS:fakkminimp3>)
 target_include_directories(fakkformats PUBLIC engine/formats/include)
 target_include_directories(fakkformats SYSTEM PRIVATE vendor/minimp3)
 target_link_libraries(fakkformats PUBLIC fakkzlib)

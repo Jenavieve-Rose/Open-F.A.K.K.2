@@ -4,8 +4,8 @@
 #include "fakk/gamedata.h"
 
 #include <algorithm>
-#include <dirent.h>
-#include <sys/stat.h>
+#include <filesystem>
+#include <system_error>
 #include <utility>
 
 namespace fakk {
@@ -63,9 +63,8 @@ const PakEntry *GameData::find(std::string_view name, const PakFile **owner) con
 
 bool LooksLikeGameDirectory(const std::string &directory)
 {
-    struct stat st;
-    const std::string pak0 = directory + "/pak0.pk3";
-    return stat(pak0.c_str(), &st) == 0 && S_ISREG(st.st_mode);
+    std::error_code ec;
+    return std::filesystem::is_regular_file(std::filesystem::u8path(directory + "/pak0.pk3"), ec);
 }
 
 bool OpenGameData(const std::string &directory, GameData &out, std::string *error)
@@ -73,21 +72,24 @@ bool OpenGameData(const std::string &directory, GameData &out, std::string *erro
     out.directory = directory;
     out.paks.clear();
 
-    DIR *dir = opendir(directory.c_str());
-    if (!dir) {
+    std::error_code                     ec;
+    std::filesystem::directory_iterator dir(std::filesystem::u8path(directory), ec);
+    if (ec) {
         if (error) {
             *error = directory + ": cannot open directory";
         }
         return false;
     }
     std::vector<std::string> names;
-    while (const dirent *item = readdir(dir)) {
-        const std::string name = item->d_name;
+    for (; dir != std::filesystem::directory_iterator(); dir.increment(ec)) {
+        if (ec) {
+            break;
+        }
+        const std::string name = dir->path().filename().u8string();
         if (HasPk3Extension(name)) {
             names.push_back(name);
         }
     }
-    closedir(dir);
 
     if (names.empty()) {
         if (error) {
