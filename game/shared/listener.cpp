@@ -334,7 +334,7 @@ EventVar::EventVar
 
 EventVar::EventVar
    (
-   str &text
+   const str &text
    )
 
    {
@@ -2035,12 +2035,15 @@ Event::Event
 
 Event::Event
 	(
-	Event &ev
+	const Event &copy
 	)
 
 	{
 	int num;
 	int i;
+	// Open-F.A.K.K.2: a standard copy constructor takes const&, so
+	// temporaries bind; the body only reads, through non-const accessors.
+	Event &ev = const_cast<Event &>( copy );
 
 	eventnum = ( int )ev;
 	assert( ( eventnum > 0 ) && eventnum <= commandList->NumObjects() );

@@ -309,7 +309,7 @@ class EventVar : public Class
                            floatValue  = 0;
                            };
 
-                        EventVar( EventVar &ev )
+                        EventVar( const EventVar &ev )
                            {
                            type        = ev.type;
                            dirtyFlags  = ev.dirtyFlags;
@@ -318,7 +318,7 @@ class EventVar : public Class
                            };
 
                         EventVar( const char *text );
-		                  EventVar( str &text );
+		                  EventVar( const str &text );
 
 		                  EventVar( int val )
                            {
@@ -334,7 +334,7 @@ class EventVar : public Class
                            floatValue  = val;
                            };
 
-		                  EventVar( Vector &vec )
+		                  EventVar( const Vector &vec )
                            {
                            type        = IS_VECTOR;
                            dirtyFlags  = DIRTY_ALL & ~DIRTY_VECTOR;
@@ -494,7 +494,7 @@ class Event : public Class
       static int        MapSortedEventIndex( int index );
 
 								Event();
-								Event( Event &ev );
+								Event( const Event &ev );
 								Event( Event *ev );
 								Event
                            ( 
@@ -563,7 +563,7 @@ class Event : public Class
 		void					AddString( str &text );
 		void					AddInteger( int val );
 		void					AddFloat( float val );
-		void					AddVector( Vector &vec );
+		void					AddVector( const Vector &vec );
 
 #ifdef GAME_DLL
 		void					AddEntity( Entity *ent );
@@ -600,9 +600,9 @@ class Listener : public Class
 		qboolean						ValidEvent( const char *name );
 		qboolean						EventPending( Event &ev );
 		qboolean						ProcessEvent( Event *event );
-		qboolean						ProcessEvent( Event &event );
+		qboolean						ProcessEvent( const Event &event );
 		void							PostEvent( Event *event, float time, int flags = 0 );
-		void							PostEvent( Event &event, float time, int flags = 0 );
+		void							PostEvent( const Event &event, float time, int flags = 0 );
 		qboolean						PostponeEvent( Event &event, float time );
 		qboolean						PostponeEvent( Event *event, float time );
 		void							CancelEventsOfType( Event *event );
@@ -1023,7 +1023,7 @@ inline void Event::AddFloat
 
 inline void Event::AddVector
 	(
-	Vector &vec
+	const Vector &vec
 	)
 
 	{
@@ -1161,7 +1161,7 @@ inline ScriptVariable *Event::GetVariable
 
 inline qboolean Listener::ProcessEvent
 	(
-	Event &event
+	const Event &event
 	)
 
 	{
@@ -1173,7 +1173,7 @@ inline qboolean Listener::ProcessEvent
 
 inline void Listener::PostEvent
 	(
-	Event &event,
+	const Event &event,
 	float time, 
    int flags
 	)

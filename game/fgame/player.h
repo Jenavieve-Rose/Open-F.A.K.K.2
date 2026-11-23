@@ -1119,8 +1119,8 @@ class Player : public Sentient
       qboolean          CheckMove( Vector &move, Vector *endpos = NULL );
       qboolean          RopeMove( Vector &move, Vector *endpos = NULL );
 
-      float             CheckMoveDist( Vector &delta );
-      float             TestMoveDist( Vector &pos );
+      float             CheckMoveDist( const Vector &delta );
+      float             TestMoveDist( const Vector &pos );
 
       void              EndAnim_Legs( Event *ev );
       void              EndAnim_Torso( Event *ev );

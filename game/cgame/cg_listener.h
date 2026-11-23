@@ -149,7 +149,7 @@ class Event : public Class
 		void					AddInteger( int val );
 		void					AddDouble( double val );
 		void					AddFloat( float val );
-		void					AddVector( Vector &vec );
+		void					AddVector( const Vector &vec );
       void              AddPointer( void *ptr );
 	};
 
@@ -469,7 +469,7 @@ inline void Event::AddFloat
 
 inline void Event::AddVector
 	(
-	Vector &vec
+	const Vector &vec
 	)
 
 	{

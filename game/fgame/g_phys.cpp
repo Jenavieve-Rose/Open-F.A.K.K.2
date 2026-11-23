@@ -348,8 +348,8 @@ returns the blocked flags (1 = floor, 2 = step / wall)
 
 int G_ClipVelocity
 	(
-	Vector& in,
-	Vector& normal,
+	const Vector& in,
+	const Vector& normal,
 	Vector& out,
 	float overbounce
 	)

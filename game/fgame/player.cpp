@@ -5521,13 +5521,14 @@ qboolean Player::RopeMove
 
 float Player::TestMoveDist
    (
-   Vector &move
+   const Vector &move
    )
 
    {
    Vector endpos;
+   Vector m( move ); // Open-F.A.K.K.2: TestMove takes Vector&; callers pass temporaries
 
-   TestMove( move, &endpos );
+   TestMove( m, &endpos );
    endpos -= origin;
 
    return endpos.length();
@@ -5818,13 +5819,14 @@ qboolean Player::CheckMove
 
 float Player::CheckMoveDist
    (
-   Vector &move
+   const Vector &move
    )
 
    {
    Vector endpos;
+   Vector m( move ); // Open-F.A.K.K.2: CheckMove takes Vector&; callers pass temporaries
 
-   CheckMove( move, &endpos );
+   CheckMove( m, &endpos );
    endpos -= origin;
 
    return endpos.length();

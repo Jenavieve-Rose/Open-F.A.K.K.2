@@ -344,7 +344,7 @@ class Expression : public Class
                               Expression( Expression &exp );
                               Expression( Script &script, State &state );
 
-      void		               operator=( Expression &exp );
+      void		               operator=( const Expression &copy );
 
       bool                    getResult( State &state, Entity &ent, Container<Conditional *> *sent_conditionals );
       const char              *getValue( void );
@@ -352,11 +352,13 @@ class Expression : public Class
 
 inline void Expression::operator=
 	(
-   Expression &exp
+   const Expression &copy
    )
    
    {
    int i;
+   // Open-F.A.K.K.2: const& so temporaries bind; the body only reads.
+   Expression &exp = const_cast<Expression &>( copy );
 
    value = exp.value;
 

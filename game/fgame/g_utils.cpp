@@ -659,10 +659,10 @@ trace_t G_Trace
 
 trace_t G_Trace
 	(
-	Vector &start,
-	Vector &mins,
-	Vector &maxs,
-	Vector &end,
+	const Vector &start,
+	const Vector &mins,
+	const Vector &maxs,
+	const Vector &end,
 	Entity *passent,
 	int contentmask,
    qboolean cylinder,
@@ -687,7 +687,10 @@ trace_t G_Trace
       entnum = ent->s.number;
 		}
 
-	gi.trace( &trace, start, mins, maxs, end, entnum, contentmask, cylinder );
+	// Open-F.A.K.K.2: the vectors are taken by const reference so temporaries
+	// bind (standard C++); trace only reads them, through const vec3_t.
+	gi.trace( &trace, const_cast<Vector &>( start ), const_cast<Vector &>( mins ),
+		const_cast<Vector &>( maxs ), const_cast<Vector &>( end ), entnum, contentmask, cylinder );
 
    if ( trace.entityNum == ENTITYNUM_NONE )
       {

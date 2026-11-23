@@ -529,7 +529,7 @@ void Rope::RopeThink
 
 // functions used from g_phys.c
 void G_CheckVelocity(Entity *ent);
-int G_ClipVelocity (Vector& in, Vector& normal, Vector& out, float overbounce);
+int G_ClipVelocity (const Vector& in, const Vector& normal, Vector& out, float overbounce);
 void G_Impact(Entity *e1, trace_t *trace);
 
 //======================

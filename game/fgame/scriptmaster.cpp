@@ -1770,7 +1770,7 @@ void	ScriptThread::Restore
 
 TargetList *ScriptThread::GetTargetList
 	(
-   str &targetname
+   const str &targetname
 	)
 	{
    TargetList *tlist;
