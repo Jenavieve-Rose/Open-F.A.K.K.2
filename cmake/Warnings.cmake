@@ -88,6 +88,9 @@ function(fakk2_game_warnings target)
             -Wno-parentheses -Wno-dangling-else -Wno-switch -Wno-missing-braces -Wno-char-subscripts -Wno-comment
             $<$<COMPILE_LANGUAGE:CXX>:-Wno-reorder -Wno-overloaded-virtual -Wno-deprecated-copy>)
         target_compile_options(${target} PRIVATE -Wno-unknown-pragmas)   # Ritual's #pragma warning lines (MSVC)
+        # Ritual's code reads floats through int pointers (uint_cast, Q_fabs),
+        # which MSVC always allowed; GCC and clang may optimise it away.
+        target_compile_options(${target} PRIVATE -fno-strict-aliasing)
         if(NOT CMAKE_CXX_COMPILER_ID MATCHES "Clang")
             target_compile_options(${target} PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-Wno-conversion-null>)
         endif()

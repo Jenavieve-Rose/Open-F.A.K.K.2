@@ -135,3 +135,15 @@ if(FAKK2_BUILD_TESTS)
              COMMAND ${CMAKE_COMMAND} -DDEBUG_EXE=$<TARGET_FILE:fakkpmovereplay_O0>
                      -DRELEASE_EXE=$<TARGET_FILE:fakkpmovereplay_O2> -P ${CMAKE_SOURCE_DIR}/cmake/compare-pmove.cmake)
 endif()
+
+# T3.1: each module exports exactly its entry point.
+if(FAKK2_BUILD_TESTS)
+    foreach(pair "fgame;GetGameAPI" "cgame;GetCGameAPI")
+        list(GET pair 0 module)
+        list(GET pair 1 entry)
+        add_test(NAME ${module}-exports
+                 COMMAND ${CMAKE_COMMAND} -DMODULE=$<TARGET_FILE:${module}> -DEXPECTED=${entry}
+                         -DSYSTEM=${CMAKE_SYSTEM_NAME} -DNM=${CMAKE_NM} -DLINKER=${CMAKE_LINKER}
+                         -DOBJDUMP=${CMAKE_OBJDUMP} -P ${CMAKE_SOURCE_DIR}/cmake/check-exports.cmake)
+    endforeach()
+endif()

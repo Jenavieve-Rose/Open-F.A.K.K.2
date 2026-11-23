@@ -1,0 +1,46 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Open-F.A.K.K.2 - T3.1: a game module exports exactly one symbol.
+#   cmake -DMODULE=<file> -DEXPECTED=<name> -DSYSTEM=<Darwin|Linux|Windows>
+#         [-DNM=<nm>] [-DLINKER=<link.exe>] [-DOBJDUMP=<objdump>] -P check-exports.cmake
+if(SYSTEM STREQUAL "Windows")
+    if(LINKER MATCHES "link(\\.exe)?$")
+        execute_process(COMMAND "${LINKER}" /dump /exports "${MODULE}" OUTPUT_VARIABLE out RESULT_VARIABLE rc)
+        # "    1    0 00012345 GetGameAPI"
+        string(REGEX MATCHALL "\n +[0-9]+ +[0-9A-Fa-f]+ +[0-9A-Fa-f]+ +([A-Za-z_][A-Za-z0-9_@]*)" rows "${out}")
+    else()
+        execute_process(COMMAND "${OBJDUMP}" -p "${MODULE}" OUTPUT_VARIABLE out RESULT_VARIABLE rc)
+        # "	[   0] +base[   1] 0000 GetGameAPI"
+        string(REGEX MATCHALL "\\[ *[0-9]+\\] [^\n]* ([A-Za-z_][A-Za-z0-9_@]*)\n" rows "${out}")
+    endif()
+    set(names "")
+    foreach(row IN LISTS rows)
+        string(REGEX REPLACE ".* ([A-Za-z_][A-Za-z0-9_@]*)\n?$" "\\1" name "${row}")
+        list(APPEND names "${name}")
+    endforeach()
+else()
+    if(SYSTEM STREQUAL "Darwin")
+        execute_process(COMMAND "${NM}" -gU "${MODULE}" OUTPUT_VARIABLE out RESULT_VARIABLE rc)
+    else()
+        execute_process(COMMAND "${NM}" -D --defined-only "${MODULE}" OUTPUT_VARIABLE out RESULT_VARIABLE rc)
+    endif()
+    string(REPLACE "\n" ";" lines "${out}")
+    set(names "")
+    foreach(line IN LISTS lines)
+        if(line MATCHES "^[0-9a-fA-F]+ [A-Za-z] (.+)$")
+            set(name "${CMAKE_MATCH_1}")
+            string(REGEX REPLACE "^_" "" name "${name}")   # Mach-O prefix
+            # Symbols the linker defines in every ELF object.
+            if(NOT name MATCHES "^(_init|_fini|_edata|_end|_bss_start|__bss_start|_DYNAMIC|_GLOBAL_OFFSET_TABLE_)$")
+                list(APPEND names "${name}")
+            endif()
+        endif()
+    endforeach()
+endif()
+if(NOT rc EQUAL 0)
+    message(FATAL_ERROR "could not list the exports of ${MODULE}:\n${out}")
+endif()
+list(REMOVE_DUPLICATES names)
+message("exports of ${MODULE}: ${names}")
+if(NOT names STREQUAL EXPECTED)
+    message(FATAL_ERROR "expected exactly ${EXPECTED}, found: ${names}")
+endif()
