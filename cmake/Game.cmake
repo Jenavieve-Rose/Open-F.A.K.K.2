@@ -112,3 +112,26 @@ if(FAKK2_BUILD_TESTS)
     fakk2_game_warnings(fakkcgametests)
     add_test(NAME cgame COMMAND fakkcgametests)
 endif()
+
+# fakkpmovereplay (T3.9): Ritual's Pmove on scripted commands, built twice,
+# unoptimised and optimised, whatever the configuration; CTest requires the
+# two to print the same final states. MSVC's Debug run-time checks cannot be
+# combined with /O2, so there both copies use the configuration's flags and
+# the Debug and Release CI jobs each run the comparison.
+if(FAKK2_BUILD_TESTS)
+    set(FAKK2_PMOVE_SOURCES tools/pmovereplay/main.c game/shared/bg_pmove.c game/shared/bg_misc.c
+        game/shared/q_math.c game/shared/q_mathsys.c game/shared/q_shared.c game/shared/port_string.c)
+    foreach(variant O0 O2)
+        add_executable(fakkpmovereplay_${variant} ${FAKK2_PMOVE_SOURCES})
+        target_include_directories(fakkpmovereplay_${variant} PRIVATE game/shared game/fgame)
+        target_compile_definitions(fakkpmovereplay_${variant} PRIVATE GAME_DLL NDEBUG)
+        fakk2_game_warnings(fakkpmovereplay_${variant})
+        if(NOT MSVC)
+            target_compile_options(fakkpmovereplay_${variant} PRIVATE -${variant})
+            target_link_libraries(fakkpmovereplay_${variant} PRIVATE m)
+        endif()
+    endforeach()
+    add_test(NAME pmove-determinism
+             COMMAND ${CMAKE_COMMAND} -DDEBUG_EXE=$<TARGET_FILE:fakkpmovereplay_O0>
+                     -DRELEASE_EXE=$<TARGET_FILE:fakkpmovereplay_O2> -P ${CMAKE_SOURCE_DIR}/cmake/compare-pmove.cmake)
+endif()
