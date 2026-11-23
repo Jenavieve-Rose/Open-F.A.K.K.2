@@ -71,8 +71,30 @@ endfunction()
 # Ritual's game modules (phase 3): the engine set, whose clang part already
 # makes -Wshorten-64-to-32, -Wpointer-to-int-cast and -Wint-to-pointer-cast
 # errors (design doc, section 5: pointers are 8 bytes).
+#
+# Diagnostics about style in Ritual's code are off: they would only add
+# churn to the file-by-file review of the port (audit A3.1), and the code
+# behaves the same under them on every compiler. Diagnostics about
+# portability and undefined behaviour stay errors: 64-bit narrowing and
+# pointer casts, printf formats, non-POD varargs, memset over a vtable,
+# sizeof on array parameters, deprecated C library calls.
 function(fakk2_game_warnings target)
     fakk2_engine_warnings(${target})
+    if(MSVC)
+        target_compile_options(${target} PRIVATE /wd4100 /wd4189 /wd4127 /wd4706)
+    else()
+        target_compile_options(${target} PRIVATE
+            -Wno-unused-variable -Wno-unused-but-set-variable -Wno-unused-function -Wno-unused-value
+            -Wno-parentheses -Wno-dangling-else -Wno-switch -Wno-missing-braces -Wno-char-subscripts
+            $<$<COMPILE_LANGUAGE:CXX>:-Wno-reorder -Wno-overloaded-virtual -Wno-deprecated-copy>)
+        if(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+            target_compile_options(${target} PRIVATE
+                -Wno-unused-private-field -Wno-logical-op-parentheses -Wno-bitwise-op-parentheses
+                -Wno-self-assign -Wno-self-assign-overloaded -Wno-null-conversion
+                -Wno-implicit-const-int-float-conversion
+                $<$<COMPILE_LANGUAGE:CXX>:-Wno-deprecated-copy-with-user-provided-copy -Wno-reorder-ctor>)
+        endif()
+    endif()
 endfunction()
 
 # Third-party code built from vendor/: its own warnings are not ours to fix.

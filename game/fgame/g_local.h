@@ -92,6 +92,11 @@
 #define	GAME_INCLUDE
 #include "g_public.h"
 #include "bg_public.h"
+
+// Open-F.A.K.K.2: container.h's templates name gi, and standard C++ looks
+// it up where they are defined (g_main.h declares it later).
+extern	game_import_t	gi;
+
 #include "container.h"
 #include "str.h"
 
