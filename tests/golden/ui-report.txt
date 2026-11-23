@@ -1,4 +1,4 @@
-# Open-F.A.K.K.2 menu report (test T2.10, UiTests.mm).
+# Open-F.A.K.K.2 menu report (test T2.10, UiTests.cpp).
 # Menu commands no widget accepts (the retail loader skipped them), and shaders,
 # sounds, fonts and font images the data lacks. Reviewed; all are faults in Ritual's data.
 missing font image gfx/fonts/arial <- fonts/arial.ritualfont

@@ -354,7 +354,7 @@ FAKK_TEST(CollisionTests, testSeededTracesMatchBruteForceAndStoredDigests)
     const auto        golden     = ReadGolden(goldenPath);
     const bool        update     = std::getenv("FAKK2_UPDATE_GOLDEN") != nullptr;
     std::ostringstream fresh;
-    fresh << "# Open-F.A.K.K.2 collision golden digests (test T2.2, CollisionTests.mm).\n"
+    fresh << "# Open-F.A.K.K.2 collision golden digests (test T2.2, CollisionTests.cpp).\n"
              "# Per example map: FNV-1a of 1,000 seeded CM_BoxTrace results (fraction, endpos, plane,\n"
              "# contents, flags), curves included. Reviewed against the brute-force brush tracer and\n"
              "# the hand-checked letterbox traces before being committed.\n";

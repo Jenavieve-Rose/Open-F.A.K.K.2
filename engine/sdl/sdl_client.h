@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
 /*
 ===========================================================================
 Open-F.A.K.K.2 - what the SDL 3 platform layer needs from the client

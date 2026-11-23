@@ -11,8 +11,9 @@
 // FAKK2 adds `+nodraw` and `-nodraw` on surface lines. Anything else is
 // recorded as an unknown keyword rather than skipped silently.
 //
-// As in openmohaa, `path` belongs to the file it appears in: an included
-// file's path does not carry into the file that included it. Inside a frame
+// `path` is one model-wide value: the last one set, in any file of the
+// include chain, applies to every later file name (resolving per file, as
+// openmohaa does, leaves 19 more retail references missing). Inside a frame
 // command block, `(` and `)` are passed through as commands at the current
 // frame and the lines between them carry no frame number (the client's
 // emitter definitions). The end of the file closes any open block, which

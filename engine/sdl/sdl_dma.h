@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
 /*
 ===========================================================================
 Open-F.A.K.K.2 - the sound device interface the SDL 3 platform layer

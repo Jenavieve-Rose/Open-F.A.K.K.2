@@ -1,4 +1,4 @@
-# Open-F.A.K.K.2 collision golden digests (test T2.2, CollisionTests.mm).
+# Open-F.A.K.K.2 collision golden digests (test T2.2, CollisionTests.cpp).
 # Per example map: FNV-1a of 1,000 seeded CM_BoxTrace results (fraction, endpos, plane,
 # contents, flags), curves included. Reviewed against the brute-force brush tracer and
 # the hand-checked letterbox traces before being committed.

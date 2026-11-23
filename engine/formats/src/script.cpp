@@ -98,7 +98,7 @@ bool Tokenize(std::string_view text, std::vector<ScriptToken> &out, std::string 
             }
         }
         if (token.text.size() > kScriptMaxTokenLength) {
-            SetError(error, "script: token on line " + std::to_string(line) + " is too long");
+            SetError(error, "script: token on line " + std::to_string(line) + " exceeds the token size limit");
             return false;
         }
         out.push_back(std::move(token));

@@ -470,7 +470,7 @@ private:
             anim.alias = t.text;
             anim.file  = JoinPath(pathOf(t), c_.next().text);
             if (anim.alias.size() >= kTikiMaxAliasLength || anim.file.size() >= kTikiMaxPathLength) {
-                return err("animation name or file too long: " + anim.alias);
+                return err("animation name or file exceeds its field: " + anim.alias);
             }
             std::vector<std::string> flags = c_.restOfLine();
             for (size_t i = 0; i < flags.size(); ++i) {

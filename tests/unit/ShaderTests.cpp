@@ -120,7 +120,7 @@ FAKK_TEST(ShaderTests, testEveryRetailScriptParsesAndEveryMapShaderResolves)
     report.insert("duplicate definitions: " + std::to_string(library.duplicates.size()));
 
     std::ostringstream fresh;
-    fresh << "# Open-F.A.K.K.2 shader report (test T2.8, ShaderTests.mm).\n"
+    fresh << "# Open-F.A.K.K.2 shader report (test T2.8, ShaderTests.cpp).\n"
              "# Lines the retail renderer would not recognise (it printed 'unknown ... parameter' for\n"
              "# each), shader names no script or image answers (drawn with the default shader), and\n"
              "# images the scripts name that the data lacks. Reviewed; all are faults in Ritual's data.\n";

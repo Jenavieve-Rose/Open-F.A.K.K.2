@@ -11,30 +11,11 @@
 #include <cstdlib>
 #include <cstring>
 
-// minimp3 is compiled here, layer III only and without SIMD: the scalar path
-// gives the same samples on every architecture (with -ffp-contract=off).
-#define MINIMP3_IMPLEMENTATION
+// minimp3's implementation is compiled in minimp3_impl.c (with the
+// warnings of third-party code); this file uses its declarations only.
 #define MINIMP3_ONLY_MP3
 #define MINIMP3_NO_SIMD
-#if defined(__clang__)
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Weverything"
-#elif defined(__GNUC__)
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Wconversion"
-#pragma GCC diagnostic ignored "-Wsign-conversion"
-#pragma GCC diagnostic ignored "-Wshadow"
-#elif defined(_MSC_VER)
-#pragma warning(push, 0)
-#endif
 #include "minimp3.h"
-#if defined(__clang__)
-#pragma clang diagnostic pop
-#elif defined(__GNUC__)
-#pragma GCC diagnostic pop
-#elif defined(_MSC_VER)
-#pragma warning(pop)
-#endif
 
 namespace fakk {
 

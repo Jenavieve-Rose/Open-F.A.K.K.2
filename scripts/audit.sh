@@ -1,7 +1,9 @@
 #!/bin/sh
 # Mechanical checks for the per-phase code audit (design doc, section 6).
 # Covers the scriptable parts of standard audit items S4, S6, S7 and S8, the
-# phase 0 items A0.1, A0.2 and A0.4, and the phase 1 items T1.1 and A1.1 to A1.5.
+# phase 0 items A0.1, A0.2 and A0.4, the phase 1 items T1.1 and A1.1 to A1.5,
+# and the phase 2 items A2.1 to A2.8 (A2.2 is checked by review; see
+# docs/audit-phase2.md).
 # Exit status is the number of failed checks.
 set -u
 cd "$(dirname "$0")/.."
@@ -20,10 +22,10 @@ find_sources() {
 # Files forked from openmohaa keep their upstream licence notice instead of an
 # SPDX line (docs/UPSTREAM.md lists them). A file in a forked folder that
 # carries an SPDX line is new code and follows every rule.
-FORKED_DIRS="engine/qcommon engine/server engine/sys engine/null engine/sdl"
+FORKED_DIRS="engine/client engine/qcommon engine/server engine/sys engine/null engine/sdl"
 is_upstream_file() {
     case "$1" in
-        engine/qcommon/*|engine/server/*|engine/sys/*|engine/null/*|engine/sdl/*)
+        engine/client/*|engine/qcommon/*|engine/server/*|engine/sys/*|engine/null/*|engine/sdl/*)
             head -n 3 "$1" | grep -q 'SPDX-License-Identifier' && return 1
             return 0 ;;
     esac
@@ -72,9 +74,15 @@ done
 if [ -n "$HITS" ]; then printf '%s' "$HITS"; fail "untracked TODO/FIXME"; else pass "every TODO in new code carries an issue number"; fi
 printf 'info: %d upstream TODO/FIXME lines left as written in forked files\n' "$UPSTREAM_TODOS"
 
-section "S8  hygiene: x86 assembly and Windows-only constructs"
-HITS=$(find_sources | xargs grep -nE '__asm|_asm *\{|__declspec|__stdcall|<windows\.h>' 2>/dev/null || true)
-if [ -n "$HITS" ]; then printf '%s\n' "$HITS"; fail "x86 or Windows-only construct"; else pass "no inline assembly or Win32 constructs"; fi
+section "S8  hygiene: x86 assembly, and Windows-only constructs outside the platform layer"
+HITS=$(find_sources | xargs grep -nE '__asm|_asm *\{' 2>/dev/null || true)
+if [ -n "$HITS" ]; then printf '%s\n' "$HITS"; fail "inline assembly"; else pass "no inline assembly"; fi
+# Phase 2 brought Windows back (chunk 2.13). Win32 constructs may appear in the
+# Windows sys layer, the platform header, Q_EXPORT, and the test harness's
+# process helper only.
+HITS=$(find_sources | grep -vE '^engine/sys/|^engine/qcommon/q_platform\.h$|^engine/qcommon/q_shared\.h$|^engine/qcommon/net_ip\.c$|^tests/unit/TestSupport\.cpp$' \
+    | xargs grep -nE '__declspec|__stdcall|<windows\.h>|"windows\.h"' 2>/dev/null || true)
+if [ -n "$HITS" ]; then printf '%s\n' "$HITS"; fail "Win32 construct outside the platform layer"; else pass "Win32 constructs only in the platform layer"; fi
 
 section "S6  licence: GPL and Ritual licence texts present"
 if [ -f COPYING ] && head -n 2 COPYING | grep -q 'Version 2'; then pass "COPYING is GPLv2"; else fail "COPYING (GPLv2) missing at the root"; fi
@@ -83,13 +91,12 @@ if [ -f game/LICENSE-ritual.md ]; then pass "Ritual licence under game/"; else f
 section "S7  traceability: vendor/ copies are pristine"
 if ./scripts/vendor-hash.sh --check; then pass "vendor/ matches docs/UPSTREAM.md"; else fail "vendor/ was edited"; fi
 
-section "A0.2 build flags in project.yml"
-for flag in -Wall -Wextra -Wconversion -Wshorten-64-to-32 -Wpointer-to-int-cast -Wint-to-pointer-cast -ffp-contract=off; do
-    grep -q -- "$flag" project.yml || fail "project.yml lacks $flag"
+section "A0.2 build flags (cmake/Warnings.cmake, CMakePresets.json)"
+for flag in -Wall -Wextra -Wconversion -Wshorten-64-to-32 -Wpointer-to-int-cast -Wint-to-pointer-cast -ffp-contract=off -Werror /WX; do
+    grep -q -- "$flag" cmake/Warnings.cmake || fail "cmake/Warnings.cmake lacks $flag"
 done
-grep -q 'GCC_TREAT_WARNINGS_AS_ERRORS: YES' project.yml || fail "warnings are not errors"
-grep -q 'ARCHS: arm64' project.yml || fail "ARCHS is not arm64"
-grep -q 'MACOSX_DEPLOYMENT_TARGET: "14.0"' project.yml || fail "deployment target is not 14.0"
+grep -q '"CMAKE_OSX_ARCHITECTURES": "arm64"' CMakePresets.json || fail "the macOS preset is not arm64"
+grep -q '"CMAKE_OSX_DEPLOYMENT_TARGET": "14.0"' CMakePresets.json || fail "the macOS deployment target is not 14.0"
 pass "flag check done"
 
 if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
@@ -97,39 +104,32 @@ if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
     HITS=$(git ls-files | grep -iE '\.(pk3|exe|dll|bsp|ftx|tik|skb|skd|mp3|sav|ssv)$' || true)
     if [ -n "$HITS" ]; then printf '%s\n' "$HITS"; fail "retail data or Windows binaries tracked"; else pass "git ls-files holds no retail data"; fi
 
-    section "A0.1 project.yml is the only source of truth"
-    if command -v xcodegen >/dev/null 2>&1; then
-        xcodegen generate --spec project.yml --quiet >/dev/null 2>&1
-        if git diff --quiet -- Open-F.A.K.K.2.xcodeproj && [ -z "$(git ls-files --others --exclude-standard -- Open-F.A.K.K.2.xcodeproj)" ]; then
-            pass "regenerating the project produces no diff"
-        else
-            git status --short -- Open-F.A.K.K.2.xcodeproj; fail "generated project differs from the committed one"
-        fi
-    else
-        fail "xcodegen not installed"
-    fi
+    section "A0.1 CMake is the only source of truth"
+    # Phase 2 replaced XcodeGen: the Xcode project is generated into build/.
+    HITS=$(git ls-files | grep -E '\.xcodeproj/|^project\.yml$' || true)
+    if [ -n "$HITS" ]; then printf '%s\n' "$HITS"; fail "a hand-kept project file is tracked"; else pass "no project file is tracked; cmake --preset macos generates it"; fi
 else
     section "A0.1, A0.4"
     fail "not a git checkout"
 fi
 
-section "Version: q_version.h matches MARKETING_VERSION"
-MARKETING=$(sed -n 's/^ *MARKETING_VERSION: "\(.*\)"$/\1/p' project.yml)
+section "Version: q_version.h matches the CMake project version"
+MARKETING=$(sed -n 's/^project(OpenFAKK2 VERSION \([0-9.]*\) .*/\1/p' CMakeLists.txt)
 ENGINE=$(awk '/#define PRODUCT_VERSION_(MAJOR|MINOR|PATCH)[ \t]/{v[$2]=$3} END{print v["PRODUCT_VERSION_MAJOR"]"."v["PRODUCT_VERSION_MINOR"]"."v["PRODUCT_VERSION_PATCH"]}' engine/qcommon/q_version.h)
-if [ "$MARKETING" = "$ENGINE" ]; then pass "engine version $ENGINE"; else fail "q_version.h says $ENGINE, project.yml says $MARKETING"; fi
+if [ "$MARKETING" = "$ENGINE" ]; then pass "engine version $ENGINE"; else fail "q_version.h says $ENGINE, CMakeLists.txt says $MARKETING"; fi
 
 section "T1.1 no GameSpy, botlib, VM, cURL, Mumble or VoIP symbols"
-PRODUCTS=build/DerivedData/Build/Products/Debug
+PRODUCTS=build/macos/Debug
 if [ -f "$PRODUCTS/libfakkengine.a" ] && [ -x "$PRODUCTS/fakkded" ]; then
     SYMS='gamespy|GameSpy|_qr2_|_gcd_|_gt2|botlib|BotLib|_Bot(Lib|AI|Client)|_VM_(Create|Call|Free|Restart)|vmMain|QVM|_curl_|[Mm]umble|_opus_|VoIP|Recast|Detour|_dt[A-Z]'
     HITS=$(nm -j "$PRODUCTS/libfakkengine.a" "$PRODUCTS/fakkded" 2>/dev/null | grep -E "$SYMS" | sort -u || true)
     if [ -n "$HITS" ]; then printf '%s\n' "$HITS"; fail "removed subsystems still in the binaries"; else pass "nm finds none in libfakkengine.a or fakkded"; fi
 else
-    fail "build fakkded first (scripts/run-tests.sh builds it)"
+    fail "build fakkded first (cmake --build --preset macos-debug)"
 fi
 
 section "A1.1 no stubs, ifdefs or cvars from removed subsystems"
-REMOVED_RE='gamespy|botlib|cl_cdkey|CDKey|\bcurl|USE_CURL|mumble|USE_MUMBLE|voip|USE_VOIP|\bopus|\bqvm\b|Q3_VM|\bVM_(Create|Call|Free)|vmMain|recast|detour|LEGACY_PROTOCOL|PROTOCOL_MOH|ProtocolVersion15|target_game|com_target|sv_master|heartbeat|AUTOUPDATE|update_check|localization\.h|_WIN32|_MSC_VER'
+REMOVED_RE='gamespy|botlib|cl_cdkey|CDKey|\bcurl|USE_CURL|mumble|USE_MUMBLE|voip|USE_VOIP|\bopus|\bqvm\b|Q3_VM|\bVM_(Create|Call|Free)|vmMain|recast|detour|LEGACY_PROTOCOL|PROTOCOL_MOH|ProtocolVersion15|target_game|com_target|sv_master|heartbeat|AUTOUPDATE|update_check|localization\.h'
 HITS=$(for d in $FORKED_DIRS; do grep -rniE "$REMOVED_RE" "$d"; done 2>/dev/null | grep -v '^engine/qcommon/unzip.h:.*STRICT of WIN32' || true)
 if [ -n "$HITS" ]; then printf '%s\n' "$HITS"; fail "remnants of removed subsystems"; else pass "none in the forked engine"; fi
 
@@ -148,15 +148,65 @@ QFILES=$(sed 's|//.*||' engine/qcommon/qfiles.h | grep -nE '\blong\b|size_t|intp
 if [ -n "$HITS" ]; then printf '%s' "$HITS"; fail "pointer-sized or long fields"; else pass "none, apart from trace_t.ent (in memory only, never sent or saved)"; fi
 
 section "A1.3 engine builds under -Wformat=2"
-if awk '/^engineSettings:/{on=1} on && /-Wformat=2/{f=1} /^targets:/{on=0} END{exit !f}' project.yml; then pass "-Wformat=2 in the engine warning set"; else fail "-Wformat=2 missing from engineSettings"; fi
+if awk '/^function\(fakk2_engine_warnings/{on=1} on && /-Wformat=2/{f=1} /^endfunction/{on=0} END{exit !f}' cmake/Warnings.cmake; then pass "-Wformat=2 in the engine warning set"; else fail "-Wformat=2 missing from fakk2_engine_warnings"; fi
 
 section "A1.4 every filesystem write goes through the path guard"
 for fn in FS_OSPath_FOpenFileWrite FS_FOpenFileAppend_HomeData FS_FCreateOpenPipeFile FS_OSPath_FOpenTextFileWrite FS_BaseDir_Rename_HomeData FS_Remove_HomeData FS_PrepFileWrite; do
     BODY=$(awk -v fn="$fn" '$0 ~ "^[a-zA-Z].*[ *]"fn"\\(" {on=1} on{print} on && /^}/{exit}' engine/qcommon/files.cpp)
     printf '%s' "$BODY" | grep -q 'FS_RefuseUnsafeWrite' || fail "$fn does not check its path"
 done
-grep -q 'testWritesOutsideTheWritePathAreRefused' tests/unit/EngineFilesystemTests.mm || fail "write-guard test missing"
+grep -q 'testWritesOutsideTheWritePathAreRefused' tests/unit/EngineFilesystemTests.cpp || fail "write-guard test missing"
 pass "guard check done"
+
+section "A2.1 loaders read through ByteReader: no structure overlaid on file bytes"
+HITS=$(grep -nE 'reinterpret_cast<const *(struct |[A-Z][A-Za-z_]*|fakk::)[A-Za-z_]* *\*>|memcpy\( *&[A-Za-z_]+ *, *(data|bytes|p)\b' engine/formats/src/*.cpp | grep -vE 'reinterpret_cast<const char \*>' || true)
+if [ -n "$HITS" ]; then printf '%s\n' "$HITS"; fail "a loader overlays a type on file bytes"; else pass "only char views of file bytes in engine/formats"; fi
+
+section "A2.3 engine/formats links on its own"
+HITS=$(nm -u "$PRODUCTS/libfakkformats.a" 2>/dev/null | grep -E '_(Com|Cvar|Cmd|FS|Z|Sys|CM|SV|Hunk)_' | sort -u || true)
+if [ ! -f "$PRODUCTS/libfakkformats.a" ]; then fail "build libfakkformats.a first"
+elif [ -n "$HITS" ]; then printf '%s\n' "$HITS"; fail "engine/formats needs engine symbols"
+else pass "libfakkformats.a needs nothing from the engine (fakkassets links only it and zlib)"; fi
+
+section "A2.4 a page per format in docs/formats"
+for page in pk3 bsp images tan skeletal tiki shader sound soundtrack lipsync sound-lists urc ritualfont save; do
+    f="docs/formats/$page.md"
+    if [ ! -f "$f" ]; then fail "$f missing"; continue; fi
+    grep -q '\*\*Source:\*\*' "$f" || fail "$f does not name its source"
+done
+pass "format pages checked"
+
+section "A2.5 fuzz seeds are synthetic: no binary file under tests/"
+HITS=$(git ls-files tests | while read -r f; do [ -f "$f" ] && file -b --mime "$f" | grep -q 'charset=binary' && printf '%s\n' "$f"; done || true)
+if [ -n "$HITS" ]; then printf '%s\n' "$HITS"; fail "binary files under tests/"; else pass "tests/ holds text only; tests/fuzz builds its seeds in code"; fi
+
+section "A2.6 platform #if only in the platform layer"
+# engine/sys and engine/sdl are the platform layer. The listed donor files
+# keep reviewed platform branches: the platform header, the socket back end
+# (net_ip.c) and C runtime differences (docs/audit-phase2.md).
+ALLOWED='^engine/sys/|^engine/sdl/|^engine/qcommon/(q_platform\.h|q_shared\.h|q_shared\.c|qcommon\.h|common\.c|files\.cpp|net_ip\.c|ioapi\.h)$|^tests/unit/(TestSupport\.cpp|EngineFilesystemTests\.cpp|fakktest\.h)$'
+HITS=$(grep -rlE '^\s*#\s*(if|ifdef|ifndef|elif).*(_WIN32|_WIN64|_MSC_VER|__APPLE__|__linux__|MACOS_X|__MINGW32__|__FreeBSD__|\bWIN32\b)' engine tools tests app game 2>/dev/null | grep -vE "$ALLOWED" || true)
+if [ -n "$HITS" ]; then printf '%s\n' "$HITS"; fail "platform #if outside the platform layer"; else pass "platform #if only in sys, sdl and the reviewed donor files"; fi
+
+section "A2.7 every vendored library is pinned"
+for d in vendor/*/; do
+    name=$(basename "$d")
+    grep -q "\`vendor/$name\`" docs/UPSTREAM.md || fail "vendor/$name is not in docs/UPSTREAM.md"
+    grep -qE "for d in .*\b$name\b" scripts/vendor-hash.sh || fail "vendor/$name is not hashed by scripts/vendor-hash.sh"
+done
+pass "vendor pinning checked"
+
+section "A2.8 no SDL2 header, symbol or library"
+HITS=$(find . -path ./build -prune -o -iname '*sdl2*' -print 2>/dev/null || true)
+[ -n "$HITS" ] && { printf '%s\n' "$HITS"; fail "SDL2 files in the tree"; }
+HITS=$(find_sources | xargs grep -nE '#\s*include\s*[<"]SDL\.h[">]|SDL_Keysym|SDL_WINDOWEVENT|SDL_GameController|SDL_RWops|SDL_CreateRGBSurface|SDL_version +[A-Za-z_]' 2>/dev/null || true)
+[ -n "$HITS" ] && { printf '%s\n' "$HITS"; fail "SDL2 API in our sources"; }
+for bin in "$PRODUCTS/fakksdlsmoke"; do
+    [ -f "$bin" ] || continue
+    if otool -L "$bin" | grep -qi 'sdl2'; then fail "$bin links SDL2"; fi
+    nm "$bin" 2>/dev/null | grep -q '_SDL_GetPlatform' || fail "$bin does not contain SDL 3"
+done
+pass "no SDL2 file, API or library (the donor's SDL2 sources left vendor/openmohaa in chunk 2.12)"
 
 section "A1.5 docs/UPSTREAM.md lists every forked file"
 if ./scripts/list-forks.py --check; then pass "forked-file list is current"; else fail "forked-file list is stale"; fi

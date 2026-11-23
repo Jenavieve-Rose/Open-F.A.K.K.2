@@ -159,7 +159,7 @@ FAKK_TEST(TikiTests, testEveryRetailTikiParsesAndMatchesItsCompiledCache)
     }
 
     std::ostringstream fresh;
-    fresh << "# Open-F.A.K.K.2 TIKI report (test T2.7, TikiTests.mm).\n"
+    fresh << "# Open-F.A.K.K.2 TIKI report (test T2.7, TikiTests.cpp).\n"
              "# Structure the retail parser tolerated, references to files the retail data does\n"
              "# not contain, and compiled caches that disagree with their text. Reviewed; every\n"
              "# line is a fault in Ritual's data, not in the parser.\n";
@@ -280,3 +280,35 @@ FAKK_TEST(TikiTests, testMalformedCikIsRefused)
     XCTAssertFalse(fakk::LoadCik(junk.data(), junk.size(), model, &error));
 }
 
+
+// T2.12: every TIKI frame command names a registered game or client event.
+// The command names are gathered from the retail data now; the event tables
+// they are checked against arrive with the game modules (deferred register).
+FAKK_TEST(TikiTests, testEveryFrameCommandNamesARegisteredEvent)
+{
+    FAKK_REQUIRE_RETAIL_DATA(directory);
+    fakk::GameData data;
+    std::string    error;
+    XCTAssertTrue(fakk::OpenGameData(directory, data, &error), "%s", error.c_str());
+    const auto            reader = PakReader(data);
+    std::set<std::string> server, client;
+    for (const auto &pak : data.paks) {
+        for (const fakk::PakEntry &entry : pak->entries()) {
+            fakk::TikiModel model;
+            if (entry.extension() != "tik" || !fakk::ParseTiki(entry.name, reader, model, nullptr)) {
+                continue;
+            }
+            for (const fakk::TikiCommand &c : model.initServer) server.insert(Lower(c.args[0]));
+            for (const fakk::TikiCommand &c : model.initClient) client.insert(Lower(c.args[0]));
+            for (const fakk::TikiAnim &a : model.anims) {
+                for (const fakk::TikiCommand &c : a.server) server.insert(Lower(c.args[0]));
+                for (const fakk::TikiCommand &c : a.client) client.insert(Lower(c.args[0]));
+            }
+        }
+    }
+    XCTAssertGreaterThan(server.size(), 50u);
+    XCTAssertGreaterThan(client.size(), 20u);
+    XCTSkip("DEFERRED: needs chunk 3.2 (the fgame and cgame event tables); %zu server and %zu client command names "
+            "gathered",
+            server.size(), client.size());
+}

@@ -21,6 +21,10 @@ constexpr size_t   kEndOfCentralDirMin = 22;
 constexpr size_t   kMaxComment         = 0xFFFF;
 constexpr size_t   kCentralEntryFixed  = 46;
 constexpr size_t   kLocalHeaderFixed   = 30;
+// The largest entry the reader inflates. The biggest retail file is 12.6 MB
+// (textures/menu/julie_1_mask.ftx); without a cap, a 32-bit size field in a
+// crafted archive asks for 4 GiB.
+constexpr uint32_t kPakMaxEntryBytes   = 256u * 1024u * 1024u;
 
 void SetError(std::string *error, const std::string &message)
 {
@@ -255,6 +259,11 @@ bool PakFile::inflateEntry(const PakEntry &entry, size_t wanted, std::vector<uin
     wanted = std::min<size_t>(wanted, entry.uncompressedSize);
     if (wanted == 0) {
         return true;
+    }
+
+    if (entry.uncompressedSize > kPakMaxEntryBytes) {
+        SetError(error, path_ + ": '" + entry.name + "' is larger than the entry size limit");
+        return false;
     }
 
     uint64_t dataOffset = 0;

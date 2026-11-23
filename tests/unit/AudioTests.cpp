@@ -244,7 +244,7 @@ FAKK_TEST(AudioTests, testEveryRetailSoundAndSoundListLoads)
     XCTAssertGreaterThan(aliases, 450u);
 
     std::ostringstream fresh;
-    fresh << "# Open-F.A.K.K.2 audio report (test T2.9, AudioTests.mm).\n"
+    fresh << "# Open-F.A.K.K.2 audio report (test T2.9, AudioTests.cpp).\n"
              "# Soundtrack lines the retail loader printed and skipped, files the soundtracks,\n"
              "# sound manager files and aliases name that the data lacks, lip-sync files with no\n"
              "# sound or another length, and fact chunks that disagree with the decoded stream.\n"

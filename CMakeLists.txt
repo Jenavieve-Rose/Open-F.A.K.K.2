@@ -36,6 +36,8 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 if(APPLE)
     set(CMAKE_OSX_DEPLOYMENT_TARGET "14.0" CACHE STRING "Minimum macOS version")
+    # One Xcode scheme per target, so xcodebuild can build, run and test each.
+    set(CMAKE_XCODE_GENERATE_SCHEME ON)
 endif()
 
 include(cmake/Warnings.cmake)
@@ -70,13 +72,27 @@ if(FAKK2_BUILD_SDL)
     set(SDL_OPENGL OFF CACHE BOOL "" FORCE)
     set(SDL_OPENGLES OFF CACHE BOOL "" FORCE)
     add_subdirectory(vendor/sdl3 EXCLUDE_FROM_ALL SYSTEM)
+    if(APPLE)
+        # SDL's own build notes, not ours: its "-x objective-c" flag lands after
+        # the input under Xcode, and its archive holds platform files with no
+        # symbols on macOS.
+        target_compile_options(SDL3-static PRIVATE -Wno-unused-command-line-argument)
+        set_target_properties(SDL3-static PROPERTIES
+            XCODE_ATTRIBUTE_OTHER_LIBTOOLFLAGS "-no_warning_for_no_symbols")
+    endif()
 endif()
 
 # ---------------------------------------------------------------------------
 # engine/formats
 
 file(GLOB FAKK2_FORMATS_SOURCES CONFIGURE_DEPENDS engine/formats/src/*.cpp)
-add_library(fakkformats STATIC ${FAKK2_FORMATS_SOURCES})
+add_library(fakkformats STATIC ${FAKK2_FORMATS_SOURCES} engine/formats/src/minimp3_impl.c)
+# minimp3 is third-party code: its own warnings are not ours to fix.
+if(MSVC)
+    set_source_files_properties(engine/formats/src/minimp3_impl.c PROPERTIES COMPILE_OPTIONS "/W0")
+else()
+    set_source_files_properties(engine/formats/src/minimp3_impl.c PROPERTIES COMPILE_OPTIONS "-w")
+endif()
 target_include_directories(fakkformats PUBLIC engine/formats/include)
 target_include_directories(fakkformats SYSTEM PRIVATE vendor/minimp3)
 target_link_libraries(fakkformats PUBLIC fakkzlib)

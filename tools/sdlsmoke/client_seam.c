@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
 /*
 ===========================================================================
 Open-F.A.K.K.2 - fakksdlsmoke: the client side of sdl_client.h, as a

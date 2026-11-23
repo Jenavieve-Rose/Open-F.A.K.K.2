@@ -1,4 +1,4 @@
-# Open-F.A.K.K.2 TIKI report (test T2.7, TikiTests.mm).
+# Open-F.A.K.K.2 TIKI report (test T2.7, TikiTests.cpp).
 # Structure the retail parser tolerated, references to files the retail data does
 # not contain, and compiled caches that disagree with their text. Reviewed; every
 # line is a fault in Ritual's data, not in the parser.

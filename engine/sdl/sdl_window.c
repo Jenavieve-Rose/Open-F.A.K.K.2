@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
 /*
 ===========================================================================
 Open-F.A.K.K.2 - the SDL 3 window (chunk 2.12). See sdl_window.h.

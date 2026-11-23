@@ -13,17 +13,20 @@ cd "$(dirname "$0")/.."
 OUT="build/fuzz"
 mkdir -p "$OUT"
 
+# minimp3 (third-party) with its own warnings off, then the loaders with ours on.
+clang -c -O1 -g -fno-omit-frame-pointer -arch arm64 -fsanitize=address,undefined -fno-sanitize-recover=all \
+    -w -ffp-contract=off -Ivendor/minimp3 engine/formats/src/minimp3_impl.c -o "$OUT/minimp3_impl.o"
 clang++ -std=c++17 -O1 -g -fno-omit-frame-pointer -arch arm64 \
     -fsanitize=address,undefined -fno-sanitize-recover=all \
     -Wall -Wextra -Werror -ffp-contract=off \
     -Iengine/formats/include -Ivendor/minimp3 \
-    tests/fuzz/fuzz_formats.cpp engine/formats/src/*.cpp -lz \
-    -o "$OUT/fuzz_formats"
+    -x c++ tests/fuzz/fuzz_formats.cpp engine/formats/src/*.cpp -x none -lz \
+    "$OUT/minimp3_impl.o" -o "$OUT/fuzz_formats"
 
 # The engine core: the same sources as the fakkengine target, without main().
 ENGINE_SOURCES=$(find engine/qcommon engine/server engine/null engine/sys \
     \( -name '*.c' -o -name '*.cpp' -o -name '*.m' \) \
-    ! -name fakkded_main.c ! -name con_passive.c ! -name null_cm.c ! -name null_server.c ! -name null_sys.c | sort)
+    ! -name fakkded_main.c ! -name con_passive.c ! -name '*win32*' ! -name null_cm.c ! -name null_server.c ! -name null_sys.c | sort)
 ENGINE_OBJ="$OUT/engine-obj"
 mkdir -p "$ENGINE_OBJ"
 ENGINE_FLAGS="-O1 -g -fno-omit-frame-pointer -arch arm64 -fsanitize=address,undefined -fno-sanitize-recover=all \

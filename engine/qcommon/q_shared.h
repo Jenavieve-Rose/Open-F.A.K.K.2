@@ -114,13 +114,9 @@ extern "C" {
 #include <limits.h>
 #include <stdint.h>
 
-#ifdef _WIN32
-  // vsnprintf is ISO/IEC 9899:1999
-  // abstracting this to make it portable
-  size_t Q_vsnprintf(char *str, size_t size, const char *format, va_list ap) Q_PRINTF_FUNC(3, 0);
-#else
+// C99 vsnprintf on every system (MSVC 2015 and later; MinGW with
+// __USE_MINGW_ANSI_STDIO).
 #define Q_vsnprintf vsnprintf
-#endif
 
 
 #include "q_platform.h"

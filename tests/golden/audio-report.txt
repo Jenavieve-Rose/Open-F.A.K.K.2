@@ -1,4 +1,4 @@
-# Open-F.A.K.K.2 audio report (test T2.9, AudioTests.mm).
+# Open-F.A.K.K.2 audio report (test T2.9, AudioTests.cpp).
 # Soundtrack lines the retail loader printed and skipped, files the soundtracks,
 # sound manager files and aliases name that the data lacks, lip-sync files with no
 # sound or another length, and fact chunks that disagree with the decoded stream.

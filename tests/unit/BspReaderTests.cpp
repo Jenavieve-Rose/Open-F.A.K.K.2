@@ -8,6 +8,7 @@
 
 #include <fstream>
 #include <iterator>
+#include <set>
 
 namespace {
 
@@ -143,3 +144,42 @@ FAKK_TEST(BspReaderTests, testCorruptIndexesAreRefused)
     }
 }
 
+
+// T2.13: every classname in every map exists in the game spawn table. The
+// classnames are gathered from the retail maps now; the spawn table arrives
+// with the game module (deferred register).
+FAKK_TEST(BspReaderTests, testEveryMapClassnameIsInTheSpawnTable)
+{
+    FAKK_REQUIRE_RETAIL_DATA(directory);
+    fakk::GameData data;
+    std::string    error;
+    XCTAssertTrue(fakk::OpenGameData(directory, data, &error), "%s", error.c_str());
+    std::set<std::string> classnames;
+    for (const auto &pak : data.paks) {
+        for (const fakk::PakEntry &entry : pak->entries()) {
+            if (entry.extension() != "bsp") {
+                continue;
+            }
+            std::vector<uint8_t> bytes;
+            fakk::BspMap         map;
+            pak->read(entry, bytes, nullptr);
+            if (!fakk::LoadBsp(bytes.data(), bytes.size(), map, nullptr)) {
+                continue;
+            }
+            // "classname" "value" pairs in the entity text.
+            size_t at = 0;
+            while ((at = map.entities.find("\"classname\"", at)) != std::string::npos) {
+                const size_t open  = map.entities.find('"', at + 11);
+                const size_t close = open == std::string::npos ? open : map.entities.find('"', open + 1);
+                if (close == std::string::npos) {
+                    break;
+                }
+                classnames.insert(map.entities.substr(open + 1, close - open - 1));
+                at = close + 1;
+            }
+        }
+    }
+    XCTAssertTrue(classnames.count("worldspawn") == 1);
+    XCTAssertGreaterThan(classnames.size(), 30u);
+    XCTSkip("DEFERRED: needs chunk 3.2 (the fgame spawn table); %zu classnames gathered", classnames.size());
+}

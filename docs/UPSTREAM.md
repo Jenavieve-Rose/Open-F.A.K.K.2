@@ -7,7 +7,7 @@ Tree hash = SHA-256 of the sorted `shasum -a 256` list of every file in the fold
 | Folder | Origin | Version | Files | Tree hash (SHA-256) | Licence | Copied |
 | --- | --- | --- | --- | --- | --- | --- |
 | `vendor/ritual` | `fakk2-master/source/source` — Ritual Entertainment's released F.A.K.K.2 tools and source, game version 1.02 | 1.02 | 231 | `798444b10a506ab171538538b783f7cbd3ff5e006cb08f0f3b99a1097dc1bc3b` | Ritual limited licence (`game/LICENSE-ritual.md`) | 2026-11-17 |
-| `vendor/openmohaa` | `openmohaa-main` snapshot of https://github.com/openmoh/openmohaa | 0.83.0 (`cmake/identity.cmake`) | 2483 | `07d943a1468c64993f38dc5450ea42395da1e36502e156fe879d8b4e93405312` | GPL-2.0 (`COPYING.txt`) | 2026-11-17 (exclusions widened 2026-11-19) |
+| `vendor/openmohaa` | `openmohaa-main` snapshot of https://github.com/openmoh/openmohaa | 0.83.0 (`cmake/identity.cmake`) | 2482 | `7251362f8252c9507fd7d8359df8537cbdad320bb5d397136568244a4f0e3389` | GPL-2.0 (`COPYING.txt`) | 2026-11-17 (exclusions widened 2026-11-19) |
 | `vendor/quake3e` | `code/renderervk` and `COPYING.txt` from https://github.com/ec-/Quake3e | commit `dec793de9677bc9c16c7027e8905c2d4f4643a19` (2026-11-15) | 47 | `9934442906688c47fb5d8c5cfbb03ddf04f01c6b9802e34145e7f0e82afbda24` | GPL-2.0 (`COPYING.txt`) | 2026-11-17 |
 | `vendor/minimp3` | `minimp3.h`, `minimp3_ex.h`, `LICENSE` and `README.md` from https://github.com/lieff/minimp3 | commit `ea99364f61c14656440e8d77e9c233ccf3124633` (2026-07-27) | 4 | `f6b6f73152fbda11a92a73080aead1f596b7782f39a6bcc7b7238615cbf24b3e` | CC0-1.0 (`LICENSE`) | 2026-11-19 |
 | `vendor/sdl3` | https://github.com/libsdl-org/SDL, the build subset: `CMakeLists.txt`, `cmake/`, `include/`, `src/`, `wayland-protocols/`, `build-scripts/` (the SDL 3 rename scripts), `docs/README-migration.md`, `docs/README-cmake.md`, `LICENSE.txt`, `README.md`, `WhatsNew.txt` | 3.4.20, tag `release-3.4.20`, commit `f00dc919ca35b9756316e86c4777392de442f9b2` (2026-11-03) | 1563 | `9c1100d143d4a87c9c4554bd332b9598b62fca3ad2bac4e6f234ebd07f7f4a2c` | zlib (`LICENSE.txt`) | 2026-11-19 |
@@ -17,7 +17,7 @@ Tree hash = SHA-256 of the sorted `shasum -a 256` list of every file in the fold
 
 These files were left out of the copies because the tree must hold no Windows binaries or game data (audit S6):
 
-- `vendor/openmohaa`: the `build/` folder, `code/gamespy/qr2/querytest.exe`, `code/gamespy/pt/fpupdate/fpupdate.exe`, `code/thirdparty/libs/win32/SDL2.dll`, `code/thirdparty/libs/win64/SDL2.dll`. Phase 2 also removed the rest of `code/thirdparty/libs/` (SDL2 import and static libraries for Windows and macOS), `code/tools/ommap/libs/pakd.lib` and `jpeg6d.lib`, and the SDL2 sources in `code/thirdparty/SDL2-2.32.8/` (audit S6 and A2.8: no binaries and no SDL2 in the tree).
+- `vendor/openmohaa`: the `build/` folder, `code/gamespy/qr2/querytest.exe`, `code/gamespy/pt/fpupdate/fpupdate.exe`, `code/thirdparty/libs/win32/SDL2.dll`, `code/thirdparty/libs/win64/SDL2.dll`. Phase 2 also removed the rest of `code/thirdparty/libs/` (SDL2 import and static libraries for Windows and macOS), `code/tools/ommap/libs/pakd.lib` and `jpeg6d.lib`, the SDL2 sources in `code/thirdparty/SDL2-2.32.8/`, and `code/thirdparty/recastnavigation/RecastDemo/cmake/FindSDL2.cmake` (audit S6 and A2.8: no binaries and no SDL2 in the tree).
 - `vendor/sdl3`: `test/`, `examples/`, the IDE projects (`VisualC/`, `VisualC-GDK/`, `Xcode/`), `android-project/`, `Android.mk`, the rest of `docs/`, the two PNG images in `src/hidapi/documentation/`, and the upstream agent-instruction files (`AGENTS.md`, `CLAUDE.md`).
 - `vendor/zlib`: everything outside the library sources (`contrib/`, `examples/`, `test/`, platform build folders, the PDF manuals).
 - All copies: `.DS_Store` files.
@@ -75,10 +75,10 @@ Chunk 1.1 copied `code/qcommon`, `code/server`, `code/sys`, `code/sdl` and `code
 | `qcommon/net_ip.c` | `code/qcommon/net_ip.c` | modified | +12 −12 |
 | `qcommon/q_math.c` | `code/qcommon/q_math.c` | modified | +9 −79 |
 | `qcommon/q_platform.h` | `code/qcommon/q_platform.h` | modified | +4 −49 |
-| `qcommon/q_shared.c` | `code/qcommon/q_shared.c` | modified | +4 −22 |
-| `qcommon/q_shared.h` | `code/qcommon/q_shared.h` | modified | +92 −255 |
+| `qcommon/q_shared.c` | `code/qcommon/q_shared.c` | modified | +4 −58 |
+| `qcommon/q_shared.h` | `code/qcommon/q_shared.h` | modified | +94 −261 |
 | `qcommon/q_version.h` | `code/qcommon/q_version.h` | modified | +5 −3 |
-| `qcommon/qcommon.h` | `code/qcommon/qcommon.h` | modified | +52 −163 |
+| `qcommon/qcommon.h` | `code/qcommon/qcommon.h` | modified | +52 −171 |
 | `qcommon/qfiles.h` | `code/qcommon/qfiles.h` | modified | +1 −29 |
 | `qcommon/surfaceflags.h` | `code/qcommon/surfaceflags.h` | unchanged |  |
 | `qcommon/unzip.c` | `code/qcommon/unzip.c` | unchanged |  |

@@ -1,6 +1,7 @@
 #!/bin/sh
-# Regenerates Open-F.A.K.K.2.xcodeproj from project.yml.
-# Requires XcodeGen:  brew install xcodegen
+# Generates the Xcode project from CMake into build/macos/OpenFAKK2.xcodeproj.
+# (Phases 0 and 1 used XcodeGen and project.yml; CMake replaced both in
+# chunk 2.11.)
 set -eu
 cd "$(dirname "$0")/.."
-exec xcodegen generate --spec project.yml
+exec cmake --preset macos

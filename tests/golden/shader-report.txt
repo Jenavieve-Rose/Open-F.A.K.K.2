@@ -1,4 +1,4 @@
-# Open-F.A.K.K.2 shader report (test T2.8, ShaderTests.mm).
+# Open-F.A.K.K.2 shader report (test T2.8, ShaderTests.cpp).
 # Lines the retail renderer would not recognise (it printed 'unknown ... parameter' for
 # each), shader names no script or image answers (drawn with the default shader), and
 # images the scripts name that the data lacks. Reviewed; all are faults in Ritual's data.

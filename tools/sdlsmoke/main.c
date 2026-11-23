@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
 /*
 ===========================================================================
 Open-F.A.K.K.2 - fakksdlsmoke: test T2.16 (chunk 2.12).

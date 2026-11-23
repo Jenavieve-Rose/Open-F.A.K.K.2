@@ -181,6 +181,24 @@ FAKK_TEST(PakTests, testCorruptDeflateStreamIsRejected)
     XCTAssertTrue(out.empty());
 }
 
+FAKK_TEST(PakTests, testEntryOverTheSizeLimitIsRefused)
+{
+    auto bytes = BuildZip({{"big.bin", Bytes("abcdef"), true}});
+    // A crafted central entry claims 2 GiB uncompressed (offset 24 of the
+    // central entry); the reader must refuse before allocating.
+    const size_t central = bytes.size() - 22 - 46 - 7;
+    XCTAssertEqual(bytes[central], 0x50);
+    XCTAssertEqual(bytes[central + 1], 0x4B);
+    bytes[central + 24 + 3] = 0x80;
+    std::string error;
+    auto        pak = fakk::PakFile::Open(WriteTempFile(bytes, "pk3"), &error);
+    REQUIRE_PAK(pak);
+    std::vector<uint8_t> out;
+    XCTAssertFalse(pak->read(*pak->find("big.bin"), out, &error));
+    XCTAssertTrue(error.find("size limit") != std::string::npos, "%s", error.c_str());
+    XCTAssertTrue(out.empty());
+}
+
 FAKK_TEST(PakTests, testByteReaderLatchesUnderrun)
 {
     const uint8_t    data[] = {0x01, 0x02, 0x03, 0x04, 0x00, 0x00, 0x80, 0x3F};

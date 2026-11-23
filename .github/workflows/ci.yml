@@ -1,0 +1,113 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Open-F.A.K.K.2 CI (chunk 2.13; replaces the phase 0 T0 workflow).
+#
+# macOS arm64: the audit, the XCTest suites (plain, sanitized, analyzed) and CTest.
+# Windows x86_64 and arm64, Linux x86_64 and arm64: Debug and Release builds
+# with warnings as errors (T2.14), then the unit tests, the fakkded boot test
+# and the SDL 3 smoke test under CTest (T2.15, T2.16).
+#
+# The runners have no game data, so the retail-data tests skip themselves;
+# run them on a machine that has it with FAKK2_DATA_DIR set (docs/audit-phase2.md).
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  macos:
+    runs-on: macos-26   # Apple Silicon (arm64)
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select newest Xcode
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_*.app | sort -V | tail -n 1)
+          sudo xcode-select -s "$XCODE/Contents/Developer"
+          xcodebuild -version
+
+      - name: Install tools
+        run: brew install ninja vulkan-headers vulkan-loader molten-vk
+
+      - name: Configure and build (Debug, Release)
+        run: |
+          cmake --preset macos
+          cmake --build --preset macos-debug
+          cmake --build --preset macos-release
+
+      - name: Audit (scripted checks)
+        run: ./scripts/audit.sh
+
+      - name: Tests (XCTest and CTest)
+        run: ./scripts/run-tests.sh
+
+      - name: Tests (AddressSanitizer + UBSan)
+        run: ./scripts/run-tests.sh --sanitize
+
+      - name: Static analyzer
+        run: ./scripts/run-tests.sh --analyze
+
+  windows:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { preset: windows-x64, runner: windows-latest, arch: x64 }
+          - { preset: windows-arm64, runner: windows-11-arm, arch: arm64 }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: MSVC environment
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: ${{ matrix.arch }}
+
+      - name: Configure
+        run: cmake --preset ${{ matrix.preset }}
+
+      - name: Build (Debug, Release)
+        run: |
+          cmake --build --preset ${{ matrix.preset }}-debug
+          cmake --build --preset ${{ matrix.preset }}-release
+
+      - name: Tests (Debug, Release)
+        run: |
+          ctest --preset ${{ matrix.preset }}-debug
+          ctest --preset ${{ matrix.preset }}-release
+
+  linux:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { preset: linux-x64, runner: ubuntu-24.04 }
+          - { preset: linux-arm64, runner: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install tools and SDL's system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build clang xvfb \
+            libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev libxi-dev libxss-dev libxtst-dev \
+            libxkbcommon-dev libwayland-dev wayland-protocols libdecor-0-dev libegl-dev \
+            libasound2-dev libpulse-dev libpipewire-0.3-dev libudev-dev libdbus-1-dev
+
+      - name: Configure
+        run: cmake --preset ${{ matrix.preset }}
+
+      - name: Build (Debug, Release)
+        run: |
+          cmake --build --preset ${{ matrix.preset }}-debug
+          cmake --build --preset ${{ matrix.preset }}-release
+
+      - name: Tests (Debug, Release) on a virtual X display
+        run: |
+          xvfb-run -a ctest --preset ${{ matrix.preset }}-debug
+          xvfb-run -a ctest --preset ${{ matrix.preset }}-release

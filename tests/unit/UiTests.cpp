@@ -168,7 +168,7 @@ FAKK_TEST(UiTests, testEveryRetailMenuAndFontLoads)
     XCTAssertGreaterThan(widgets, 800u);
 
     std::ostringstream fresh;
-    fresh << "# Open-F.A.K.K.2 menu report (test T2.10, UiTests.mm).\n"
+    fresh << "# Open-F.A.K.K.2 menu report (test T2.10, UiTests.cpp).\n"
              "# Menu commands no widget accepts (the retail loader skipped them), and shaders,\n"
              "# sounds, fonts and font images the data lacks. Reviewed; all are faults in Ritual's data.\n";
     for (const std::string &line : report) {
