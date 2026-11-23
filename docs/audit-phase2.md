@@ -1,12 +1,12 @@
 # Phase 2 audit record
 
-Standard audit S1 to S10, phase audit A2 and suite T2, run on 23 November 2026 on an Apple M4 Pro under macOS 27.2.1 with Xcode 27.2, against the phase diff `phase-1-gate..phase-2-gate`. Windows and Linux evidence comes from the CI workflow (`.github/workflows/ci.yml`) on GitHub's runners; the rows that depend on it say so.
+Standard audit S1 to S10, phase audit A2 and suite T2, run on 23 November 2026 on an Apple M4 Pro under macOS 27.2.1 with Xcode 27.2, against the phase diff `phase-1-gate..phase-2-gate`. Windows and Linux evidence comes from CI run 45152140454 (`.github/workflows/ci.yml`) on the gate commit: Windows x86_64 and arm64 (MSVC 14.52, Visual Studio 18), Linux x86_64 and arm64 (Ubuntu 24.04, clang), plus the macOS job.
 
 ## Standard audit
 
 | Id | Result | Evidence |
 | --- | --- | --- |
-| S1 | Pass on macOS; Windows and Linux in CI | The CMake Xcode project (`cmake --preset macos`) builds every target in Debug and Release with 0 errors and 0 warnings, and so does the Ninja build. A mingw-w64 cross-build for Windows x86_64 compiles all four executables with no warning. MSVC (x64, arm64) and clang on Linux (x64, arm64) are the CI jobs; see T2.14. One warning policy for all three compilers lives in `cmake/Warnings.cmake` |
+| S1 | Pass | Debug and Release of every target build with 0 errors and 0 warnings on macOS arm64 (Xcode and Ninja), Windows x86_64 and arm64 (MSVC) and Linux x86_64 and arm64 (clang); a mingw-w64 cross-build is clean too. One warning policy for all three compilers lives in `cmake/Warnings.cmake`. The only build-log noise is wayland-scanner's DTD validation notes on SDL's vendored protocol XML, which are not compiler diagnostics |
 | S2 | Pass | `scripts/run-tests.sh --analyze`: 0 findings in project or forked code. The analyzer reports 3 in vendored zlib 1.3.2, all reviewed as false positives: `gzfread` and `gzfwrite` divide by `size` only when `len` is nonzero, which needs a nonzero `size` (`gzread.c:464`, `gzwrite.c:303`), and a dead store to `ret` in `gz_vacate`'s caller is upstream style (`gzwrite.c:480`). Vendored code is not changed (S7) |
 | S3 | Pass | `scripts/run-tests.sh --sanitize`: all 117 XCTest unit tests pass under ASan and UBSan (115 pass, 2 skip as deferred), including every retail-data test, on the final tree. Plain run on the final tree: 117 (115 + 2 skipped); CTest 3 of 3 (unit, fakkded boot, SDL 3 smoke). The UI test T0.8 passed in the CMake-built project on 22 November (117 tests with the then 116 unit tests); on the final run its runner timed out enabling macOS automation mode (screen locked), and neither the app nor `tests/ui` changed in between |
 | S4 | Pass | `scripts/audit.sh`: no pointer-to-integer casts, no `long` in `engine/formats`; every size read from a file is a fixed-width type widened to `size_t` after its limit check (A2.2) |
@@ -15,7 +15,7 @@ Standard audit S1 to S10, phase audit A2 and suite T2, run on 23 November 2026 o
 | S7 | Pass | `scripts/vendor-hash.sh --check`: ritual, openmohaa, quake3e, minimp3, sdl3 and zlib match their recorded tree hashes. The openmohaa hash changed once, deliberately, when its SDL2 sources, prebuilt libraries and `FindSDL2.cmake` were removed (A2.8). `scripts/list-forks.py --check`: `docs/UPSTREAM.md` lists all 82 forked files (55 modified, 22 unchanged, 5 new) |
 | S8 | Pass | No untracked TODO in new code and no inline assembly. Win32 constructs and platform `#if` blocks appear only in the platform layer and the reviewed donor files (A2.6). 36 upstream TODO/FIXME lines remain as written in forked files |
 | S9 | Pass, with a minor | Every new function with logic has a test. Line coverage from the `fakktests` run (115 tests, before the A2.2 test was added): `shader.cpp` 91%, `script.cpp` 89%, `audio.cpp` 89%, `ui.cpp` 87%, `bsp.cpp` 87%, `save.cpp` 87%, `image.cpp` 86%, `tiki.cpp` 86%, `skeletal.cpp` 84%, `pak.cpp` 79%, `tan.cpp` 74%; `ftx.cpp` and `gamedata.cpp` 100%. Engine: `cm_patch.c` 85%, `cm_load.c` 59%, `files.cpp` 43%, `cm_trace.c` 28%; 42% overall. The uncovered lines are mostly error returns for malformed files, which the fuzzer reaches instead |
-| S10 | Pass | Design doc: chunks 2.1 to 2.12 and the verified T2 and A2 items ticked; decision log extended; T2.12 and T2.13 stay in the deferred register. Chunk 2.13, T2.14, T2.15 and T2.16 are ticked once the CI run on the gate commit is green |
+| S10 | Pass | Design doc: chunks 2.1 to 2.13, T2 (except the deferred T2.12, T2.13 and T2.15) and A2 ticked; decision log extended; T2.12 and T2.13 stay in the deferred register and T2.15 joins it |
 
 ## Phase audit A2
 
@@ -47,9 +47,9 @@ Standard audit S1 to S10, phase audit A2 and suite T2, run on 23 November 2026 o
 | T2.11 | Pass, with a deviation | S5: every binary loader, 10 minutes under ASan and UBSan, zero crashes, with the custom driver instead of libFuzzer |
 | T2.12 | Deferred | To chunk 3.2. `TikiTests/testEveryFrameCommandNamesARegisteredEvent` gathers the 239 server and 97 client command names now and skips until the event tables exist |
 | T2.13 | Deferred | To chunk 3.2. `BspReaderTests/testEveryMapClassnameIsInTheSpawnTable` gathers 365 classnames and skips until the spawn table exists |
-| T2.14 | macOS pass; Windows and Linux in CI | macOS arm64 Debug and Release: 0 warnings (Xcode and Ninja). Windows x86_64: warning-free under mingw-w64 here. MSVC x64 and arm64 and Linux x64 and arm64 Debug and Release are the `windows` and `linux` CI jobs |
-| T2.15 | In CI, retail part open | `fakktests`, the fakkded boot test and the SDL 3 smoke run under CTest on all four CI runners. The runners have no game data, so the retail-data tests skip there; running them on Windows and Linux needs a machine with the data and `FAKK2_DATA_DIR` set. Recorded as an open minor |
-| T2.16 | macOS pass; others in CI | `fakksdlsmoke` (SDL 3.4.20, cocoa): window opens at 640×480, reports pixel size and scale, reads a scripted key press, mouse click and wheel step through the ported input code; `fakkded` boots to its console on synthetic data. Linux runs it on a virtual X display |
+| T2.14 | Pass | Debug and Release with warnings as errors and 0 warnings on macOS arm64, Windows x86_64 and arm64, and Linux x86_64 and arm64 (S1) |
+| T2.15 | Deferred (retail half) | Every data-free T0 to T2 test passes on Windows x86_64 and arm64 and Linux x86_64 and arm64, Debug and Release, with the fakkded boot test. The runners have no game data and it cannot be uploaded, so the retail-data tests skip there. That half is in the deferred register until a Windows or Linux machine with the data runs `fakktests` with `FAKK2_DATA_DIR` set, at the latest at the phase 9 gate |
+| T2.16 | Pass | `fakksdlsmoke` opens a window, reports its pixel size and scale and reads a scripted key press, mouse click and wheel step through the ported input code, on macOS (cocoa, 640×480), Windows x86_64 and arm64 and Linux x86_64 and arm64 (X11 under xvfb), Debug and Release; it has no skip path, so a pass means every check ran. `fakkded` boots to its console on synthetic data on all five |
 
 ## Findings
 
@@ -57,8 +57,11 @@ No blockers. Bugs found and fixed during the phase:
 
 - **Major, fixed** The pk3 reader allocated an entry's uncompressed size from the file without a limit (A2.2 review).
 - **Major, fixed** `cm_load.c`'s shared loaders lacked range checks on brush sides, leaf brushes and leaf surfaces; the FAKK2 path adds them (chunk 2.2).
+- **Major, fixed** `con_win32.c` (ioquake3) drew the console input line from an unchecked `GetConsoleScreenBufferInfo`. With output on a pipe the call fails, and in MSVC Debug builds the uninitialised width sent the copy out of bounds: `fakkded`, the unit runner and the smoke test crashed on their first print (CI).
+- **Minor, fixed** `B_Free` returned a `void` value (MSVC); `memory.c` aligned its zone header with a GCC attribute MSVC rejects (now C11 `_Alignas`); the format loaders listed folders with POSIX `dirent.h` (now `std::filesystem`); two Linux-only lines of `sys_unix.c` narrowed silently (CI).
 - **Minor, fixed** Restoring the Windows branches of `files.cpp` reverted phase 1's `FS_ListFilteredFiles` extension fix and dropped an `#endif` in `check_filecase`; both repaired before the commit.
-- **Minor, open** T2.15's retail-data half has not run on Windows or Linux (no data on the CI runners).
+- **Minor, deferred** T2.15's retail-data half has not run on Windows or Linux (no data on the CI runners); deferred register.
+- **Minor, fixed** CI process: a multi-line PowerShell step reported only its last command, which hid the Debug crash above behind a passing Release run; the Windows job now runs under `bash -e`. SDL's own `.gitignore` had kept seven `.hlsl` sources out of the commit, so CI's vendor hash differed; they are tracked now.
 - **Minor, open** Engine coverage outside the phase 2 surfaces stays low (S9); traces and the filesystem gain tests with the game module in phase 3.
 
 Ritual data faults found by the loaders (wrong `fact` lengths, lip-sync files with no sound, missing files, three corrupt and unused files) are data, not bugs; the golden reports under `tests/golden` record each one, and the loaders handle them as the retail engine did.
@@ -70,4 +73,5 @@ Ritual data faults found by the loaders (wrong `fact` lengths, lip-sync files wi
 - **Fuzzing.** Apple clang ships no libFuzzer runtime, so T2.11 used the project's sanitized random-mutation driver (decision log, phase 1) rather than libFuzzer.
 - **SDL files.** `sdl_glimp.c` and `sdl_gamma.c` were OpenGL-only and were deleted rather than ported; `sdl_window.c` makes a context-free window for Vulkan and Metal. The ported input and sound files reach the client through two seam headers (`sdl_client.h`, `sdl_dma.h`) until `engine/client` lands in phase 6.
 - **Windows.** Phase 1 removed the Windows layer; chunk 2.13 restored `sys_win32.c`, `con_win32.c` and `sys_win32_new.c` and the `_WIN32` branches in qcommon from the donor. Windows builds with MSVC (`cl`) and Linux with clang, both through Ninja Multi-Config presets; MinGW is a local check only.
-- **Gate order.** The Windows and Linux CI jobs first run when the phase branch is pushed, so chunk 2.13 and T2.14 to T2.16 are ticked from that run rather than before the tag.
+- **Gate order.** The Windows and Linux CI jobs first run when the phase branch is pushed, so chunk 2.13 and T2.14 to T2.16 were ticked from that run (the fifth on the branch; the first four found the bugs above) rather than before the tag.
+- **T2.15.** Its retail-data half is deferred rather than passed, as above.
