@@ -28,6 +28,9 @@ is_upstream_file() {
         engine/client/*|engine/qcommon/*|engine/server/*|engine/sys/*|engine/null/*|engine/sdl/*)
             head -n 3 "$1" | grep -q 'SPDX-License-Identifier' && return 1
             return 0 ;;
+        game/fgame/*|game/cgame/*|game/shared/*)   # Ritual's game code (phase 3)
+            head -n 3 "$1" | grep -q 'SPDX-License-Identifier' && return 1
+            return 0 ;;
     esac
     return 1
 }
@@ -44,7 +47,7 @@ section "S6  licence: SPDX header on every source file"
 MISSING=""
 UNLICENSED=""
 for f in $(find_sources); do
-    case "$f" in game/fgame/*|game/cgame/*|vendor/*) continue ;; esac   # Ritual files keep their original headers
+    case "$f" in game/fgame/*|game/cgame/*|game/shared/*|vendor/*) continue ;; esac   # Ritual files keep their original headers
     if is_upstream_file "$f"; then
         head -n 40 "$f" | grep -qiE 'GNU General Public License|zlib|Gilles Vollant|RSA Data Security|public domain' || UNLICENSED="$UNLICENSED $f"
         continue
@@ -75,13 +78,23 @@ if [ -n "$HITS" ]; then printf '%s' "$HITS"; fail "untracked TODO/FIXME"; else p
 printf 'info: %d upstream TODO/FIXME lines left as written in forked files\n' "$UPSTREAM_TODOS"
 
 section "S8  hygiene: x86 assembly, and Windows-only constructs outside the platform layer"
+# Ritual's game code keeps its x86 assembly and Win32 constructs until chunk
+# 3.4 replaces them; until then they are listed, not failed. PORT_PENDING
+# goes once 3.4 lands, and the phase 3 gate checks that it has.
+PORT_PENDING='^game/'
 HITS=$(find_sources | xargs grep -nE '__asm|_asm *\{' 2>/dev/null || true)
+PENDING=$(printf '%s\n' "$HITS" | grep -E "$PORT_PENDING" || true)
+HITS=$(printf '%s\n' "$HITS" | grep -vE "$PORT_PENDING" | grep -v '^$' || true)
+[ -n "$PENDING" ] && printf 'info: %d assembly lines in game/ pending chunk 3.4\n' "$(printf '%s\n' "$PENDING" | wc -l)"
 if [ -n "$HITS" ]; then printf '%s\n' "$HITS"; fail "inline assembly"; else pass "no inline assembly"; fi
 # Phase 2 brought Windows back (chunk 2.13). Win32 constructs may appear in the
 # Windows sys layer, the platform header, Q_EXPORT, and the test harness's
 # process helper only.
 HITS=$(find_sources | grep -vE '^engine/sys/|^engine/qcommon/q_platform\.h$|^engine/qcommon/q_shared\.h$|^engine/qcommon/net_ip\.c$|^tests/unit/TestSupport\.cpp$' \
     | xargs grep -nE '__declspec|__stdcall|<windows\.h>|"windows\.h"' 2>/dev/null || true)
+PENDING=$(printf '%s\n' "$HITS" | grep -E "$PORT_PENDING" || true)
+HITS=$(printf '%s\n' "$HITS" | grep -vE "$PORT_PENDING" | grep -v '^$' || true)
+[ -n "$PENDING" ] && printf 'info: %d Win32 lines in game/ pending chunk 3.4\n' "$(printf '%s\n' "$PENDING" | wc -l)"
 if [ -n "$HITS" ]; then printf '%s\n' "$HITS"; fail "Win32 construct outside the platform layer"; else pass "Win32 constructs only in the platform layer"; fi
 
 section "S6  licence: GPL and Ritual licence texts present"
@@ -186,6 +199,9 @@ section "A2.6 platform #if only in the platform layer"
 # (net_ip.c) and C runtime differences (docs/audit-phase2.md).
 ALLOWED='^engine/sys/|^engine/sdl/|^engine/qcommon/(q_platform\.h|q_shared\.h|q_shared\.c|qcommon\.h|common\.c|files\.cpp|net_ip\.c|ioapi\.h)$|^tests/unit/(TestSupport\.cpp|EngineFilesystemTests\.cpp|fakktest\.h)$'
 HITS=$(grep -rlE '^\s*#\s*(if|ifdef|ifndef|elif).*(_WIN32|_WIN64|_MSC_VER|__APPLE__|__linux__|MACOS_X|__MINGW32__|__FreeBSD__|\bWIN32\b)' engine tools tests app game 2>/dev/null | grep -vE "$ALLOWED" || true)
+PENDING=$(printf '%s\n' "$HITS" | grep -E "$PORT_PENDING" || true)
+HITS=$(printf '%s\n' "$HITS" | grep -vE "$PORT_PENDING" | grep -v '^$' || true)
+[ -n "$PENDING" ] && printf 'info: %d files in game/ with platform #if pending chunk 3.4\n' "$(printf '%s\n' "$PENDING" | wc -l)"
 if [ -n "$HITS" ]; then printf '%s\n' "$HITS"; fail "platform #if outside the platform layer"; else pass "platform #if only in sys, sdl and the reviewed donor files"; fi
 
 section "A2.7 every vendored library is pinned"
