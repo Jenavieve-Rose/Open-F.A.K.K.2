@@ -206,7 +206,7 @@ inline qboolean Archiver::NoErrors
 	return ( !fileerror );
    }
 
-inline void Container<str>::Archive
+template<> inline void Container<str>::Archive
 	(
    Archiver &arc
 	)
@@ -230,7 +230,7 @@ inline void Container<str>::Archive
       }
 	}
 
-inline void Container<Vector>::Archive
+template<> inline void Container<Vector>::Archive
 	(
    Archiver &arc
 	)
@@ -254,7 +254,7 @@ inline void Container<Vector>::Archive
       }
 	}
 
-inline void Container<int>::Archive
+template<> inline void Container<int>::Archive
 	(
    Archiver &arc
 	)
@@ -278,7 +278,7 @@ inline void Container<int>::Archive
       }
 	}
 
-inline void Container<float>::Archive
+template<> inline void Container<float>::Archive
 	(
    Archiver &arc
 	)

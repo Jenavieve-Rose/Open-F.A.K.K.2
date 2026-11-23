@@ -435,7 +435,7 @@ void Container<Type>::Sort
 #if defined( GAME_DLL )
 
 #include "str.h"
-void Container<str>::Archive
+template<> void Container<str>::Archive
 	(
    Archiver &arc
 	)
@@ -460,7 +460,7 @@ void Container<str>::Archive
 	}
 
 #include "vector.h"
-void Container<Vector>::Archive
+template<> void Container<Vector>::Archive
 	(
    Archiver &arc
 	)
@@ -484,7 +484,7 @@ void Container<Vector>::Archive
       }
 	}
 
-void Container<int>::Archive
+template<> void Container<int>::Archive
 	(
    Archiver &arc
 	)
@@ -508,7 +508,7 @@ void Container<int>::Archive
       }
 	}
 
-void Container<float>::Archive
+template<> void Container<float>::Archive
 	(
    Archiver &arc
 	)
