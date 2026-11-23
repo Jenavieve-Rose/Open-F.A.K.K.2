@@ -243,6 +243,9 @@ FAKK_TEST(EngineFilesystemTests, testMixedCaseAndBackslashPathsResolve)
 // systems are case-insensitive, so there the test has nothing to prove.
 FAKK_TEST(EngineFilesystemTests, testMixedCaseAndBackslashPathsResolveOnCaseSensitiveVolume)
 {
+#if defined(_WIN32)
+    XCTSkip("Windows file systems are case-insensitive");
+#else
     FAKK_REQUIRE_RETAIL_DATA(fakkDir);
     const std::string scratch = MakeTempDirectory("t19-cs");
 #if defined(__APPLE__)
@@ -259,9 +262,6 @@ FAKK_TEST(EngineFilesystemTests, testMixedCaseAndBackslashPathsResolveOnCaseSens
                    0, "hdiutil attach");
     const std::string volume = mount;
 #else
-#if defined(_WIN32)
-    XCTSkip("Windows file systems are case-insensitive");
-#endif
     const std::string volume = scratch;
 #endif
 
@@ -276,6 +276,7 @@ FAKK_TEST(EngineFilesystemTests, testMixedCaseAndBackslashPathsResolveOnCaseSens
 #if defined(__APPLE__)
     fakktest::RunProcess("/usr/bin/hdiutil", {"detach", "-force", mount}, {}, nullptr);
 #endif
+#endif // !_WIN32
 }
 
 // A1.4

@@ -9,6 +9,8 @@
 function(_fakk2_common target)
     if(MSVC)
         target_compile_options(${target} PRIVATE /WX /utf-8 /Zc:preprocessor /permissive- /fp:precise)
+        # fopen, strcpy and friends are standard C; MSVC's "unsafe" deprecation (C4996) is not.
+        target_compile_definitions(${target} PRIVATE _CRT_SECURE_NO_WARNINGS)
         target_link_options(${target} PRIVATE /WX)
     else()
         target_compile_options(${target} PRIVATE -Werror -ffp-contract=off -fno-common)
