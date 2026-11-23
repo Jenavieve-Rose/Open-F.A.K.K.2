@@ -369,7 +369,6 @@ void G_DrawDebugNumber
 	Vector ang;
 	str text;
 	Vector delta;
-   char format[ 20 ];
 
 	// only draw entity numbers within a certain radius
    delta = Vector( g_entities[ 0 ].s.origin ) - org;

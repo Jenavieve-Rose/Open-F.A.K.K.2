@@ -55,7 +55,13 @@ function(fakk2_game_module target define own_dir)
         VISIBILITY_INLINES_HIDDEN ON)
     fakk2_game_warnings(${target}obj)
 
-    add_library(${target} MODULE $<TARGET_OBJECTS:${target}obj>)
+    # Xcode does not link a target with no sources of its own, so each module
+    # gets an empty one beside its object library's objects.
+    set(stub "${CMAKE_BINARY_DIR}/module-${target}.cpp")   # C++, so Xcode links with clang++
+    if(NOT EXISTS "${stub}")
+        file(WRITE "${stub}" "/* ${target}: the code is in ${target}obj (cmake/Game.cmake). */\ntypedef int fakk2_module_${target};\n")
+    endif()
+    add_library(${target} MODULE "${stub}" $<TARGET_OBJECTS:${target}obj>)
     set_target_properties(${target} PROPERTIES
         PREFIX ""                               # fgame.dylib, not libfgame.dylib
         SUFFIX "${CMAKE_SHARED_LIBRARY_SUFFIX}" # .dylib on macOS, where MODULE defaults to .so
@@ -64,6 +70,18 @@ endfunction()
 
 fakk2_game_module(fgame GAME_DLL game/fgame ${FAKK2_FGAME_SOURCES} ${FAKK2_GAME_SHARED_SOURCES})
 fakk2_game_module(cgame CGAME_DLL game/cgame ${FAKK2_CGAME_SOURCES} ${FAKK2_GAME_SHARED_SOURCES})
+
+if(NOT WIN32 AND NOT APPLE)
+    # ELF: hidden visibility leaves libstdc++'s inline functions (std::sinf and
+    # the like, declared with default visibility) exported; a version script
+    # exports the entry point alone (T3.1).
+    foreach(pair "fgame;GetGameAPI" "cgame;GetCGameAPI")
+        list(GET pair 0 module)
+        list(GET pair 1 entry)
+        file(WRITE "${CMAKE_BINARY_DIR}/${module}.map" "{\n  global: ${entry};\n  local: *;\n};\n")
+        target_link_options(${module} PRIVATE "-Wl,--version-script=${CMAKE_BINARY_DIR}/${module}.map")
+    endforeach()
+endif()
 
 if(WIN32)
     # Ritual's export lists: a DLL exports what its .def file names (MSVC and

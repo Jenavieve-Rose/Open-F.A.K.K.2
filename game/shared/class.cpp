@@ -78,7 +78,7 @@
 // It is instanced in each one of these directories because of the way that SourceSafe works.
 //
 
-#include <stddef.h>
+#include <cstddef>
 #include <string.h>
 #include <stdio.h>
 #include <stdarg.h>
@@ -465,7 +465,7 @@ CLASS_DECLARATION( NULL, Class, NULL )
 
 // Open-F.A.K.K.2: the size is kept in a header one alignment unit wide (Ritual
 // used one int, which left every object 4-byte aligned on 64-bit systems).
-enum { CLASS_HEADER = alignof( max_align_t ) };
+enum { CLASS_HEADER = alignof( std::max_align_t ) };
 
 void * Class::operator new( size_t s )
 	{
