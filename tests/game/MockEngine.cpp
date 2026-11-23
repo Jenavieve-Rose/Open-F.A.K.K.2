@@ -63,7 +63,7 @@ std::string Lower( std::string s )
     return s;
 }
 
-std::string Format( const char *fmt, va_list ap )
+PORT_PRINTF( 1, 0 ) std::string Format( const char *fmt, va_list ap )
 {
     char buffer[ 8192 ];
     vsnprintf( buffer, sizeof( buffer ), fmt, ap );

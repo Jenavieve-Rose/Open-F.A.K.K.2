@@ -61,3 +61,26 @@ if(WIN32)
     target_sources(fgame PRIVATE game/fgame/game.def)
     target_sources(cgame PRIVATE game/cgame/cgame.def)
 endif()
+
+# fakkgametests (chunk 3.7, suite T3): Ritual's fgame code linked straight into
+# a test program with the mock engine (tests/game) in place of the server.
+if(FAKK2_BUILD_TESTS)
+    file(GLOB FAKK2_GAME_TEST_SOURCES CONFIGURE_DEPENDS tests/game/*.cpp)
+    add_executable(fakkgametests ${FAKK2_GAME_TEST_SOURCES}
+        tests/unit/fakktest.cpp tests/unit/TestSupport.cpp tests/unit/runner_main.cpp
+        $<TARGET_OBJECTS:fgameobj>)
+    target_include_directories(fakkgametests PRIVATE tests/unit tests/game game/fgame game/shared)
+    target_compile_definitions(fakkgametests PRIVATE GAME_DLL "FAKK2_SOURCE_DIR=\"${CMAKE_SOURCE_DIR}\"")
+    if(MINGW)
+        target_compile_definitions(fakkgametests PRIVATE __USE_MINGW_ANSI_STDIO=1)
+    endif()
+    target_link_libraries(fakkgametests PRIVATE fakkformats)
+    # The sources fgame compiles, so T3.2 can count their CLASS_DECLARATIONs.
+    list(JOIN FAKK2_FGAME_SOURCES "\n" _fgame_list)
+    list(JOIN FAKK2_GAME_SHARED_SOURCES "\n" _shared_list)
+    file(WRITE "${CMAKE_BINARY_DIR}/fgame-sources.txt" "${_fgame_list}\n${_shared_list}\n")
+    target_compile_definitions(fakkgametests PRIVATE "FAKK2_FGAME_SOURCES=\"${CMAKE_BINARY_DIR}/fgame-sources.txt\"")
+    fakk2_game_warnings(fakkgametests)  # Ritual's headers need the game set
+    add_test(NAME game COMMAND fakkgametests)
+    set_tests_properties(game PROPERTIES TIMEOUT 1800)
+endif()
