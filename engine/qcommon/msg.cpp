@@ -1424,64 +1424,36 @@ read the sounds from the snapshot...
 ==================
 */
 void MSG_ReadSounds(msg_t* msg, server_sound_t* sounds, int* snapshot_number_of_sounds) {
-
-	int		fubar;
+	int		count;
 	int		i;
 
-	if (MSG_ReadBits(msg, 1)) {
-		fubar = MSG_ReadBits(msg, 7);
+	*snapshot_number_of_sounds = 0;
+	if (!MSG_ReadBits(msg, 1)) {
+		return;
+	}
 
-		if (fubar <= 64) {
-			*snapshot_number_of_sounds = fubar;
-			for (i = 0; i < fubar; i++) {
-				if (MSG_ReadBits(msg, 1) == 1) {
-					sounds[i].entity_number = MSG_ReadBits(msg, 10);
-					sounds[i].channel = MSG_ReadBits(msg, 7);
-					sounds[i].stop_flag = qtrue; // su44 was here
-				}
-				else {
-					sounds[i].stop_flag = qfalse;
-					sounds[i].streamed = (qboolean)MSG_ReadBits(msg, 1);
-					if (MSG_ReadBits(msg, 1) == 1) {
-						sounds[i].origin[0] = MSG_ReadFloat(msg);
-						sounds[i].origin[1] = MSG_ReadFloat(msg);
-						sounds[i].origin[2] = MSG_ReadFloat(msg);
-					}
-					else {
-						sounds[i].origin[0] = 0;
-						sounds[i].origin[1] = 0;
-						sounds[i].origin[2] = 0;
-					}
-					sounds[i].entity_number = MSG_ReadBits(msg, 11);
-					sounds[i].channel = MSG_ReadBits(msg, 7);
-					sounds[i].sound_index = MSG_ReadBits(msg, 9);
+	count = MSG_ReadBits(msg, MAX_SERVER_SOUNDS_BITS);
+	if (count > MAX_SERVER_SOUNDS) {
+		Com_Error(ERR_DROP, "MSG_ReadSounds: %i sounds", count);
+	}
+	*snapshot_number_of_sounds = count;
 
-					if (MSG_ReadBits(msg, 1) == 1) {
-						sounds[i].volume = MSG_ReadFloat(msg);
-					}
-					else {
-						sounds[i].volume = -1.0f;
-					}
-
-					if (MSG_ReadBits(msg, 1) == 1) {
-						sounds[i].min_dist = MSG_ReadFloat(msg);
-					}
-					else {
-						sounds[i].min_dist = -1.0f;
-					}
-
-					if (MSG_ReadBits(msg, 1) == 1) {
-						sounds[i].pitch = MSG_ReadFloat(msg);
-					}
-					else {
-						sounds[i].pitch = 1.0f; // su44 was here
-					}
-
-					sounds[i].maxDist = MSG_ReadFloat(msg);
-				}
-			}
-
+	for (i = 0; i < count; i++) {
+		Com_Memset(&sounds[i], 0, sizeof(sounds[i]));
+		sounds[i].stop_flag = (qboolean)MSG_ReadBits(msg, 1);
+		sounds[i].entity_number = MSG_ReadBits(msg, GENTITYNUM_BITS);
+		sounds[i].channel = MSG_ReadBits(msg, 7);
+		if (sounds[i].stop_flag) {
+			continue;
 		}
+		if (MSG_ReadBits(msg, 1)) {
+			sounds[i].origin[0] = MSG_ReadFloat(msg);
+			sounds[i].origin[1] = MSG_ReadFloat(msg);
+			sounds[i].origin[2] = MSG_ReadFloat(msg);
+		}
+		sounds[i].sound_index = (short)MSG_ReadBits(msg, MAX_SOUNDS_BITS);
+		sounds[i].volume = MSG_ReadFloat(msg);
+		sounds[i].min_dist = MSG_ReadFloat(msg);
 	}
 }
 
@@ -1489,70 +1461,39 @@ void MSG_ReadSounds(msg_t* msg, server_sound_t* sounds, int* snapshot_number_of_
 ==================
 MSG_WriteSounds
 
-write the sounds to the snapshot...
-1:1 translated from assembly code
+write the sounds to the snapshot: FAKK2's server_sound_t, every field
+exactly (network compatibility with the retail client is not a goal)
 ==================
 */
 void MSG_WriteSounds(msg_t* msg, server_sound_t* sounds, int snapshot_number_of_sounds) {
-
 	int		i;
 
 	if (!snapshot_number_of_sounds) {
 		MSG_WriteBits(msg, 0, 1);
+		return;
 	}
-	else {
-		MSG_WriteBits(msg, 1, 1);
-		MSG_WriteBits(msg, snapshot_number_of_sounds, 7);
 
-		for (i = 0; i < snapshot_number_of_sounds; i++) {
-			if (!sounds[i].stop_flag) {
-				MSG_WriteBits(msg, 0, 1);
-				MSG_WriteBits(msg, sounds[i].streamed, 1);
+	MSG_WriteBits(msg, 1, 1);
+	MSG_WriteBits(msg, snapshot_number_of_sounds, MAX_SERVER_SOUNDS_BITS);
 
-				if (sounds[i].origin[0] == 0.0f && sounds[i].origin[1] == 0.0f && sounds[i].origin[2] == 0.0f)
-					MSG_WriteBits(msg, 0, 1);
-				else {
-					MSG_WriteBits(msg, 1, 1);
-					MSG_WriteFloat(msg, sounds[i].origin[0]);
-					MSG_WriteFloat(msg, sounds[i].origin[1]);
-					MSG_WriteFloat(msg, sounds[i].origin[2]);
-				}
-				MSG_WriteBits(msg, sounds[i].entity_number, 11);
-				MSG_WriteBits(msg, sounds[i].channel, 7);
-				MSG_WriteBits(msg, sounds[i].sound_index, 9);
-
-				if (sounds[i].volume != -1.0f) {
-					MSG_WriteBits(msg, 1, 1);
-					MSG_WriteFloat(msg, sounds[i].volume);
-				}
-				else {
-					MSG_WriteBits(msg, 0, 1);
-				}
-
-				if (sounds[i].min_dist != -1.0f) {
-					MSG_WriteBits(msg, 1, 1);
-					MSG_WriteFloat(msg, sounds[i].min_dist);
-				}
-				else {
-					MSG_WriteBits(msg, 0, 1);
-				}
-
-				if (sounds[i].pitch != -1.0f) {
-					MSG_WriteBits(msg, 1, 1);
-					MSG_WriteFloat(msg, sounds[i].pitch);
-				}
-				else {
-					MSG_WriteBits(msg, 0, 1);
-				}
-
-				MSG_WriteFloat(msg, sounds[i].maxDist);
-			}
-			else {
-				MSG_WriteBits(msg, 1, 1);
-				MSG_WriteBits(msg, sounds[i].entity_number, 10);
-				MSG_WriteBits(msg, sounds[i].channel, 7);
-			}
+	for (i = 0; i < snapshot_number_of_sounds; i++) {
+		MSG_WriteBits(msg, sounds[i].stop_flag ? 1 : 0, 1);
+		MSG_WriteBits(msg, sounds[i].entity_number, GENTITYNUM_BITS);
+		MSG_WriteBits(msg, sounds[i].channel, 7);
+		if (sounds[i].stop_flag) {
+			continue;
 		}
+		if (sounds[i].origin[0] == 0.0f && sounds[i].origin[1] == 0.0f && sounds[i].origin[2] == 0.0f) {
+			MSG_WriteBits(msg, 0, 1);
+		} else {
+			MSG_WriteBits(msg, 1, 1);
+			MSG_WriteFloat(msg, sounds[i].origin[0]);
+			MSG_WriteFloat(msg, sounds[i].origin[1]);
+			MSG_WriteFloat(msg, sounds[i].origin[2]);
+		}
+		MSG_WriteBits(msg, sounds[i].sound_index, MAX_SOUNDS_BITS);
+		MSG_WriteFloat(msg, sounds[i].volume);
+		MSG_WriteFloat(msg, sounds[i].min_dist);
 	}
 }
 

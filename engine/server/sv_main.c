@@ -63,8 +63,6 @@ cvar_t	*sv_netprofileoverlay;
 cvar_t	*sv_netoptimize;
 cvar_t	*sv_netoptimize_vistime;
 cvar_t	*g_netoptimize;
-cvar_t	*g_gametype;
-cvar_t	*g_gametypestring;
 cvar_t	*sv_chatter;
 cvar_t	*sv_gamename;
 cvar_t	*sv_location;
@@ -399,7 +397,7 @@ void SVC_Status( netadr_t from ) {
 	char	infostring[MAX_INFO_STRING];
 
 	// ignore if we are in single player
-	if ( Cvar_VariableIntegerValue( "g_gametype" ) == GT_SINGLE_PLAYER ) {
+	if ( SV_SinglePlayer() ) {
 		return;
 	}
 
@@ -468,7 +466,7 @@ void SVC_Info( netadr_t from ) {
 	char	infostring[MAX_INFO_STRING];
 
 	// ignore if we are in single player
-	if ( Cvar_VariableIntegerValue( "g_gametype" ) == GT_SINGLE_PLAYER || Cvar_VariableValue("ui_singlePlayerActive")) {
+	if ( SV_SinglePlayer() ) {
 		return;
 	}
 
@@ -515,8 +513,7 @@ void SVC_Info( netadr_t from ) {
 	Info_SetValueForKey( infostring, "clients", va("%i", count) );
 	Info_SetValueForKey( infostring, "sv_maxclients", 
 		va("%i", svs.iNumClients - sv_privateClients->integer ) );
-	Info_SetValueForKey( infostring, "gametype", va("%i", g_gametype->integer ) );
-	Info_SetValueForKey( infostring, "gametypestring", g_gametypestring->string );
+	Info_SetValueForKey( infostring, "deathmatch", va("%i", Cvar_VariableIntegerValue( "deathmatch" ) ) );
 	Info_SetValueForKey( infostring, "pure", va("%i", sv_pure->integer ) );
 
 
@@ -763,7 +760,7 @@ static void SV_CalcPings( void ) {
 			cl->ping = 999;
 			continue;
 		}
-		if ( cl->gentity->r.svFlags & SVF_MONSTER ) {
+		if ( cl->gentity->svFlags & SVF_MONSTER ) {
 			cl->ping = 0;
 			continue;
 		}
@@ -852,12 +849,7 @@ qboolean SV_CheckPaused( void ) {
 	client_t	*cl;
 	int		i;
 
-	if ( !paused->integer && !SV_DoSaveGame() ) {
-		return qfalse;
-	}
-
-	if( !ge->AllowPaused() ) {
-		Com_Unpause();
+	if ( !paused->integer ) {
 		return qfalse;
 	}
 
@@ -874,17 +866,6 @@ qboolean SV_CheckPaused( void ) {
 	}
 
 	return qtrue;
-}
-
-/*
-==================
-SV_SetFrameNumber
-==================
-*/
-void SV_SetFrameNumber(int frameNumber) {
-	if (ge) {
-		ge->SetFrameNumber(frameNumber);
-	}
 }
 
 /*
@@ -1003,6 +984,11 @@ void SV_Frame( int msec ) {
 	// update ping based on the all received frames
 	SV_CalcPings();
 
+	// scripted sessions advance the game only with runframes (sv_level.c)
+	if ( sv_manualframes && sv_manualframes->integer ) {
+		sv.timeResidual = 0;
+	}
+
 	// run the game simulation in chunks
 	while ( sv.timeResidual >= frameMsec ) {
 		sv.timeResidual -= frameMsec;
@@ -1010,17 +996,12 @@ void SV_Frame( int msec ) {
 
 		if( sv.state == SS_GAME )
 		{
-			const char *err;
+			// the local client's commands (fakkded and the replay harness)
+			SV_LocalClientThink();
 
 			// let everything in the world think and move
 			ge->RunFrame( svs.time, frameMsec );
-
-			err = ge->errorMessage;
-			if( err )
-			{
-				ge->errorMessage = NULL;
-				Com_Error(ERR_DROP, "%s", err);
-			}
+			SV_CheckGameError();
 		}
 	}
 
@@ -1033,11 +1014,6 @@ void SV_Frame( int msec ) {
 
 	// send messages back to the clients
 	SV_SendClientMessages();
-
-
-	// Added in OPM
-	//  Handle non-pvs sounds
-	SV_HandleNonPVSSound();
 
 	svs.lastTime = svs.time;
 }
@@ -1124,20 +1100,6 @@ void Com_Pause_f(void)
 		Com_Unpause();
 	} else {
 		Com_Pause();
-	}
-}
-
-/*
-==================
-SV_SoundCallback
-==================
-*/
-void SV_SoundCallback( int entnum, int channel_number, const char *name )
-{
-	if( ge ) {
-		ge->SoundCallback( entnum, channel_number, name );
-	} else {
-		Com_Printf( "^~^~^ Failed SV_SoundCallback for (entnum %d, channel %d, sound '%s')\n", entnum, channel_number, name );
 	}
 }
 

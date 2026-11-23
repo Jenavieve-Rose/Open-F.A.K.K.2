@@ -111,7 +111,7 @@ fakk2_strict_warnings(fakkformats)
 # The engine core (openmohaa fork), headless
 
 set(FAKK2_ENGINE_SOURCES
-    engine/qcommon/alias.c engine/qcommon/cm_fencemask.c engine/qcommon/cm_load.c engine/qcommon/cm_patch.c
+    engine/qcommon/cm_fencemask.c engine/qcommon/cm_load.c engine/qcommon/cm_patch.c
     engine/qcommon/cm_polylib.c engine/qcommon/cm_terrain.c engine/qcommon/cm_test.c engine/qcommon/cm_trace.c
     engine/qcommon/cm_trace_obfuscation.cpp engine/qcommon/cmd.c engine/qcommon/common.c engine/qcommon/crc.c
     engine/qcommon/cvar.c engine/qcommon/files.cpp engine/qcommon/huffman.cpp engine/qcommon/md4.c
@@ -120,7 +120,7 @@ set(FAKK2_ENGINE_SOURCES
     engine/qcommon/unzip.c engine/qcommon/ioapi.c
     engine/server/sv_ccmds.c engine/server/sv_client.c engine/server/sv_game.c engine/server/sv_init.c
     engine/server/sv_main.c engine/server/sv_net_chan.c engine/server/sv_snapshot.c engine/server/sv_snd.c
-    engine/server/sv_world.c
+    engine/server/sv_world.c engine/server/sv_level.c
     engine/null/null_client.c engine/null/null_snddma.c engine/null/null_tiki.c
     engine/sys/con_log.c engine/sys/sys_main.c engine/sys/new/sys_main_new.c)
 if(WIN32)
@@ -132,10 +132,28 @@ if(APPLE)
     list(APPEND FAKK2_ENGINE_SOURCES engine/sys/sys_osx.m)
 endif()
 
-add_library(fakkengine STATIC ${FAKK2_ENGINE_SOURCES})
-target_include_directories(fakkengine PUBLIC engine/qcommon engine/server engine/sys)
+# engine/fakkcompat (phase 4): the FAKK2 game interface the server hands the
+# game module. New code, so the strict warning set; it calls into the engine
+# and the engine into it, so its objects go into the engine library.
+add_library(fakkcompat OBJECT
+    engine/fakkcompat/fc_alias.c engine/fakkcompat/fc_tiki.cpp engine/fakkcompat/fc_game.cpp
+    engine/fakkcompat/fc_commands.cpp)
+target_include_directories(fakkcompat PRIVATE engine/qcommon engine/server engine/sys engine/fakkcompat)
+target_compile_definitions(fakkcompat PRIVATE DEDICATED APP_MODULE)
+target_link_libraries(fakkcompat PRIVATE fakkformats)
+if(WIN32)
+    target_compile_definitions(fakkcompat PRIVATE _CRT_SECURE_NO_WARNINGS _WINSOCK_DEPRECATED_NO_WARNINGS)
+    if(MINGW)
+        target_compile_definitions(fakkcompat PRIVATE __USE_MINGW_ANSI_STDIO=1)
+    endif()
+endif()
+fakk2_strict_warnings(fakkcompat)
+
+add_library(fakkengine STATIC ${FAKK2_ENGINE_SOURCES} $<TARGET_OBJECTS:fakkcompat>)
+target_include_directories(fakkengine PUBLIC engine/qcommon engine/server engine/sys engine/fakkcompat)
 target_compile_definitions(fakkengine PUBLIC DEDICATED APP_MODULE)
-target_link_libraries(fakkengine PUBLIC fakkzlib)
+# engine/fakkcompat reads models, sounds and saves through engine/formats
+target_link_libraries(fakkengine PUBLIC fakkzlib fakkformats)
 if(WIN32)
     target_compile_definitions(fakkengine PUBLIC _CRT_SECURE_NO_WARNINGS _WINSOCK_DEPRECATED_NO_WARNINGS)
     if(MINGW)

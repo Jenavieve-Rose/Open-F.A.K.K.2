@@ -103,10 +103,6 @@ void SV_SetConfigstring (int index, const char *val) {
 					client->csUpdated[ index ] = qtrue;
 				continue;
 			}
-			// do not always send server info to all clients
-			if ( index == CS_SERVERINFO && client->gentity && (client->gentity->r.svFlags & SVF_NOSERVERINFO) ) {
-				continue;
-			}
 		
 
 			SV_SendConfigstring(client, index);
@@ -206,27 +202,14 @@ int SV_ModelIndex( const char *name )
 
 /*
 ===============
-SV_ClearModel
-===============
-*/
-void SV_ClearModel( int index )
-{
-	SV_SetConfigstring( CS_MODELS + index, "" );
-}
-
-/*
-===============
 SV_SoundIndex
+
+FAKK2 sound configstrings hold the plain sound name.
 ===============
 */
-int SV_SoundIndex( const char *name, qboolean streamed )
+int SV_SoundIndex( const char *name )
 {
-	char buf[ 1024 ];
-
-	Q_strncpyz( buf, name, sizeof(buf) );
-	Q_strcat( buf, sizeof(buf), va( "%d", streamed ) );
-
-	return SV_FindIndex( buf, CS_SOUNDS, MAX_SOUNDS, qtrue );
+	return SV_FindIndex( name, CS_SOUNDS, MAX_SOUNDS, qtrue );
 }
 
 /*
@@ -246,7 +229,7 @@ SV_ItemIndex
 */
 int SV_ItemIndex( const char *name )
 {
-	return SV_FindIndex( name, CS_WEAPONS, MAX_WEAPONS, qtrue );
+	return SV_FindIndex( name, CS_ITEMS, MAX_CLIENT_ITEMS, qtrue );
 }
 
 /*
@@ -328,11 +311,6 @@ void SV_UpdateConfigstrings(client_t *client)
 		if(!client->csUpdated[index])
 			continue;
 
-		// do not always send server info to all clients
-		if ( index == CS_SERVERINFO && client->gentity &&
-			(client->gentity->r.svFlags & SVF_NOSERVERINFO) ) {
-			continue;
-		}
 		SV_SendConfigstring(client, index);
 		client->csUpdated[index] = qfalse;
 	}
@@ -391,7 +369,7 @@ void SV_CreateBaseline( void ) {
 
 	for ( entnum = 1; entnum < sv.num_entities ; entnum++ ) {
 		ent = SV_GentityNum(entnum);
-		if (!ent->r.linked) {
+		if (!ent->linked) {
 			continue;
 		}
 		ent->s.number = entnum;
@@ -427,11 +405,7 @@ void SV_ClientsAlloc( void )
 	svs.iNumClients = sv_maxclients->integer;
 	svs.clients = Z_Malloc( svs.iNumClients * sizeof( client_t ) );
 	Com_Memset( svs.clients, 0, svs.iNumClients * sizeof( client_t ) );
-	if( g_gametype->integer != GT_SINGLE_PLAYER ) {
-		svs.numSnapshotEntities = svs.iNumClients * PACKET_BACKUP * MAX_CLIENTS;
-	} else {
-		svs.numSnapshotEntities = 1 * PACKET_BACKUP * MAX_CLIENTS;
-	}
+	svs.numSnapshotEntities = svs.iNumClients * PACKET_BACKUP * 64;	// Quake III's budget per client
 
 	SV_InitAllCGMessages();
 }
@@ -524,11 +498,7 @@ void SV_ChangeMaxClients( void ) {
 	// free old clients arrays
 	Z_Free( oldClients );
 
-	if( g_gametype->integer != GT_SINGLE_PLAYER ) {
-		svs.numSnapshotEntities = svs.iNumClients * PACKET_BACKUP * MAX_CLIENTS;
-	} else {
-		svs.numSnapshotEntities = 1 * PACKET_BACKUP * MAX_CLIENTS;
-	}
+	svs.numSnapshotEntities = svs.iNumClients * PACKET_BACKUP * 64;	// Quake III's budget per client
 }
 
 /*
@@ -550,448 +520,6 @@ void SV_ClearServer(void) {
 
 
 /*
-================
-SV_SpawnServer
-
-Change the server to a new map, taking all connected
-clients along with it.
-This is NOT called for map_restart
-================
-*/
-void SV_SpawnServer( const char *server, qboolean loadgame, qboolean restart, qboolean bTransition ) {
-	int			i;
-	int			iEnd;
-	int			checksum;
-	char		systemInfo[ MAX_INFO_STRING ];
-	char		mapname[ MAX_QPATH ];
-	char		*spawnpos;
-	qboolean	differentmap;
-	qboolean	keep_scripts;
-	const char	*p;
-
-	keep_scripts = restart;
-
-	Com_Printf ("------ Server Initialization ------\n");
-
-	Com_Printf ("Server: %s\n",server);
-
-	sv.state = SS_LOADING;
-	svs.autosave = qfalse;
-	svs.soundsNeedLoad = qfalse;
-
-	Com_Unpause();
-	
-	differentmap = qtrue;
-
-	if (svs.rawServerName != server) {
-		// Fixed in OPM
-		//  Make sure to not copy from the same string...
-		strncpy( svs.rawServerName, server, sizeof( svs.rawServerName ) );
-	}
-
-	// Added in 2.30
-	Cvar_Set("g_netoptimize", "1");
-
-	// check for a spawn position
-	spawnpos = strchr( server, '$' );
-	if( spawnpos )
-	{
-		Q_strncpyz( mapname, server, spawnpos - server + 1 );
-	}
-	else
-	{
-		Q_strncpyz( mapname, server, sizeof(mapname) );
-	}
-
-	strncpy( svs.mapName, mapname, sizeof( svs.mapName ) );
-
-	if( svs.initialized )
-	{
-		if( ge && !Q_stricmp( last_mapname, mapname ) && ( restart || loadgame ) ) {
-			differentmap = qfalse;
-		}
-
-		if( sv_maxclients->modified
-			&& differentmap // Fixed in OPM
-			//  OG  doesn't check for different map when changing the max clients
-			//  which means the snapshot entities memory isn't reallocated
-			) {
-			SV_ChangeMaxClients();
-		}
-	}
-	else
-	{
-		keep_scripts = qfalse;
-		SV_Startup();
-	}
-
-	// Added in 2.0
-
-
-	sv.restarting = ( keep_scripts || !differentmap );
-	strncpy( last_mapname, mapname, sizeof( last_mapname ) );
-
-	// if not running a dedicated server CL_MapLoading will connect the client to the server
-	// also print some status stuff
-	CL_MapLoading( differentmap, mapname );
-
-
-	if( !loadgame )
-	{
-		svs.startTime = svs.time;
-		svs.serverLagTime = svs.time;
-	}
-
-	if( differentmap )
-	{
-		// shut down the existing game if it is running
-		SV_ShutdownGameProgs();
-
-		// clear the whole hunk because we're (re)loading the server
-		Hunk_Clear();
-
-		// init game imports
-		SV_InitGameProgs();
-
-		// allocate the snapshot entities on the hunk
-		svs.snapshotEntities = Hunk_Alloc( sizeof( entityState_t )*svs.numSnapshotEntities, h_dontcare);
-		svs.nextSnapshotEntities = 0;
-
-		// wipe the entire per-level structure
-		SV_ClearServer();
-		for( i = 0; i < MAX_CONFIGSTRINGS; i++ ) {
-			sv.configstrings[ i ] = CopyString( "" );
-		}
-	}
-	else
-	{
-		ge->Restart();
-	}
-
-	keep_scripts = qfalse;
-
-	if( !differentmap && ( !developer->integer || loadgame ) ) {
-		keep_scripts = qtrue;
-	}
-
-	ge->Cleanup( keep_scripts );
-	ge->SetTime( svs.startTime, svs.time );
-
-
-
-	TIKI_End();
-	TIKI_Begin();
-
-
-	if( differentmap )
-	{
-		char filename[ MAX_QPATH ];
-
-		TIKI_FreeAll();
-		if ( CL_UseLargeLightmap( mapname ) ) {
-			Com_sprintf( filename, sizeof( filename ), "maps/%s.bsp", mapname );
-		} else {
-			// Added in 2.0
-			Com_sprintf( filename, sizeof( filename ), "maps/%s_sml.bsp", mapname );
-		}
-		CM_LoadMap( filename, qfalse, &checksum );
-
-		// set checksum
-		Cvar_Set( "sv_mapChecksum", va( "%i", checksum ) );
-
-		// set serverinfo visible name
-		Cvar_Set( "mapname", server );
-	}
-
-
-
-	if( differentmap )
-	{
-		sv.serverId = com_frameTime;
-		sv.restartedServerId = com_frameTime;
-	}
-	else
-	{
-		sv.restartedServerId = sv.serverId;
-		sv.serverId = com_frameTime;
-	}
-
-	Cvar_Set( "sv_serverid", va( "%i", sv.serverId ) );
-
-	// toggle the server bit so clients can detect that a
-	// server has changed
-	svs.snapFlagServerBit ^= SNAPFLAG_SERVERCOUNT;
-
-	CM_ResetAreaPortals();
-
-
-	// clear soundtrack
-	if( !loadgame ) {
-		SV_SetConfigstring( CS_MUSIC, "none" );
-	}
-
-	// clear physics interaction links
-	SV_ClearWorld();
-
-
-	// set game dll map
-	ge->SetMap( sv_mapname->string );
-
-	if( !keep_scripts ) {
-		ge->Precache();
-	}
-
-
-	if( loadgame )
-	{
-		if( SV_ArchiveLevelFile( qtrue, qfalse ) )
-		{
-			if( differentmap && com_dedicated->integer )
-			{
-				TIKI_FinishLoad();
-			}
-		}
-		else
-		{
-			ge->Cleanup( keep_scripts );
-			loadgame = qfalse;
-		}
-	}
-
-
-	if( !loadgame )
-	{
-		// load and spawn all other entities
-		svs.areabits_warning_time = 0;
-
-		// tell the game dll to spawn entities
-		ge->SpawnEntities( CM_EntityString(), svs.time );
-
-
-		p = ge->errorMessage;
-		if( p )
-		{
-			ge->errorMessage = NULL;
-			Com_Error(ERR_DROP, "%s", p);
-		}
-
-		// save persistant structures
-		if( bTransition ) {
-			SV_ArchivePersistantFile( qtrue );
-		}
-
-
-		if( differentmap && com_dedicated->integer ) {
-			TIKI_FinishLoad();
-		}
-
-		// don't allow a map_restart if game is modified
-		g_gametype->modified = qfalse;
-
-		// run a few frames to allow everything to settle
-		for( i = 0; i < 3; i++ )
-		{
-			svs.time += 100;
-			ge->RunFrame( svs.time, 100 );
-
-			p = ge->errorMessage;
-			if( p )
-			{
-				ge->errorMessage = NULL;
-				Com_Error(ERR_DROP, "%s", p);
-			}
-		}
-
-		svs.mapTime = svs.time - svs.startTime;
-	}
-
-
-	if( differentmap )
-	{
-		// create a baseline for more efficient communications
-		SV_CreateBaseline();
-
-		for( i = 0; i < svs.iNumClients; i++ ) {
-			// send the new gamestate to all connected clients
-			if( svs.clients[ i ].state >= CS_CONNECTED ) {
-				const char	*denied;
-
-				if( svs.clients[ i ].netchan.remoteAddress.type != NA_BOT
-					|| Cvar_VariableIntegerValue( "g_gametype" ) == 0 )
-				{
-					// connect the client again
-					denied = ge->ClientConnect( i, qfalse, qtrue );
-
-					p = ge->errorMessage;
-					if( p )
-					{
-						ge->errorMessage = NULL;
-						Com_Error(ERR_DROP, "%s", p);
-					}
-
-					if( denied ) {
-						// this generally shouldn't happen, because the client
-						// was connected before the level change
-						SV_DropClient( &svs.clients[ i ], denied );
-					} else {
-						// when we get the next packet from a connected client,
-						// the new gamestate will be sent
-						svs.clients[ i ].state = CS_CONNECTED;
-					}
-				}
-				else
-				{
-					SV_DropClient( &svs.clients[ i ], "bot removed on map change" );
-				}
-			}
-		}
-
-		if ( sv_pure->integer ) {
-			// the server sends these to the clients so they will only
-			// load pk3s also loaded at the server
-			p = FS_LoadedPakChecksums();
-			Cvar_Set( "sv_paks", p );
-			if (strlen(p) == 0) {
-				Com_Printf( "WARNING: sv_pure set but no PK3 files loaded\n" );
-			}
-			p = FS_LoadedPakNames();
-			Cvar_Set( "sv_pakNames", p );
-		}
-		else {
-			Cvar_Set( "sv_paks", "" );
-			Cvar_Set( "sv_pakNames", "" );
-		}
-
-		if (sv_allowDownload->integer) {
-			// the server sends these to the clients so they can figure
-			// out which pk3s should be auto-downloaded
-			p = FS_ReferencedPakChecksums();
-			Cvar_Set("sv_referencedPaks", p);
-			p = FS_ReferencedPakNames();
-			Cvar_Set("sv_referencedPakNames", p);
-        }
-        else {
-            // Changed in OPM
-            //  Don't export the pak list if download is disabled
-
-			Cvar_Set("sv_referencedPaks", "");
-			Cvar_Set("sv_referencedPakNames", "");
-		}
-
-		// save systeminfo and serverinfo strings
-		Q_strncpyz( systemInfo, Cvar_InfoString_Big( CVAR_SYSTEMINFO ), sizeof( systemInfo ) );
-		cvar_modifiedFlags &= ~CVAR_SYSTEMINFO;
-		SV_SetConfigstring( CS_SYSTEMINFO, systemInfo );
-
-		SV_SetConfigstring( CS_SERVERINFO, Cvar_InfoString( CVAR_SERVERINFO ) );
-		cvar_modifiedFlags &= ~CVAR_SERVERINFO;
-
-		// any media configstring setting now should issue a warning
-		// and any configstring changes should be reliably transmitted
-		// to all clients
-		sv.state = SS_LOADING2;
-		sv.restarting = qfalse;
-
-
-		Hunk_SetMark();
-
-		if( g_gametype->integer != GT_SINGLE_PLAYER ) {
-			ge->RegisterSounds();
-		}
-	}
-	else
-	{
-		sv.state = SS_LOADING2;
-		sv.restarting = qfalse;
-
-		for( i = 0; i < svs.iNumClients; i++ )
-		{
-			if( svs.clients[ i ].state >= CS_CONNECTED ) {
-				const char	*denied;
-
-				// connect the client again
-				denied = ge->ClientConnect( i, qfalse, qfalse );
-
-				p = ge->errorMessage;
-				if( p )
-				{
-					ge->errorMessage = NULL;
-					Com_Error(ERR_DROP, "%s", p);
-				}
-
-				if( denied ) {
-					// this generally shouldn't happen, because the client
-					// was connected before the level change
-					SV_DropClient( &svs.clients[ i ], denied );
-				} else {
-					// send the client's last usercmd
-					SV_ClientEnterWorld( &svs.clients[ i ], &svs.clients[ i ].lastUsercmd );
-				}
-			}
-		}
-	}
-
-	Q_strncpyz(svs.gameName, "current", sizeof(svs.gameName) );
-
-	iEnd = Sys_Milliseconds();
-	Com_Printf( "------ Server Initialization Complete ------ %5.2f seconds\n", ( float )iEnd / 1000.0f );
-
-
-	if( g_gametype->integer != GT_SINGLE_PLAYER ) {
-		SV_ServerLoaded();
-	}
-}
-
-/*
-===============
-SV_ServerLoaded
-===============
-*/
-void SV_ServerLoaded( void ) {
-	const char	*p;
-
-	if( !com_sv_running->integer ) {
-		return;
-	}
-
-	if( sv.state == SS_GAME ) {
-		return;
-	}
-
-	sv.state = SS_GAME;
-	sv.timeResidual = 0;
-	svs.startTime = svs.time - svs.mapTime;
-	if( svs.startTime < 0 )
-	{
-		svs.time -= svs.startTime;
-		svs.startTime = 0;
-	}
-
-	// notify the new time
-	svs.serverLagTime = svs.time;
-	ge->SetTime( svs.startTime, svs.time );
-	SV_FinishSvsTimeFixups();
-
-	// notify the game dll
-	ge->ServerSpawned();
-
-	p = ge->errorMessage;
-	if( p )
-	{
-		ge->errorMessage = NULL;
-		Com_Error(ERR_DROP, "%s", p);
-	}
-
-	if( svs.autosave )
-	{
-		if(Q_stricmp( svs.rawServerName, "credits" ) ) {
-			SV_Autosavegame_f();
-		}
-		svs.autosave = qfalse;
-	}
-}
-
-/*
 ===============
 SV_Init
 
@@ -1001,26 +529,18 @@ Only called at main exe startup, not for each game
 void SV_Init (void)
 {
 	SV_AddOperatorCommands();
+	SV_AddLevelCommands();
 
 	// serverinfo vars
 	Cvar_Get ("dmflags", "0", CVAR_SERVERINFO);
 	Cvar_Get ("fraglimit", "20", CVAR_SERVERINFO);
 	Cvar_Get ("timelimit", "0", CVAR_SERVERINFO);
 	Cvar_Get ("sv_keywords", "", CVAR_SERVERINFO);
-	// Changed in OPM
-	//  Dedicated servers are playable only in multiplayer mode,
-	//  so make Free-For-All the default value.
-	if (com_dedicated->integer) {
-		g_gametype = Cvar_Get ( "g_gametype", "1", CVAR_SERVERINFO | CVAR_LATCH );
-	} else {
-		g_gametype = Cvar_Get ( "g_gametype", "0", CVAR_SERVERINFO | CVAR_LATCH );
-	}
-	g_gametypestring = Cvar_Get( "g_gametypestring", "0", CVAR_SERVERINFO | CVAR_LATCH );
 	Cvar_Get( "sv_keywords", "", CVAR_SERVERINFO );
 	Cvar_Get( "protocol", va( "%i", PROTOCOL_VERSION ), CVAR_SERVERINFO | CVAR_ROM );
 	sv_mapname = Cvar_Get( "mapname", "nomap", CVAR_SERVERINFO | CVAR_ROM );
 	sv_privateClients = Cvar_Get( "sv_privateClients", "0", CVAR_SERVERINFO );
-	sv_hostname = Cvar_Get( "sv_hostname", "Nameless OpenMoHAA Battle", CVAR_SERVERINFO | CVAR_ARCHIVE );
+	sv_hostname = Cvar_Get( "sv_hostname", "Open-F.A.K.K.2", CVAR_SERVERINFO | CVAR_ARCHIVE );
 	sv_maxclients = Cvar_Get( "sv_maxclients", "1", CVAR_SERVERINFO | CVAR_LATCH );
 
 	sv_minRate = Cvar_Get ("sv_minRate", "0", CVAR_ARCHIVE | CVAR_SERVERINFO );
@@ -1082,27 +602,8 @@ void SV_Init (void)
 
 	Q_strncpyz( svs.gameName, "current", sizeof(svs.gameName) );
 
-	// dday vars
-
-	// Changed in OPM
-	//  Use a more distant fog by default on dday.
-	//  A thicker fog causes the sky to disappear at some location.
-	Cvar_Get( "g_ddayfodderguys", "2", CVAR_ARCHIVE );
-	Cvar_Get( "g_ddayfog", "0", CVAR_ARCHIVE );
-	Cvar_Get( "g_ddayshingleguys", "2", CVAR_ARCHIVE );
-	
 	// Load saved bans
 	Cbuf_AddText("rehashbans\n");
-
-    if (com_gotOriginalConfig) {
-        // Added in OPM
-        //  Apply config tweaks after loading the original config
-		SV_ApplyOriginalConfigTweaks();
-	}
-
-    if (com_firstConfig) {
-        SV_ApplyFirstConfigTweaks();
-    }
 }
 
 
@@ -1184,178 +685,4 @@ void SV_Shutdown( const char *finalmsg ) {
 	// disconnect any local clients
 	if( sv_killserver->integer != 2 )
 		CL_Disconnect();
-}
-
-//
-// Added in OPM
-//
-
-/*
-===============
-SV_PVSSoundIndex
-===============
-*/
-int SV_PVSSoundIndex( const char *name, qboolean streamed )
-{
-	int		i;
-	int		max = MAX_SOUNDS;
-	char	*s;
-
-	if( !name || !name[ 0 ] ) {
-		return 0;
-	}
-
-	for( i = 1; i<max; i++ ) {
-		s = sv.configstrings[CS_SOUNDS + i ];
-
-		if( !s || !s[ 0 ] ) {
-			SV_SetConfigstring(CS_SOUNDS + i, name);
-			break;
-		}
-		if( !strcmp( s, name ) ) {
-			break;
-		}
-	}
-
-	if( i == max ) {
-		int found = 0;
-
-		// Remove existing sound indexes
-		for (i = 1; i < max; i++) {
-			if (svs.nonpvs_sound_cache[i].inUse) {
-				if (!found) {
-					found = i;
-				}
-
-				svs.nonpvs_sound_cache[i].inUse = qfalse;
-				SV_SetConfigstring(CS_SOUNDS + i, NULL);
-			}
-		}
-
-		if (!found) {
-			return 0;
-		}
-
-		i = found;
-	}
-
-	svs.nonpvs_sound_cache[i].inUse = qtrue;
-	svs.nonpvs_sound_cache[i].deleteTime = svs.time + 200;
-
-	return i;
-}
-
-/*
-=======================
-SV_CacheNonPVSSound
-=======================
-*/
-void SV_CacheNonPVSSound(void)
-{
-	gentity_t* ent;
-	nonpvs_sound_t* npvs;
-	int i, j;
-
-	for (i = 0; i < sv.num_entities; i++) {
-		ent = SV_GentityNum(i);
-
-		for (j = 0; j < ent->r.num_nonpvs_sounds; j++) {
-			npvs = &ent->r.nonpvs_sounds[j];
-			if (npvs->index) {
-				svs.nonpvs_sound_cache[npvs->index].inUse = qtrue;
-				svs.nonpvs_sound_cache[npvs->index].deleteTime = svs.time + 200;
-			}
-		}
-	}
-}
-
-/*
-=======================
-SV_CleanupNonPVSSound
-=======================
-*/
-void SV_CleanupNonPVSSound(void)
-{
-	nonpvs_sound_cache_t* cache;
-	int i;
-
-	for (i = 1; i < MAX_SOUNDS; i++) {
-		cache = &svs.nonpvs_sound_cache[i];
-
-		if (!sv.configstrings[CS_SOUNDS + i]) {
-			continue;
-		}
-
-		if (!cache->inUse) {
-			continue;
-		}
-
-		if (svs.time >= cache->deleteTime) {
-			SV_SetConfigstring(CS_SOUNDS + i, NULL);
-			cache->inUse = qfalse;
-		}
-	}
-}
-
-/*
-===============
-SV_HandleNonPVSSound
-===============
-*/
-void SV_HandleNonPVSSound(void)
-{
-	gentity_t *ent;
-	int i;
-
-	SV_CacheNonPVSSound();
-
-	for (i = 0; i < sv.num_entities; i++) {
-		ent = SV_GentityNum(i);
-		ent->r.num_nonpvs_sounds = 0;
-	}
-
-	// Free up sound indices
-	SV_CleanupNonPVSSound();
-}
-
-/*
-===============
-SV_ApplyOriginalConfigTweaks
-===============
-*/
-void SV_ApplyOriginalConfigTweaks(void)
-{
-}
-
-/*
-===============
-SV_ApplyFirstConfigTweaks
-===============
-*/
-void SV_ApplyFirstConfigTweaks(void)
-{
-    cvar_t *var;
-    cvar_t *next;
-    size_t len;
-
-    for (var = Cvar_Next(NULL); var; var = next) {
-        next = Cvar_Next(var);
-
-        if (!Q_stricmpn(var->name, "g_", 2)) {
-            if (Q_stristr(var->name, "medal")) {
-                Cvar_Unset(var);
-                continue;
-            }
-
-            len = strlen(var->name);
-            if (len < 5) {
-                continue;
-            }
-
-            if ((var->name[2] == 't' || var->name[2] == 'm') && isdigit(var->name[3]) && var->name[4] == 'l'
-                && isdigit(var->name[5])) {
-                Cvar_Unset(var);
-            }
-        }
-    }
 }

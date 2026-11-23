@@ -146,6 +146,10 @@ void BlendPoses(const std::vector<BonePose> &a, const std::vector<BonePose> &b, 
 // in every retail skeleton; the loader enforces it).
 void ComposePose(const SkbModel &model, const std::vector<BonePose> &local, std::vector<BoneTransform> &out);
 
+// Legs, torso and cross-blend as local (parent-relative) bone poses, before
+// ComposePose: the engine applies bone controllers in between (phase 4).
+bool EvaluateLocalPose(const SkbModel &model, const PoseInput &input, std::vector<BonePose> &local, std::string *error);
+
 // The full evaluator: legs, torso and cross-blend. Fails if an animation's
 // bone count differs from the model's.
 bool EvaluatePose(const SkbModel &model, const PoseInput &input, std::vector<BoneTransform> &out, std::string *error);

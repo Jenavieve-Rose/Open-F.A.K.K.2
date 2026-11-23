@@ -303,32 +303,6 @@ static int QDECL SV_QsortEntityNumbers( const void *a, const void *b ) {
 }
 
 /*
-===============
-SV_AddNonPVSSound
-===============
-*/
-static void SV_AddNonPVSSound(client_t* client, gentity_t* ent) {
-	int i;
-
-    for (i = 0; i < ent->r.num_nonpvs_sounds; i++) {
-		nonpvs_sound_t *npvs = &ent->r.nonpvs_sounds[i];
-
-        SV_ClientSound(
-            client,
-            &ent->s.origin,
-            ENTITYNUM_NONE,
-            1,
-            npvs->index,
-            npvs->volume,
-            npvs->minDist,
-            npvs->pitch,
-            npvs->maxDist,
-            qfalse
-        );
-	}
-}
-
-/*
 ====================
 SV_ClipMoveToBSPEntities
 
@@ -365,7 +339,7 @@ static qboolean SV_ClipMoveToBSPEntities(const vec3_t start, const vec3_t end, i
 
 		// if it doesn't have any brushes of a type we
 		// are looking for, ignore it
-		if (!(mask & touch->r.contents)) {
+		if (!(mask & touch->contents)) {
 			continue;
 		}
 
@@ -374,7 +348,7 @@ static qboolean SV_ClipMoveToBSPEntities(const vec3_t start, const vec3_t end, i
 
 		CM_TransformedBoxTrace(&trace, start, end,
 			vec3_origin, vec3_origin, clipHandle, mask,
-			touch->s.origin, touch->r.currentAngles, qfalse);
+			touch->s.origin, touch->currentAngles, qfalse);
 
 		if (trace.allsolid || trace.startsolid || trace.fraction != 1) {
 			return qfalse;
@@ -525,7 +499,6 @@ static void SV_AddEntToSnapshot( svEntity_t *svEnt, gentity_t *gEnt, snapshotEnt
 		gEnt->s.renderfx |= RF_SKYENTITY;
 	}
 
-	gEnt->r.lastNetTime = svs.time - svs.startTime;
 	eNums->snapshotEntities[ eNums->numSnapshotEntities ] = gEnt->s.number;
 	eNums->numSnapshotEntities++;
 }
@@ -542,8 +515,8 @@ int EntityDistCheck(const vec3_t origin, const vec3_t forward, const gentity_t* 
 	float fovCheck;
 	float dot;
 
-	VectorSubtract(origin, ent->r.centroid, dir);
-	length = VectorNormalize(dir) - ent->r.radius;
+	VectorSubtract(origin, ent->centroid, dir);
+	length = VectorNormalize(dir) - ent->radius;
 
 	farplaneMax = farplane + 128;
 	if (length >= farplaneMax) {
@@ -624,45 +597,26 @@ static void SV_AddEntitiesVisibleFromPoint(const vec3_t origin, clientSnapshot_t
 		}
 
 		// mark the entity as sent
-		ent->r.svFlags |= SVF_SENT;
+		ent->svFlags |= SVF_SENT;
 
 		// never send entities that aren't linked in
-		if ( !ent->r.linked ) {
+		if ( !ent->linked ) {
 			continue;
 		}
 		// entities can be flagged to explicitly not be sent to the client
-		if ( ent->r.svFlags & SVF_NOCLIENT ) {
+		if ( ent->svFlags & SVF_NOCLIENT ) {
 			continue;
 		}
-		// entities can be flagged to be sent to only one client
-		if ( ent->r.svFlags & SVF_SINGLECLIENT ) {
-			if ( ent->r.singleClient != frame->ps.clientNum ) {
-				continue;
-			}
+		// entities can be flagged to be sent only to their parent (FAKK2)
+		if ( ( ent->svFlags & SVF_ONLYPARENT ) && ent->s.parent != frame->ps.clientNum ) {
+			continue;
 		}
-		// entities can be flagged to be sent to everyone but one client
-		if ( ent->r.svFlags & SVF_NOTSINGLECLIENT ) {
-			if ( ent->r.singleClient == frame->ps.clientNum ) {
-				continue;
-			}
-		}
-		// entities can be flagged to be sent to a given mask of clients
-		// Removed in OPM
-		//  This doesn't make sense it it only supports half of the client
-		/*
-		if ( ent->r.svFlags & SVF_CLIENTMASK ) {
-			if (frame->ps.clientNum >= 32)
-				Com_Error( ERR_DROP, "SVF_CLIENTMASK: clientNum > 32\n" );
-			if (~ent->r.singleClient & (1 << frame->ps.clientNum))
-				continue;
-		}
-		*/
 
 		parentEnt = NULL;
 		if (ent->s.parent != ENTITYNUM_NONE) {
 			parentEnt = SV_GentityNum(ent->s.parent);
 			// parents that will not send to clients will be skipped
-			if (parentEnt && parentEnt->r.svFlags & SVF_NOCLIENT) {
+			if (parentEnt && parentEnt->svFlags & SVF_NOCLIENT) {
 				continue;
 			}
 		}
@@ -687,7 +641,7 @@ static void SV_AddEntitiesVisibleFromPoint(const vec3_t origin, clientSnapshot_t
 
 		// broadcast entities are always sent
 		// or broadcast entities that are sent once
-		if ( (ent->r.svFlags & SVF_BROADCAST) || (ent->r.svFlags & SVF_SENDONCE)  ) {
+		if ( (ent->svFlags & SVF_BROADCAST) || (ent->svFlags & SVF_SENDONCE)  ) {
 			SV_AddEntToSnapshot( svEnt, ent, eNums, portalEnt, portalsky);
 			continue;
 		}
@@ -697,9 +651,6 @@ static void SV_AddEntitiesVisibleFromPoint(const vec3_t origin, clientSnapshot_t
 			if (parentSvEnt->snapshotCounter == sv.snapshotCounter) {
 				SV_AddEntToSnapshot(svEnt, ent, eNums, portalEnt, portalsky);
 				continue;
-			} else if (g_gametype->integer != GT_SINGLE_PLAYER && ent->s.parent < svs.iNumClients) {
-				SV_AddNonPVSSound(client, ent);
-				continue;
 			}
 
 			svCheckEnt = parentSvEnt;
@@ -707,7 +658,7 @@ static void SV_AddEntitiesVisibleFromPoint(const vec3_t origin, clientSnapshot_t
 			svCheckEnt = svEnt;
 		}
 
-		if (!(ent->r.svFlags & SVF_SENDPVS) && !ent->s.modelindex && !ent->s.loopSound) {
+		if (!(ent->svFlags & SVF_SENDPVS) && !ent->s.modelindex && !ent->s.loopSound) {
 			// don't send entities that have nothing to draw
 			continue;
 		}
@@ -728,11 +679,9 @@ static void SV_AddEntitiesVisibleFromPoint(const vec3_t origin, clientSnapshot_t
 			}
 		}
 
-		if (g_gametype->integer != GT_SINGLE_PLAYER && !(ent->r.svFlags & SVF_NOFARPLANE)) {
+		// farplane culling of entities sent over the net (gi.SetFarPlane)
+		if (sv.farplane > 0) {
 			float farplane = sv.farplane;
-
-			if (farplane < 1) farplane = 12000;
-			if (farplane > 12000) farplane = 12000;
 
 			check = EntityDistCheck(origin, forward, parentEnt ? parentEnt : ent, farplane, ps->fov);
 			if (check == CULL_OUT) {
@@ -778,18 +727,11 @@ static void SV_AddEntitiesVisibleFromPoint(const vec3_t origin, clientSnapshot_t
 			continue;
 		}
 
-		if (g_gametype->integer != GT_SINGLE_PLAYER && ent->s.number < svs.iNumClients) {
-			if (!SV_ClientIsVisible(ent->s.number, (int)(client - svs.clients), check, forward, right)) {
-				SV_AddNonPVSSound(client, ent);
-				continue;
-			}
-		}
-
 		// add it
 		SV_AddEntToSnapshot( svEnt, ent, eNums, portalEnt, portalsky);
 
 		// if its a portal entity, add everything visible from its camera position
-		if ( ent->r.svFlags & SVF_PORTAL && svEnt != portalEnt ) {
+		if ( ent->svFlags & SVF_PORTAL && svEnt != portalEnt ) {
 			SV_AddEntitiesVisibleFromPoint( ent->s.origin2, frame, eNums, svEnt, qfalse, client, angles  );
 		}
 	}
@@ -947,7 +889,7 @@ void SV_SendClientSnapshot( client_t *client ) {
 
 	// bots need to have their snapshots build, but
 	// the query them directly without needing to be sent
-	if ( client->gentity && client->gentity->r.svFlags & SVF_MONSTER ) {
+	if ( client->gentity && client->gentity->svFlags & SVF_MONSTER ) {
 		return;
 	}
 
@@ -958,7 +900,7 @@ void SV_SendClientSnapshot( client_t *client ) {
     // let the client know which reliable clientCommands we have received
     MSG_WriteLong(&msg, client->lastClientCommand);
 
-	if (g_gametype->integer <= GT_SINGLE_PLAYER || client->serverIdAcknowledge == sv.serverId || client->serverIdAcknowledge == sv.restartedServerId) {
+	if (SV_SinglePlayer() || client->serverIdAcknowledge == sv.serverId || client->serverIdAcknowledge == sv.restartedServerId) {
 		// (re)send any reliable server commands
 		SV_UpdateServerCommandsToClient( client, &msg );
 

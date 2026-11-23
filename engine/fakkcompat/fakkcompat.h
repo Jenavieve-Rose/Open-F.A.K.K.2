@@ -1,0 +1,55 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later */
+/* Open-F.A.K.K.2 - engine/fakkcompat: where FAKK2 and openmohaa meet (phase 4).
+ *
+ * The server hands Ritual's game module (fgame) the version 4 game import
+ * table built here: 123 functions, declared by game/fgame/g_public.h. Models
+ * are addressed by integer index (their CS_MODELS configstring slot); the
+ * table below maps each index to the TIKI model loaded through engine/formats,
+ * and answers the game's animation, frame, surface and tag queries from it.
+ * Alias lists (fc_alias.c) have Ritual's layout, which the game reads.
+ *
+ * Callable from C (the server) and C++. */
+#pragma once
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+struct game_import_t_tag;
+
+/* The import table for GetGameAPI; filled once, valid for the process. */
+void *FC_GameImports( void );
+
+/* Number of entries in the import table and how many are non-null (T4.1). */
+int FC_NumImports( void );
+int FC_NumFilledImports( void );
+
+/* Prints "importcalls <name> <count>" for every import (the importcalls
+ * command): suite T4.1 requires each to have been called. */
+void FC_PrintImportCalls( void );
+
+/* Forgets every model handle and alias list: the server calls it whenever
+ * the CS_MODELS configstrings are cleared (a new map). */
+void FC_ClearModels( void );
+
+/* A model handle's TIKI was (re)assigned: drop what was loaded for it. */
+void FC_ModelChanged( int modelindex );
+
+/* Console commands of the compat layer (tikiquery, tikistats). */
+void FC_AddCommands( void );
+
+/* Supplied by the server (sv_level.c): level time in milliseconds, the clock
+ * dialog timeouts are measured with. */
+int FC_LevelTimeMsec( void );
+
+/* The level time (milliseconds) a level archive (.sav) recorded, or -1: a
+ * load resumes the server clock there. */
+int FC_SavedLevelTime( const char *qpath );
+
+/* Validation the model table does on every handle the game passes (A4.2):
+ * the number of stale or out-of-range handles seen so far. */
+int FC_BadHandleCount( void );
+
+#ifdef __cplusplus
+}
+#endif

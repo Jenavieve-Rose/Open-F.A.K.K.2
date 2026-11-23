@@ -431,14 +431,14 @@ bool EvaluateChannel(const AnimChannel &channel, size_t numBones, std::vector<Bo
 
 } // namespace
 
-bool EvaluatePose(const SkbModel &model, const PoseInput &input, std::vector<BoneTransform> &out, std::string *error)
+bool EvaluateLocalPose(const SkbModel &model, const PoseInput &input, std::vector<BonePose> &local, std::string *error)
 {
     const size_t          n = model.bones.size();
     std::vector<BonePose> legs, torso;
     if (!EvaluateChannel(input.legs, n, legs, error)) {
         return false;
     }
-    std::vector<BonePose> local = legs;
+    local = legs;
     if (input.torso.to.anim) {
         if (!EvaluateChannel(input.torso, n, torso, error)) {
             return false;
@@ -448,6 +448,15 @@ bool EvaluatePose(const SkbModel &model, const PoseInput &input, std::vector<Bon
                 local[i] = torso[i];
             }
         }
+    }
+    return true;
+}
+
+bool EvaluatePose(const SkbModel &model, const PoseInput &input, std::vector<BoneTransform> &out, std::string *error)
+{
+    std::vector<BonePose> local;
+    if (!EvaluateLocalPose(model, input, local, error)) {
+        return false;
     }
     ComposePose(model, local, out);
     return true;

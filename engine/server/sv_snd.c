@@ -29,7 +29,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 SV_ClientSound
 ===============
 */
-void SV_ClientSound(client_t* client, vec3_t* org, int entnum, int channel, int sound_index, float volume, float mindist, float pitch, float maxdist, qboolean streamed) {
+void SV_ClientSound( client_t *client, vec3_t *org, int entnum, int channel, int sound_index, float volume, float mindist ) {
 	server_sound_t* sound;
 
 	if (client->state != CS_ACTIVE)
@@ -39,50 +39,45 @@ void SV_ClientSound(client_t* client, vec3_t* org, int entnum, int channel, int 
 		return;
 
 	sound = &client->server_sounds[client->number_of_server_sounds];
-	sound->stop_flag = 0;
+	Com_Memset( sound, 0, sizeof( *sound ) );
 	sound->entity_number = entnum;
 
 	if (org)
 	{
 		VectorCopy(*org, sound->origin);
 	}
-	else
-	{
-		VectorClear(sound->origin);
-	}
 
 	sound->channel = channel;
 	sound->volume = volume;
 	sound->min_dist = mindist;
-	sound->pitch = pitch;
-	sound->maxDist = maxdist;
-	sound->sound_index = sound_index;
-	sound->streamed = streamed;
+	sound->sound_index = (short)sound_index;
 	client->number_of_server_sounds++;
 }
 
 /*
 ===============
 SV_Sound
+
+gi.Sound: FAKK2's "attenuation" argument is the sound's minimum distance
+(server_sound_t.min_dist), which is what the client game reads.
 ===============
 */
-void SV_Sound( vec3_t *org, int entnum, int channel, const char *sound_name, float volume, float mindist, float pitch, float maxdist, qboolean streamed )
+void SV_Sound( vec3_t *org, int entnum, int channel, const char *sound_name, float volume, float mindist )
 {
-    int i;
+	int i;
+	int index;
 
-    for (i = 0; i < svs.iNumClients; i++)
-    {
-        client_t* client = &svs.clients[i];
+	index = SV_SoundIndex( sound_name );
+
+	for (i = 0; i < svs.iNumClients; i++)
+	{
+		client_t* client = &svs.clients[i];
 		if (client->state != CS_ACTIVE) {
-			continue;
-        }
-
-		if (client->number_of_server_sounds >= MAX_SERVER_SOUNDS) {
 			continue;
 		}
 
-        SV_ClientSound(client, org, entnum, channel, SV_SoundIndex(sound_name, streamed), volume, mindist, pitch, maxdist, streamed);
-    }
+		SV_ClientSound( client, org, entnum, channel, index, volume, mindist );
+	}
 }
 
 /*

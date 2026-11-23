@@ -189,13 +189,7 @@ typedef enum
 	SIDE_CROSS = 3
 } planeSide_t;
 
-typedef enum
-{
-	SOLID_NOT,			// no interaction with other objects
-	SOLID_TRIGGER,		// only touch when inside, after moving
-	SOLID_BBOX,			// touch on edge
-	SOLID_BSP			// bsp clip, touch on edge
-} solid_t;
+// solid_t comes from Ritual's g_public.h (engine/server/g_public.h).
 
 // the game guarantees that no string from the network will ever
 // exceed MAX_STRING_CHARS
@@ -1521,28 +1515,28 @@ typedef enum
 #define	ENTITYNUM_WORLD		(MAX_GENTITIES-2)
 #define	ENTITYNUM_MAX_NORMAL	(MAX_GENTITIES-2)
 
-#define MAX_SERVER_SOUNDS			64
-#define MAX_SERVER_SOUNDS_BITS		(MAX_SERVER_SOUNDS-1)
+#define MAX_SERVER_SOUNDS			32	// FAKK2 values (Ritual q_shared.h)
+#define MAX_SERVER_SOUNDS_BITS		6
 
-#define	MAX_MODELS			1024		// these are sent over the net as 8 bits
-#define	MAX_SOUNDS			512		// so they cannot be blindly increased
-#define MAX_OBJECTIVES		20
+// FAKK2 values (Ritual q_shared.h and bg_public.h): the game modules index
+// configstrings with them, so the engine must agree (chunk 4.1).
+#define	MAX_MODELS			384		// these are sent over the net as 8 bits
+#define	MAX_IMAGES			64		// so they cannot be blindly increased
+#define	MAX_SOUNDS_BITS		8
+#define	MAX_SOUNDS			(1<<MAX_SOUNDS_BITS)
 #define MAX_LIGHTSTYLES		32
-#define MAX_WEAPONS			64
 
-#define	MAX_CONFIGSTRINGS	2736
-#define MAX_HUDDRAW_ELEMENTS 256
-
-#define MAX_SUBTITLES 4
+#define	MAX_CONFIGSTRINGS	1200
 
 // these are the only configstrings that the system reserves, all the
 // other ones are strictly for servergame to clientgame communication
 #define	CS_SERVERINFO		0		// an info string with all the serverinfo cvars
 #define	CS_SYSTEMINFO		1		// an info string for server system to client system configuration (timescale, etc)
+#define	CS_NAME				2		// a descriptive name of the current level
 
 #define	RESERVED_CONFIGSTRINGS	2	// game can't modify below this, only the system can
 
-#define	MAX_GAMESTATE_CHARS	41952
+#define	MAX_GAMESTATE_CHARS	16000
 typedef struct {
 	int			stringOffsets[MAX_CONFIGSTRINGS];
 	char		stringData[MAX_GAMESTATE_CHARS];
@@ -1551,18 +1545,15 @@ typedef struct {
 
 //=========================================================
 
-// maybe this is better put somewhere else...
+// a sound the server sends in a snapshot (FAKK2 layout, Ritual q_shared.h)
 typedef struct server_sound_s {
 	vec3_t origin;
 	int entity_number;
 	int channel;
-	short int sound_index;
+	short sound_index;
 	float volume;
 	float min_dist;
-	float maxDist;
-	float pitch;
 	qboolean stop_flag;
-	qboolean streamed;
 } server_sound_t;
 
 typedef struct usereyes_s {
@@ -1927,6 +1918,21 @@ typedef struct qtime_s {
 	int		tm_yday;
 	int		tm_isdst;
 } qtime_t;
+
+// TIKI frame commands handed to the game (Ritual q_shared.h): the engine
+// fills one of these for gi.InitCommands and gi.Frame_Commands.
+#define TIKI_CMD_MAX_CMDS 128
+#define TIKI_CMD_MAX_ARGS 10
+
+typedef struct {
+	int		num_args;
+	char	*args[ TIKI_CMD_MAX_ARGS ];
+} tiki_singlecmd_t;
+
+typedef struct {
+	int					num_cmds;
+	tiki_singlecmd_t	cmds[ TIKI_CMD_MAX_CMDS ];
+} tiki_cmd_t;
 
 typedef struct {
 	float			start[ 3 ];

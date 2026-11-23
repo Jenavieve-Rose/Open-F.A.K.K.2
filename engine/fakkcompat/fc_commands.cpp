@@ -1,0 +1,93 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Open-F.A.K.K.2 - console commands of the compat layer, and the save-file
+// reading the server needs (chunks 4.2 and 4.5).
+//
+//   tikiquery <model.tik>   the model's counts, bounds and, per animation,
+//                           frames, times, total delta and flags: the
+//                           engine's answers to the game's TIKI queries,
+//                           which suite T4.2 compares with reviewed values
+//   tikistats               loaded models and bad handles seen (A4.2)
+
+#include "fc_local.h"
+
+#include "fakk/save.h"
+
+namespace {
+
+void TikiQuery_f( void )
+{
+    if ( Cmd_Argc() < 2 ) {
+        Com_Printf( "usage: tikiquery <model.tik> [...]\n" );
+        return;
+    }
+    if ( sv.state != SS_GAME && sv.state != SS_LOADING ) {
+        Com_Printf( "tikiquery: needs a running level (model handles are configstring slots)\n" );
+        return;
+    }
+    for ( int i = 1; i < Cmd_Argc(); i++ ) {
+        const int   index = SV_ModelIndex( Cmd_Argv( i ) );
+        std::string text  = fc::DescribeModel( index );
+        if ( text.empty() ) {
+            Com_Printf( "tikiquery: %s is not a TIKI model\n", Cmd_Argv( i ) );
+            continue;
+        }
+        // Com_Printf has a message limit; print line by line
+        size_t start = 0;
+        while ( start < text.size() ) {
+            size_t end = text.find( '\n', start );
+            if ( end == std::string::npos ) {
+                end = text.size();
+            }
+            Com_Printf( "tiki %s\n", text.substr( start, end - start ).c_str() );
+            start = end + 1;
+        }
+    }
+}
+
+void TikiStats_f( void )
+{
+    int models = 0;
+    for ( int i = 1; i < MAX_MODELS; i++ ) {
+        models += fc::IsModel( i ) ? 1 : 0;
+    }
+    Com_Printf( "tikistats models %d badhandles %d imports %d of %d\n", models, FC_BadHandleCount(),
+                FC_NumFilledImports(), FC_NumImports() );
+}
+
+} // namespace
+
+extern "C" {
+
+void FC_AddCommands( void )
+{
+    Cmd_AddCommand( "tikiquery", TikiQuery_f );
+    Cmd_AddCommand( "tikistats", TikiStats_f );
+    Cmd_AddCommand( "importcalls", FC_PrintImportCalls );
+}
+
+// The level time a .sav recorded: its Level object's second field (after
+// framenum). -1 if the file is not a level archive.
+int FC_SavedLevelTime( const char *qpath )
+{
+    std::string bytes;
+    if ( !fc::ReadGameFile( qpath, bytes ) ) {
+        return -1;
+    }
+    fakk::LevelSave level;
+    std::string     error;
+    const auto     *data = reinterpret_cast<const uint8_t *>( bytes.data() );
+    if ( !fakk::ParseLevelSave( data, bytes.size(), level, &error ) ) {
+        Com_Printf( "%s: %s\n", qpath, error.c_str() );
+        return -1;
+    }
+    for ( const fakk::ArchivedObject &obj : level.globals ) {
+        if ( obj.className == "Level" && obj.dataSize >= 8 && obj.dataOffset + 8 <= bytes.size() ) {
+            int32_t inttime = 0;
+            memcpy( &inttime, data + obj.dataOffset + 4, sizeof( inttime ) );
+            return inttime >= 0 ? inttime : -1;
+        }
+    }
+    return -1;
+}
+
+} // extern "C"

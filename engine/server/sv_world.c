@@ -34,13 +34,13 @@ be returned, otherwise a custom box tree will be constructed.
 ================
 */
 clipHandle_t SV_ClipHandleForEntity( const gentity_t *ent ) {
-	if ( ent->r.bmodel && ent->solid != SOLID_BBOX ) {
+	if ( ent->bmodel && ent->solid != SOLID_BBOX ) {
 		// explicit hulls in the BSP model
 		return CM_InlineModel( ent->s.modelindex );
 	}
 
 	// create a temp tree from bounding box sizes
-	return CM_TempBoxModel( ent->r.mins, ent->r.maxs, ent->r.contents );
+	return CM_TempBoxModel( ent->mins, ent->maxs, ent->contents );
 }
 
 
@@ -179,7 +179,7 @@ void SV_UnlinkEntity( gentity_t *gEnt ) {
 
 	ent = SV_SvEntityForGentity( gEnt );
 
-	gEnt->r.linked = qfalse;
+	gEnt->linked = qfalse;
 
 	ws = ent->worldSector;
 	if ( !ws ) {
@@ -219,6 +219,7 @@ void SV_LinkEntity( gentity_t *gEnt ) {
 	int			area;
 	int			lastLeaf;
 	float		*origin;
+	float		*angles;
 	svEntity_t	*ent;
 
 	ent = SV_SvEntityForGentity( gEnt );
@@ -227,63 +228,44 @@ void SV_LinkEntity( gentity_t *gEnt ) {
 		SV_UnlinkEntity( gEnt );	// unlink from old position
 	}
 
-	switch( gEnt->solid )
-	{
-	case SOLID_TRIGGER:
+	// encode the size into the entityState_t for client prediction
+	if ( gEnt->bmodel ) {
+		gEnt->s.solid = SOLID_BMODEL;		// a solid_box will never create this value
+	} else if ( gEnt->contents & ( CONTENTS_SOLID | CONTENTS_BODY ) ) {
+		gEnt->s.solid = BoundingBoxToInteger( gEnt->mins, gEnt->maxs );
+	} else {
 		gEnt->s.solid = 0;
-		break;
-	case SOLID_BBOX:
-		if( !gEnt->r.contents || ( gEnt->r.contents == CONTENTS_SHOOTONLY ) )
-		{
-			gEnt->s.solid = 0;
-		}
-		else
-		{
-			// encode the size into the entityState_t for client prediction
-			gEnt->s.solid = BoundingBoxToInteger( gEnt->r.mins, gEnt->r.maxs );
-		}
-		break;
-	case SOLID_BSP:
-		if( gEnt->r.contents == -1 || !( gEnt->r.contents & CONTENTS_SHOOTONLY ) )
-		{
-			gEnt->s.solid = SOLID_BMODEL;
-		}
-		else
-		{
-			gEnt->s.solid = 0;
-		}
-		break;
-	default:
-		gEnt->s.solid = gEnt->solid;
-		break;
-
 	}
 
-	// get the position
-	origin = gEnt->s.origin;
+	// get the position: FAKK2 links and collides at currentOrigin and
+	// currentAngles (Ritual g_public.h)
+	origin = gEnt->currentOrigin;
+	angles = gEnt->currentAngles;
 
 	// set the abs box
-	if( gEnt->r.currentAngles[ 0 ] || gEnt->r.currentAngles[ 1 ] || gEnt->r.currentAngles[ 2 ] ) {
+	if ( gEnt->bmodel && ( angles[0] || angles[1] || angles[2] ) ) {
 		// expand for rotation
-		VectorCopy( gEnt->r.mins, gEnt->r.absmin );
-		VectorCopy( gEnt->r.maxs, gEnt->r.absmax );
-		CalculateRotatedBounds2( gEnt->mat, gEnt->r.absmin, gEnt->r.absmax );
-		VectorAdd( origin, gEnt->r.absmin, gEnt->r.absmin );
-		VectorAdd( origin, gEnt->r.absmax, gEnt->r.absmax );
+		float		max;
+
+		max = RadiusFromBounds( gEnt->mins, gEnt->maxs );
+		for ( i = 0 ; i < 3 ; i++ ) {
+			gEnt->absmin[i] = origin[i] - max;
+			gEnt->absmax[i] = origin[i] + max;
+		}
 	} else {
 		// normal
-		VectorAdd( origin, gEnt->r.mins, gEnt->r.absmin );
-		VectorAdd( origin, gEnt->r.maxs, gEnt->r.absmax );
+		VectorAdd( origin, gEnt->mins, gEnt->absmin );
+		VectorAdd( origin, gEnt->maxs, gEnt->absmax );
 	}
 
 	// because movement is clipped an epsilon away from an actual edge,
 	// we must fully check even when bounding boxes don't quite touch
-	gEnt->r.absmin[0] -= 1;
-	gEnt->r.absmin[1] -= 1;
-	gEnt->r.absmin[2] -= 1;
-	gEnt->r.absmax[0] += 1;
-	gEnt->r.absmax[1] += 1;
-	gEnt->r.absmax[2] += 1;
+	gEnt->absmin[0] -= 1;
+	gEnt->absmin[1] -= 1;
+	gEnt->absmin[2] -= 1;
+	gEnt->absmax[0] += 1;
+	gEnt->absmax[1] += 1;
+	gEnt->absmax[2] += 1;
 
 	// link to PVS leafs
 	ent->numClusters = 0;
@@ -292,7 +274,7 @@ void SV_LinkEntity( gentity_t *gEnt ) {
 	ent->areanum2 = -1;
 
 	//get all leafs, including solids
-	num_leafs = CM_BoxLeafnums( gEnt->r.absmin, gEnt->r.absmax,
+	num_leafs = CM_BoxLeafnums( gEnt->absmin, gEnt->absmax,
 		leafs, MAX_TOTAL_ENT_LEAFS, &lastLeaf );
 
 	// if none of the leafs were inside the map, the
@@ -311,7 +293,7 @@ void SV_LinkEntity( gentity_t *gEnt ) {
 				if (ent->areanum2 != -1 && ent->areanum2 != area && sv.state == SS_LOADING) {
 					Com_DPrintf ("Object %i touching 3 areas at %f %f %f\n",
 						gEnt->s.number,
-						gEnt->r.absmin[ 0 ], gEnt->r.absmin[ 1 ], gEnt->r.absmin[ 2 ] );
+						gEnt->absmin[ 0 ], gEnt->absmin[ 1 ], gEnt->absmin[ 2 ] );
 				}
 				ent->areanum2 = area;
 			} else {
@@ -321,7 +303,7 @@ void SV_LinkEntity( gentity_t *gEnt ) {
 	}
 
 	// store the areanum to gentity
-	gEnt->r.areanum = ent->areanum;
+	gEnt->areanum = ent->areanum;
 
 	// store as many explicit clusters as we can
 	ent->numClusters = 0;
@@ -340,7 +322,7 @@ void SV_LinkEntity( gentity_t *gEnt ) {
 		ent->lastCluster = CM_LeafCluster( lastLeaf );
 	}
 
-	gEnt->r.linkcount++;
+	gEnt->linkcount++;
 
 	// find the first world sector node that the ent's box crosses
 	node = sv_worldSectors;
@@ -348,9 +330,9 @@ void SV_LinkEntity( gentity_t *gEnt ) {
 	{
 		if (node->axis == -1)
 			break;
-		if( gEnt->r.absmin[ node->axis ] > node->dist )
+		if( gEnt->absmin[ node->axis ] > node->dist )
 			node = node->children[0];
-		else if( gEnt->r.absmax[ node->axis ] < node->dist )
+		else if( gEnt->absmax[ node->axis ] < node->dist )
 			node = node->children[1];
 		else
 			break;		// crosses the node
@@ -361,7 +343,7 @@ void SV_LinkEntity( gentity_t *gEnt ) {
 	ent->nextEntityInWorldSector = node->entities;
 	node->entities = ent;
 
-	gEnt->r.linked = qtrue;
+	gEnt->linked = qtrue;
 }
 
 /*
@@ -405,12 +387,12 @@ static void SV_AreaEntities_r( worldSector_t *node, areaParms_t *ap ) {
 
 				gcheck = SV_GEntityForSvEntity( check );
 
-				if( gcheck->r.absmin[ 0 ] > ap->maxs[ 0 ]
-					|| gcheck->r.absmin[ 1 ] > ap->maxs[ 1 ]
-					|| gcheck->r.absmin[ 2 ] > ap->maxs[ 2 ]
-					|| gcheck->r.absmax[ 0 ] < ap->mins[ 0 ]
-					|| gcheck->r.absmax[ 1 ] < ap->mins[ 1 ]
-					|| gcheck->r.absmax[ 2 ] < ap->mins[ 2 ] ) {
+				if( gcheck->absmin[ 0 ] > ap->maxs[ 0 ]
+					|| gcheck->absmin[ 1 ] > ap->maxs[ 1 ]
+					|| gcheck->absmin[ 2 ] > ap->maxs[ 2 ]
+					|| gcheck->absmax[ 0 ] < ap->mins[ 0 ]
+					|| gcheck->absmax[ 1 ] < ap->mins[ 1 ]
+					|| gcheck->absmax[ 2 ] < ap->mins[ 2 ] ) {
 					continue;
 				}
 
@@ -502,7 +484,7 @@ void SV_ClipToEntity( trace_t *trace, const vec3_t start, const vec3_t mins, con
 
 	// if it doesn't have any brushes of a type we
 	// are looking for, ignore it
-	if ( ! ( contentmask & touch->r.contents ) ) {
+	if ( ! ( contentmask & touch->contents ) ) {
 		trace->fraction = 1.0;
 		return;
 	}
@@ -512,7 +494,7 @@ void SV_ClipToEntity( trace_t *trace, const vec3_t start, const vec3_t mins, con
 
 	CM_TransformedBoxTrace ( trace, start, end,
 		mins, maxs, clipHandle,  contentmask,
-		touch->s.origin, touch->r.currentAngles, qfalse );
+		touch->currentOrigin, touch->currentAngles, qfalse );
 
 	if ( trace->fraction < 1 ) {
 		trace->entityNum = touch->s.number;
@@ -537,7 +519,7 @@ static void SV_ClipMoveToEntities( moveclip_t *clip ) {
 	num = SV_AreaEntities( clip->boxmins, clip->boxmaxs, touchlist, MAX_GENTITIES );
 
 	if ( clip->passEntityNum != ENTITYNUM_NONE ) {
-		passOwnerNum = ( SV_GentityNum( clip->passEntityNum ) )->r.ownerNum;
+		passOwnerNum = ( SV_GentityNum( clip->passEntityNum ) )->ownerNum;
 		if ( passOwnerNum == ENTITYNUM_NONE ) {
 			passOwnerNum = -1;
 		}
@@ -564,17 +546,17 @@ static void SV_ClipMoveToEntities( moveclip_t *clip ) {
 			if (touchlist[i] == passOwnerNum) {
 				continue; // don't clip against the owner of this entity
 			}
-			if ( touch->r.ownerNum == clip->passEntityNum ) {
+			if ( touch->ownerNum == clip->passEntityNum ) {
 				continue;	// don't clip against own missiles
 			}
-			if ( touch->r.ownerNum == passOwnerNum ) {
+			if ( touch->ownerNum == passOwnerNum ) {
 				continue;	// don't clip against other missiles from our owner
 			}
 		}
 
 		// if it doesn't have any brushes of a type we
 		// are looking for, ignore it
-		if ( ! ( clip->contentmask & touch->r.contents ) ) {
+		if ( ! ( clip->contentmask & touch->contents ) ) {
 			continue;
 		}
 
@@ -583,7 +565,7 @@ static void SV_ClipMoveToEntities( moveclip_t *clip ) {
 
 		CM_TransformedBoxTrace( &trace, clip->start, clip->end,
 			clip->mins, clip->maxs, clipHandle, clip->contentmask,
-			touch->s.origin, touch->r.currentAngles, clip->cylinder );
+			touch->currentOrigin, touch->currentAngles, clip->cylinder );
 
 		if ( trace.allsolid ) {
 			clip->trace.allsolid = qtrue;
@@ -625,7 +607,7 @@ qboolean SV_ClipSightToEntities( moveclip_t *clip, int passEntityNum2 )
 	num = SV_AreaEntities( clip->boxmins, clip->boxmaxs, touchlist, MAX_GENTITIES );
 
 	if( clip->passEntityNum != ENTITYNUM_NONE ) {
-		passOwnerNum = ( SV_GentityNum( clip->passEntityNum ) )->r.ownerNum;
+		passOwnerNum = ( SV_GentityNum( clip->passEntityNum ) )->ownerNum;
 		if( passOwnerNum == ENTITYNUM_NONE ) {
 			passOwnerNum = -1;
 		}
@@ -634,7 +616,7 @@ qboolean SV_ClipSightToEntities( moveclip_t *clip, int passEntityNum2 )
 	}
 
 	if( passEntityNum2 != ENTITYNUM_NONE ) {
-		passOwnerNum2 = ( SV_GentityNum( passEntityNum2 ) )->r.ownerNum;
+		passOwnerNum2 = ( SV_GentityNum( passEntityNum2 ) )->ownerNum;
 		if( passOwnerNum2 == ENTITYNUM_NONE ) {
 			passOwnerNum2 = -1;
 		}
@@ -658,10 +640,10 @@ qboolean SV_ClipSightToEntities( moveclip_t *clip, int passEntityNum2 )
 			if( touchlist[ i ] == passOwnerNum ) {
 				continue;	// don't clip against own missiles
 			}
-			if( touch->r.ownerNum == clip->passEntityNum ) {
+			if( touch->ownerNum == clip->passEntityNum ) {
 				continue;	// don't clip against the pass entity
 			}
-			if( touch->r.ownerNum == passOwnerNum ) {
+			if( touch->ownerNum == passOwnerNum ) {
 				continue;	// don't clip against other missiles from our owner
 			}
 		}
@@ -673,14 +655,14 @@ qboolean SV_ClipSightToEntities( moveclip_t *clip, int passEntityNum2 )
 			if( touchlist[ i ] == passOwnerNum2 ) {
 				continue;	// don't clip against own missiles
 			}
-			if( touch->r.ownerNum == passEntityNum2 ) {
+			if( touch->ownerNum == passEntityNum2 ) {
 				continue;	// don't clip against own missiles
 			}
 		}
 
 		// if it doesn't have any brushes of a type we
 		// are looking for, ignore it
-		if( !( clip->contentmask & touch->r.contents ) ) {
+		if( !( clip->contentmask & touch->contents ) ) {
 			continue;
 		}
 
@@ -689,7 +671,7 @@ qboolean SV_ClipSightToEntities( moveclip_t *clip, int passEntityNum2 )
 
 		if( !CM_TransformedBoxSightTrace( clip->start, clip->end,
 			clip->mins, clip->maxs, clipHandle, clip->contentmask,
-			touch->s.origin, touch->r.currentAngles, clip->cylinder ) ) {
+			touch->currentOrigin, touch->currentAngles, clip->cylinder ) ) {
 			return qfalse;
 		}
 	}
@@ -706,7 +688,7 @@ Returns false if something was hit.
 */
 qboolean SV_SightTraceEntity( gentity_t *touch, const vec3_t start, const vec3_t mins, const vec3_t maxs, const vec3_t end, int contentmask, qboolean cylinder ) {
 	clipHandle_t clipHandle = SV_ClipHandleForEntity( touch );
-	return CM_TransformedBoxSightTrace( start, end, mins, maxs, clipHandle, contentmask, touch->s.origin, touch->r.currentAngles, cylinder );
+	return CM_TransformedBoxSightTrace( start, end, mins, maxs, clipHandle, contentmask, touch->currentOrigin, touch->currentAngles, cylinder );
 }
 
 /*
@@ -764,12 +746,12 @@ qboolean SV_HitEntity(gentity_t* pEnt, gentity_t* pOther)
 	return !CM_TransformedBoxSightTrace(
 		pEnt->s.origin,
 		pEnt->s.origin,
-		pEnt->r.mins,
-		pEnt->r.maxs,
+		pEnt->mins,
+		pEnt->maxs,
 		handle,
 		CONTENTS_SOLID,
-		pOther->s.origin,
-		pOther->r.currentAngles,
+		pOther->currentOrigin,
+		pOther->currentAngles,
 		qfalse
 	);
 }
@@ -861,12 +843,12 @@ int SV_PointContents( const vec3_t p, int passEntityNum ) {
 		hit = SV_GentityNum( touch[i] );
 		// might intersect, so do an exact clip
 		clipHandle = SV_ClipHandleForEntity( hit );
-		angles = hit->s.angles;
-		if ( !hit->r.bmodel ) {
+		angles = hit->currentAngles;
+		if ( !hit->bmodel ) {
 			angles = vec3_origin;	// boxes don't rotate
 		}
 
-		c2 = CM_TransformedPointContents (p, clipHandle, hit->s.origin, angles);
+		c2 = CM_TransformedPointContents (p, clipHandle, hit->currentOrigin, angles);
 
 		contents |= c2;
 	}

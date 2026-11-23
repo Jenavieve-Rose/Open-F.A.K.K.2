@@ -465,7 +465,8 @@ gotnewcl:
 	Q_strncpyz( newcl->userinfo, userinfo, sizeof( newcl->userinfo ) );
 
 	// get the game a chance to reject this connection or modify the userinfo
-	denied = ge->ClientConnect( clientNum, qtrue, qfalse );
+	denied = ge->ClientConnect( clientNum, qtrue );
+	SV_CheckGameError();
 	if ( denied ) {
 		SV_NET_OutOfBandPrint( &svs.netprofile, from, "droperror\n%s\n", denied );
 		Com_DPrintf ( "Game rejected a connection: %s.\n", denied );
@@ -618,7 +619,7 @@ static void SV_SendClientGameState( client_t *client ) {
         Cvar_Set("sv_serverid", va("%i", sv.serverId));
     }
 
-	if ( client->state != CS_CONNECTED && g_gametype->integer == GT_SINGLE_PLAYER ) {
+	if ( client->state != CS_CONNECTED && SV_SinglePlayer() ) {
 		Com_Printf( "SV_SendClientGameState: Aborting\n" );
 		return;
 	}
@@ -716,14 +717,8 @@ void SV_ClientEnterWorld( client_t *client, usercmd_t *cmd ) {
 		memset(&client->lastUsercmd, '\0', sizeof(client->lastUsercmd));
 
 	// call the game begin function
-	ge->ClientBegin( ( gentity_t * )ent, cmd );
-
-	//
-	// Added in OPM
-	//  In a dedicated server, start the game when the first client enters the game
-	if (com_dedicated->integer) {
-		SV_ServerLoaded();
-	}
+	ge->ClientBegin( ( gentity_t * )ent, &client->lastUsercmd );
+	SV_CheckGameError();
 }
 
 /*
@@ -1424,12 +1419,8 @@ void SV_ExecuteClientCommand( client_t *cl, const char *s, qboolean clientOK ) {
 		if (!u->name && sv.state == SS_GAME && (cl->state == CS_ACTIVE || cl->state == CS_PRIMED)) {
 			Cmd_Args_Sanitize();
 			ge->ClientCommand( ( gentity_t * )SV_GentityNum( (int)(cl - svs.clients) ) );
-
-			if (ge->errorMessage)
-			{
-				// if an error has occured while processing the command, halt the server
-				Com_Error(ERR_DROP, "%s", ge->errorMessage);
-			}
+			// if an error has occured while processing the command, halt the server
+			SV_CheckGameError();
 		}
 	}
 	else if (!bProcessed)
@@ -1515,22 +1506,14 @@ Also called by bot code
 ==================
 */
 void SV_ClientThink (client_t *cl, usercmd_t *cmd) {
-	const char *err;
-
 	cl->lastUsercmd = *cmd;
 
 	if ( cl->state != CS_ACTIVE ) {
 		return;		// may have been kicked during the last usercmd
 	}
 
-	ge->ClientThink( ( gentity_t * )SV_GentityNum( (int)(cl - svs.clients) ), cmd, &cl->lastEyeinfo );
-
-	err = ge->errorMessage;
-	if( err )
-	{
-		ge->errorMessage = NULL;
-		Com_Error(ERR_DROP, "%s", err);
-	}
+	ge->ClientThink( ( gentity_t * )SV_GentityNum( (int)(cl - svs.clients) ), cmd );
+	SV_CheckGameError();
 }
 
 /*

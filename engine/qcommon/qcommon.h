@@ -24,7 +24,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #define _QCOMMON_H_
 
 #include "cm_public.h"
-#include "alias.h"
+#include "../../game/shared/alias.h"	// FAKK2 alias lists (engine/fakkcompat/fc_alias.c)
 
 #ifdef __cplusplus
 extern "C" {
@@ -1162,7 +1162,6 @@ float *get_camera_offset( qboolean *lookactive, qboolean *resetview );
 void SV_ServerLoaded( void );
 void SV_Init( void );
 void SV_Shutdown( const char *finalmsg );
-void SV_SetFrameNumber(int frameNumber);
 void SV_Frame( int msec );
 void SV_PacketEvent( netadr_t from, msg_t *msg );
 int SV_FrameMsec(void);
@@ -1189,7 +1188,6 @@ void Com_Unpause(void);
 void Com_FakePause(void);
 void Com_FakeUnpause(void);
 void Com_Pause_f(void);
-void SV_SoundCallback( int entnum, int channel_number, const char *name );
 
 int R_CountTextureMemory(void);
 /*

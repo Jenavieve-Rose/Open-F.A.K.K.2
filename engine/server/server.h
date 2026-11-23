@@ -81,6 +81,7 @@ typedef struct {
 
 	int				farplane;
 	qboolean		skyportal;
+	qboolean		readingLevel;		// inside ge->ReadLevel (sv_level.c)
 
 	char			*entityParsePoint;	// used during game VM init
 
@@ -271,7 +272,6 @@ typedef struct {
 	int				tm_loopcount;
 	int				tm_offset;
 
-	nonpvs_sound_cache_t nonpvs_sound_cache[MAX_SOUNDS]; // Added in OPM
 #ifndef DEDICATED
 	soundsystemsavegame_t	soundSystem;
 #endif
@@ -320,8 +320,6 @@ extern	cvar_t	*sv_maxRate;
 extern	cvar_t	*sv_dlRate;
 extern	cvar_t	*sv_minPing;
 extern	cvar_t	*sv_maxPing;
-extern	cvar_t	*g_gametype;
-extern	cvar_t	*g_gametypestring;
 extern	cvar_t	*sv_pure;
 extern	cvar_t	*sv_floodProtect;
 extern	cvar_t	*sv_lanForceRate;
@@ -389,30 +387,18 @@ void SV_GameSendServerCommand( int clientNum, const char *text, ... ) Q_PRINTF_F
 void PF_centerprintf( gentity_t *ent, const char *fmt, ... ) Q_PRINTF_FUNC(2, 3);
 void PF_locationprintf( gentity_t *ent, int x, int y, const char *fmt, ... ) Q_PRINTF_FUNC(4, 5);
 
-void SV_ArchiveHudDrawElements( qboolean loading );
-void SV_HudDrawShader( int iInfo, const char *name );
-void SV_HudDrawAlign( int iInfo, int iHorizontalAlign, int iVerticalAlign );
-void SV_HudDrawRect( int iInfo, int iX, int iY, int iWidth, int iHeight );
-void SV_HudDrawVirtualSize( int iInfo, qboolean bVirtualScreen );
-void SV_HudDrawColor( int iInfo, vec3_t vColor );
-void SV_HudDrawAlpha( int iInfo, float alpha );
-void SV_HudDrawString( int iInfo, const char *string );
-void SV_HudDrawFont( int iInfo, const char *name );
-void SV_ArchiveViewModelAnimation( qboolean loading /* 0x8 */ );
-void SV_ArchiveStopwatch( qboolean loading );
-void SV_ArchivePersistantFile( qboolean loading );
-void SV_ArchiveLevel( qboolean loading );
-qboolean SV_ArchiveLevelFile( qboolean loading, qboolean autosave );
-void S_Save( fileHandle_t f );
-void S_Load( fileHandle_t f );
-qboolean SV_ArchiveServerFile( qboolean loading, qboolean autosave );
-void SV_Loadgame_f( void );
-void SV_SavegameFilename( const char *name, char *fileName, int length );
-qboolean SV_AllowSaveGame( void );
-qboolean SV_DoSaveGame(void);
-void SV_SaveGame( const char *gamename, qboolean autosave );
-void SV_Savegame_f( void );
-void SV_Autosavegame_f( void );
+//
+// sv_level.c: the FAKK2 level lifecycle (map, gamemap, restart, save and
+// load) and the local client fakkded and the replay harness drive
+//
+extern cvar_t *sv_manualframes;
+qboolean SV_SinglePlayer( void );
+void SV_CheckGameError( void );
+void SV_SpawnServer( const char *server, qboolean loadgame, qboolean restart, qboolean bTransition );
+void SV_AddLevelCommands( void );
+void SV_LocalClientThink( void );
+qboolean SV_IsLocalClient( const client_t *cl );
+void SV_GetArchiveName( const char *base, const char *extension, char *out, int size );
 
 //
 // sv_init.c
@@ -424,26 +410,19 @@ void SV_SetConfigstring( int index, const char *val );
 char *SV_GetConfigstring( int index );
 int SV_FindIndex( const char *name, int start, int max, qboolean create );
 int SV_ModelIndex( const char *name );
-void SV_ClearModel( int index );
-int SV_SoundIndex( const char *name, qboolean streamed );
+int SV_SoundIndex( const char *name );
 int SV_ImageIndex( const char *name );
 int SV_ItemIndex( const char *name );
 void SV_SetLightStyle( int index, const char *data );
 void SV_UpdateConfigstrings( client_t *client );
+void SV_ClearServer( void );
+void SV_CreateBaseline( void );
 
 void SV_SetUserinfo( int index, const char *val );
 void SV_GetUserinfo( int index, char *buffer, int bufferSize );
 
 int SV_NumClients(void);
 void SV_ChangeMaxClients( void );
-void SV_SpawnServer( const char *server, qboolean loadgame, qboolean restart, qboolean bTransition );
-
-// Added in OPM
-int SV_PVSSoundIndex(const char* name, qboolean streamed);
-void SV_HandleNonPVSSound(void);
-
-void SV_ApplyOriginalConfigTweaks(void);
-void SV_ApplyFirstConfigTweaks(void);
 
 
 //
@@ -510,6 +489,13 @@ gentity_t *SV_GEntityForSvEntity( svEntity_t *svEnt );
 void		SV_InitGameProgs ( void );
 void		SV_ShutdownGameProgs ( void );
 qboolean	SV_inPVS (const vec3_t p1, const vec3_t p2);
+qboolean	SV_inPVSIgnorePortals( const vec3_t p1, const vec3_t p2 );
+void		SV_SetBrushModel( gentity_t *ent, const char *name );
+void		SV_AdjustAreaPortalState( gentity_t *ent, qboolean open );
+void		SV_LocateGameData( gentity_t *gEnts, int numGEntities, int sizeofGEntity_t,
+				playerState_t *clients, int sizeofGameClient );
+void		SV_SetFarPlane( int farplane );
+void		SV_SetSkyPortal( qboolean skyportal );
 // su44: MoHAA game -> cgame messages
 void SV_WriteCGMToClient (client_t *client, msg_t *msg);
 void SV_InitAllCGMessages (void);
@@ -517,8 +503,8 @@ void SV_InitAllCGMessages (void);
 //
 // sv_snd.c
 //
-void SV_ClientSound(client_t* client, vec3_t* org, int entnum, int channel, int sound_index, float volume, float mindist, float pitch, float maxdist, qboolean streamed);
-void SV_Sound( vec3_t *org, int entnum, int channel, const char *sound_name, float volume, float mindist, float pitch, float maxdist, qboolean streamed );
+void SV_ClientSound( client_t *client, vec3_t *org, int entnum, int channel, int sound_index, float volume, float mindist );
+void SV_Sound( vec3_t *org, int entnum, int channel, const char *sound_name, float volume, float mindist );
 void SV_ClearSounds( client_t *client );
 void SV_StopSound( int entnum, int channel );
 

@@ -22,6 +22,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 // sv_game.c -- interface to the game dll
 
 #include "server.h"
+#include "../fakkcompat/fakkcompat.h"
 
 
 
@@ -727,12 +728,18 @@ void SV_SetBrushModel( gentity_t *ent, const char *name ) {
 	ent->s.modelindex = atoi( name + 1 );
 	h = CM_InlineModel( ent->s.modelindex );
 	CM_ModelBounds( h, mins, maxs );
-	VectorCopy( mins, ent->r.mins );
-	VectorCopy( maxs, ent->r.maxs );
-	ent->r.bmodel = qtrue;
+	// While a saved level is read, the archive has already restored the
+	// entity's size, which the game may have changed after spawning (a
+	// PushObject shrinks its box by a unit); the saved size stays.
+	if( !sv.readingLevel || ( VectorCompare( ent->mins, vec3_origin ) && VectorCompare( ent->maxs, vec3_origin ) ) ) {
+		VectorCopy( mins, ent->mins );
+		VectorCopy( maxs, ent->maxs );
+	}
+	ent->bmodel = qtrue;
 
-	if( !ent->r.contents )
-		ent->r.contents = -1; // we don't know exactly what is in the brushes
+	// FAKK2's game sets a brush entity's contents itself (Entity::setSolidType)
+	// and restores them from a save before setting the model again, so the
+	// engine leaves them as they are
 
 	SV_LinkEntity( ent );
 }
@@ -763,7 +770,7 @@ qboolean SV_EntityContact( vec3_t mins, vec3_t maxs, gentity_t *gEnt )
 	trace_t trace;
 
 	ch = SV_ClipHandleForEntity( gEnt );
-	CM_TransformedBoxTrace( &trace, vec3_origin, vec3_origin, mins, maxs, ch, -1, gEnt->s.origin, gEnt->r.currentAngles, qfalse );
+	CM_TransformedBoxTrace( &trace, vec3_origin, vec3_origin, mins, maxs, ch, -1, gEnt->s.origin, gEnt->currentAngles, qfalse );
 	return trace.startsolid;
 }
 
@@ -928,6 +935,9 @@ void SV_ShutdownGameProgs( void ) {
 	}
 
 	ge->Shutdown();
+	if ( ge->error_message ) {
+		Com_Printf( "Game Error during shutdown: %s\n", ge->error_message );
+	}
 	Sys_UnloadGame();
 
 	// Free all memory allocated by the game module
@@ -967,10 +977,27 @@ Called on a normal map change, not on a map_restart
 ===============
 */
 void SV_InitGameProgs( void ) {
-	// The FAKK2 game import table (API v4) is filled in phase 4 (chunk 4.1).
-	// Until then the engine runs headless with no game module, and starting a
-	// map stops here.
-	Com_Error( ERR_DROP, "no game module: the FAKK2 game interface is not built yet" );
+	cvar_t	*seed;
+	int		randomSeed;
+
+	ge = (game_export_t *)Sys_GetGameAPI( FC_GameImports() );
+	if ( !ge ) {
+		Com_Error( ERR_DROP, "failed to load the game module" );
+	}
+	if ( ge->apiversion != GAME_API_VERSION ) {
+		int version = ge->apiversion;
+
+		Sys_UnloadGame();
+		ge = NULL;
+		Com_Error( ERR_DROP, "game module is version %d, expected %d", version, GAME_API_VERSION );
+	}
+
+	// sv_seed fixes the game's random seed (determinism tests); 0 uses the clock
+	seed = Cvar_Get( "sv_seed", "0", CVAR_TEMP );
+	randomSeed = seed->integer ? seed->integer : Com_Milliseconds();
+
+	ge->Init( svs.time, randomSeed );
+	SV_CheckGameError();
 }
 
 
