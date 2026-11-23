@@ -58,6 +58,11 @@ jobs:
           - { preset: windows-arm64, runner: windows-11-arm, arch: arm64 }
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 90
+    # bash -e: every command's exit status counts (a multi-line PowerShell
+    # step reports only its last command's).
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v4
 

@@ -105,7 +105,7 @@ Chunk 1.1 copied `code/qcommon`, `code/server`, `code/sys`, `code/sdl` and `code
 | `sys/con_log.c` | `code/sys/con_log.c` | modified | +1 −1 |
 | `sys/con_passive.c` | `code/sys/con_passive.c` | unchanged |  |
 | `sys/con_tty.c` | `code/sys/con_tty.c` | modified | +4 −4 |
-| `sys/con_win32.c` | `code/sys/con_win32.c` | unchanged |  |
+| `sys/con_win32.c` | `code/sys/con_win32.c` | modified | +8 −3 |
 | `sys/fakkded_main.c` | — | new |  |
 | `sys/new/sys_local_new.h` | `code/sys/new/sys_local_new.h` | modified | +5 −8 |
 | `sys/new/sys_main_new.c` | `code/sys/new/sys_main_new.c` | modified | +3 −28 |

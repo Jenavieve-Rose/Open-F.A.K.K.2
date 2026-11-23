@@ -193,7 +193,10 @@ static void CON_Show( void )
 	CHAR_INFO line[ MAX_EDIT_LINE ];
 	WORD attrib;
 
-	GetConsoleScreenBufferInfo( qconsole_hout, &binfo );
+	// no console to draw on (output redirected to a file or pipe): binfo
+	// would be uninitialised and the input line would be read out of bounds
+	if( !GetConsoleScreenBufferInfo( qconsole_hout, &binfo ) )
+		return;
 
 	// if we're in the middle of printf, don't bother writing the buffer
 	if( !qconsole_drawinput )
@@ -309,8 +312,10 @@ void CON_Init( void )
 
 	FlushConsoleInputBuffer( qconsole_hin ); 
 
-	GetConsoleScreenBufferInfo( qconsole_hout, &info );
-	qconsole_attrib = info.wAttributes;
+	if( GetConsoleScreenBufferInfo( qconsole_hout, &info ) )
+		qconsole_attrib = info.wAttributes;
+	else
+		qconsole_attrib = FOREGROUND_RED | FOREGROUND_GREEN | FOREGROUND_BLUE; // not a console
 	qconsole_backgroundAttrib = qconsole_attrib & (BACKGROUND_BLUE|BACKGROUND_GREEN|BACKGROUND_RED|BACKGROUND_INTENSITY);
 
 	SetConsoleTitle(CLIENT_WINDOW_TITLE " Dedicated Server Console");
