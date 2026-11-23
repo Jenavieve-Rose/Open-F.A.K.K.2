@@ -32,22 +32,29 @@ set(FAKK2_CGAME_SOURCES
     game/cgame/cg_swipe.cpp game/cgame/cg_testemitter.cpp game/cgame/cg_view.c
     game/cgame/script.cpp)
 
+# Each module's code is an object library: the module links it, and so does
+# fakkgametests (tests/game), which reaches Ritual's classes directly.
 function(fakk2_game_module target define own_dir)
-    add_library(${target} MODULE ${ARGN})
+    add_library(${target}obj OBJECT ${ARGN})
     # The module's own folder first, so its headers win over shared/ ones.
-    target_include_directories(${target} PRIVATE ${own_dir} game/shared)
-    target_compile_definitions(${target} PRIVATE ${define})
-    set_target_properties(${target} PROPERTIES
-        PREFIX ""                               # fgame.dylib, not libfgame.dylib
-        SUFFIX "${CMAKE_SHARED_LIBRARY_SUFFIX}" # .dylib on macOS, where MODULE defaults to .so
+    target_include_directories(${target}obj PUBLIC ${own_dir} game/shared)
+    target_compile_definitions(${target}obj PUBLIC ${define})
+    set_target_properties(${target}obj PROPERTIES
         C_VISIBILITY_PRESET hidden
         CXX_VISIBILITY_PRESET hidden            # only GetGameAPI / GetCGameAPI are exported (T3.1)
         VISIBILITY_INLINES_HIDDEN ON)
-    fakk2_game_warnings(${target})
+    fakk2_game_warnings(${target}obj)
+
+    add_library(${target} MODULE $<TARGET_OBJECTS:${target}obj>)
+    set_target_properties(${target} PROPERTIES
+        PREFIX ""                               # fgame.dylib, not libfgame.dylib
+        SUFFIX "${CMAKE_SHARED_LIBRARY_SUFFIX}" # .dylib on macOS, where MODULE defaults to .so
+        LINKER_LANGUAGE CXX)
 endfunction()
 
 fakk2_game_module(fgame GAME_DLL game/fgame ${FAKK2_FGAME_SOURCES} ${FAKK2_GAME_SHARED_SOURCES})
 fakk2_game_module(cgame CGAME_DLL game/cgame ${FAKK2_CGAME_SOURCES} ${FAKK2_GAME_SHARED_SOURCES})
+
 if(WIN32)
     # Ritual's export lists: a DLL exports what its .def file names (MSVC and
     # MinGW). Elsewhere PORT_EXPORT does it (game/shared/port_compat.h).
