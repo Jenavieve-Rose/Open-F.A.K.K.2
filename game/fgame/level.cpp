@@ -480,7 +480,7 @@ void Level::SpawnEntities
 	int			inhibit,count=0;
 	const char	*value;
    SpawnArgs   args;
-   char        *spawnpos;
+   const char  *spawnpos;
 
    // Init the level variables
    Init();

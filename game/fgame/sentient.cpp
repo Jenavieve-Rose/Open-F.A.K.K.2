@@ -968,7 +968,10 @@ Sentient::Sentient()
    edict->s.renderfx |= RF_SHADOW;  
    // sentients have precise shadows
    edict->s.renderfx |= RF_SHADOW_PRECISE;  
-   memset( activeWeaponList, 0, sizeof( activeWeaponList ) );
+   // Open-F.A.K.K.2: was a memset over the SafePtr objects, which wiped
+   // their vtable pointers; the members are already constructed empty.
+   for ( int w = 0; w < MAX_ACTIVE_WEAPONS; w++ )
+      activeWeaponList[ w ] = NULL;
 	in_melee_attack = false;
 	in_block = false;
 	in_stun = false;

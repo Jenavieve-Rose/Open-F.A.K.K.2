@@ -4316,24 +4316,24 @@ movecontrolfunc_t Player::MoveStartFuncs[] =
    NULL,             // MOVECONTROL_LEGS,       // Quake style, legs state system active
    NULL,             // MOVECONTROL_ANIM,       // move based on animation, with full collision testing
    NULL,             // MOVECONTROL_ABSOLUTE,   // move based on animation, with full collision testing but no turning
-   StartHang,        // MOVECONTROL_HANGING,    // move based on animation, with full collision testing, hanging
+   &Player::StartHang,        // MOVECONTROL_HANGING,    // move based on animation, with full collision testing, hanging
    NULL,             // MOVECONTROL_WALLHUG,    // move based on animation, with full collision testing, hanging
-   StartMonkeyBars,  // MOVECONTROL_MONKEYBARS, // move based on animation, with full collision testing, monkey bars
-   StartPipeCrawl,   // MOVECONTROL_PIPECRAWL,  // move based on animation, with full collision testing, crawling on pipe
-   StartPipeCrawl,   // MOVECONTROL_PIPEHANG,   // move based on animation, with full collision testing, hanging from pipe
-   StartStepUp,      // MOVECONTROL_STEPUP,
-   RopeGrab,         // MOVECONTROL_ROPE_GRAB
-   RopeRelease,      // MOVECONTROL_ROPE_RELEASE
+   &Player::StartMonkeyBars,  // MOVECONTROL_MONKEYBARS, // move based on animation, with full collision testing, monkey bars
+   &Player::StartPipeCrawl,   // MOVECONTROL_PIPECRAWL,  // move based on animation, with full collision testing, crawling on pipe
+   &Player::StartPipeCrawl,   // MOVECONTROL_PIPEHANG,   // move based on animation, with full collision testing, hanging from pipe
+   &Player::StartStepUp,      // MOVECONTROL_STEPUP,
+   &Player::RopeGrab,         // MOVECONTROL_ROPE_GRAB
+   &Player::RopeRelease,      // MOVECONTROL_ROPE_RELEASE
    NULL,             // MOVECONTROL_ROPE_MOVE
-	StartPickup,      // MOVECONTROL_PICKUPENEMY
-   StartPush,        // MOVECONTROL_PUSH
-   StartClimbWall,   // MOVECONTROL_CLIMBWALL
-   StartUseAnim,     // MOVECONTROL_USEANIM
+	&Player::StartPickup,      // MOVECONTROL_PICKUPENEMY
+   &Player::StartPush,        // MOVECONTROL_PUSH
+   &Player::StartClimbWall,   // MOVECONTROL_CLIMBWALL
+   &Player::StartUseAnim,     // MOVECONTROL_USEANIM
    NULL,             // MOVECONTROL_CROUCH
-   StartLoopUseAnim, // MOVECONTROL_LOOPUSEANIM
-   SetupUseObject,   // MOVECONTROL_USEOBJECT
-   StartCoolItemAnim, // MOVECONTROL_COOLOBJECT
-   StartFakePlayer,  // MOVECONTROL_FAKEPLAYER
+   &Player::StartLoopUseAnim, // MOVECONTROL_LOOPUSEANIM
+   &Player::SetupUseObject,   // MOVECONTROL_USEOBJECT
+   &Player::StartCoolItemAnim, // MOVECONTROL_COOLOBJECT
+   &Player::StartFakePlayer,  // MOVECONTROL_FAKEPLAYER
    };
 
 Player::Player()

@@ -1779,14 +1779,14 @@ char *G_ClientConnect
 	   value = Info_ValueForKey( userinfo, "ip" );
 	   if ( SV_FilterPacket( value ) )
          {
-		   return "Banned IP";
+		   return ( char * )"Banned IP"; // Open-F.A.K.K.2: the API returns char *; the engine only reads it
          }
 
 	   // check for a password
 	   value = Info_ValueForKey( userinfo, "password" );
 	   if ( strcmp( password->string, value ) != 0 )
          {
-		   return "Invalid password";
+		   return ( char * )"Invalid password";
          }
 
 	   // they can connect

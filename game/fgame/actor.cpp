@@ -10510,7 +10510,7 @@ void Actor::EndMode( void )
 		if ( GetActorFlag( ACTOR_FLAG_UPDATE_BOSS_HEALTH ) && max_boss_health )
 			{
 			char bosshealth_string[20];
-			sprintf( bosshealth_string, "%.5f", 0 );
+			sprintf( bosshealth_string, "%.5f", 0.0 ); // Open-F.A.K.K.2: was the int 0 (DEVIATIONS.md)
 			gi.cvar_set( "bosshealth", bosshealth_string );
 			}
 

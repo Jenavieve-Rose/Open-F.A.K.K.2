@@ -1594,7 +1594,7 @@ ScriptThread * ExecuteThread
       if ( !s )
          {
          gi.DPrintf( "StartThread::Null game script\n" );
-         return false;
+         return NULL;
          }
 	   pThread = Director.CreateThread( s, thread_name.c_str() );
       if ( pThread )

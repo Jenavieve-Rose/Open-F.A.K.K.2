@@ -404,6 +404,16 @@ extern "C"
    void          L_InitEvents( void );
    void          L_ShutdownEvents( void );
    }
+#else
+// Open-F.A.K.K.2: in standard C++ the friend declarations in Event do not
+// make these visible to the rest of the game code.
+class Archiver;
+void          L_ProcessPendingEvents( void );
+void          L_ClearEventList( void );
+void          L_InitEvents( void );
+void          L_ShutdownEvents( void );
+void          L_ArchiveEvents( Archiver &arc );
+void          L_UnarchiveEvents( Archiver &arc );
 #endif
 
 

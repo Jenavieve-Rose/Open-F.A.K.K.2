@@ -85,7 +85,7 @@ function(fakk2_game_warnings target)
     else()
         target_compile_options(${target} PRIVATE
             -Wno-unused-variable -Wno-unused-but-set-variable -Wno-unused-function -Wno-unused-value
-            -Wno-parentheses -Wno-dangling-else -Wno-switch -Wno-missing-braces -Wno-char-subscripts
+            -Wno-parentheses -Wno-dangling-else -Wno-switch -Wno-missing-braces -Wno-char-subscripts -Wno-comment
             $<$<COMPILE_LANGUAGE:CXX>:-Wno-reorder -Wno-overloaded-virtual -Wno-deprecated-copy>)
         if(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
             target_compile_options(${target} PRIVATE

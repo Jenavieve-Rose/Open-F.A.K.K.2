@@ -32,13 +32,18 @@
 // DESCRIPTION:
 //
 
+// Open-F.A.K.K.2: navigate.h's PathFinder templates use Path, and
+// navigate.h includes this file before them. Including navigate.h first
+// means whichever header comes first, Path is complete when the templates
+// are defined, which standard C++ needs (Visual C++ 6 deferred it).
+#include "navigate.h"
+
 #ifndef __PATH_H__
 #define __PATH_H__
 
 #include "g_local.h"
 #include "class.h"
 #include "container.h"
-#include "navigate.h"
 
 class Path : public Class
 	{

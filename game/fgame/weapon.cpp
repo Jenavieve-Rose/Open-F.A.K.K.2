@@ -1417,7 +1417,7 @@ void Weapon::GetMuzzlePosition
 	)
 
 	{
-   orientation_t  weap_or, barrel_or, or;
+   orientation_t  weap_or, barrel_or, tag_or;
    Vector         pos,f,r,u,aim_dir;
    vec3_t         mat[3]={0,0,0,0,0,0,0,0,0};
    vec3_t         orient[3];
@@ -1470,7 +1470,7 @@ void Weapon::GetMuzzlePosition
    // animations and the orientations will not be consistent.   
    AnglesToAxis( owner->angles, owner->orientation );
 
-   or = gi.Tag_OrientationEx( mi,
+   tag_or = gi.Tag_OrientationEx( mi,
                               owner->CurrentAnim( legs ),
                               owner->CurrentFrame( legs ),
                               tagnum & TAG_MASK, 
@@ -1496,10 +1496,10 @@ void Weapon::GetMuzzlePosition
    VectorCopy( owner->origin, weap_or.origin );
    for ( i=0;  i<3; i++ ) 
       {
-      VectorMA( weap_or.origin, or.origin[i], orient[i], weap_or.origin );
+      VectorMA( weap_or.origin, tag_or.origin[i], orient[i], weap_or.origin );
       }
 
-   MatrixMultiply( or.axis, orient, weap_or.axis );
+   MatrixMultiply( tag_or.axis, orient, weap_or.axis );
 
    // For debugging
    G_DrawCoordSystem( weap_or.origin, weap_or.axis[0], weap_or.axis[1], weap_or.axis[2], 50 );
@@ -1534,7 +1534,7 @@ void Weapon::GetMuzzlePosition
 #if 0
    gi.DPrintf( "own_angles: %0.2f %0.2f %0.2f\n", owner->angles[0], owner->angles[1], owner->angles[2] );
    gi.DPrintf( "own_orient: %0.2f %0.2f %0.2f\n", owner->orientation[0][0], owner->orientation[0][1], owner->orientation[0][2] );
-   gi.DPrintf( "bone forward:  %0.2f %0.2f %0.2f\n", or.axis[0][0], or.axis[0][1], or.axis[0][2] );
+   gi.DPrintf( "bone forward:  %0.2f %0.2f %0.2f\n", tag_or.axis[0][0], tag_or.axis[0][1], tag_or.axis[0][2] );
    gi.DPrintf( "barrel forward: %0.2f %0.2f %0.2f\n", barrel_or.axis[0][0], barrel_or.axis[0][1], barrel_or.axis[0][2] );
    gi.DPrintf( "weapon forward: %0.2f %0.2f %0.2f\n", weap_or.axis[0][0], weap_or.axis[0][1], weap_or.axis[0][2] );
    gi.DPrintf( "mat forward: %0.2f %0.2f %0.2f\n \n", mat[0][0], mat[0][1], mat[0][2] );
@@ -2839,10 +2839,9 @@ int Weapon::ClipAmmo
    if ( !( ( mode >= 0 ) && ( mode < MAX_FIREMODES ) ) )
       warning( "Weapon::ClipAmmo", "Invalid mode %d\n", mode );
 
-   if (ammo_clip_size)
-      return ammo_in_clip[mode];
-   else
-      return -1;
+   // Open-F.A.K.K.2: Ritual tested "if (ammo_clip_size)", the address of an
+   // array, which is always true; the -1 branch never ran, so it is gone.
+   return ammo_in_clip[mode];
    }
 
 //======================

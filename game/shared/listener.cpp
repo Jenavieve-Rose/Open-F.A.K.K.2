@@ -928,7 +928,7 @@ void EventArgDef::Setup
    {
    char        scratch[ 256 ];
    const char  *ptr;
-   char        *tokptr;
+   const char  *tokptr;
    const char  *endptr;
    int         index;
 
@@ -1205,7 +1205,7 @@ static void RealDeallocateEvent
    Event * event 
    )
    {
-	::delete[]( ( void * )event );
+	::delete[]( ( char * )event ); // Open-F.A.K.K.2: allocated as new char[]
    Event_totalmemallocated -= sizeof( Event );
    }
 

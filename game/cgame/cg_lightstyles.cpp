@@ -73,7 +73,9 @@ qboolean CG_LightStyleColor( int style, int realtime, float color[4], qboolean c
 
    time = realtime / 50;
    frac = ( realtime - ( time * 50.0f ) ) / 50.0f;
-   memset( color, 0, sizeof( color ) );
+   // Open-F.A.K.K.2: color is a float * here, so retail (a 32-bit build)
+   // cleared sizeof( float * ) = 4 bytes, the first component; kept so.
+   memset( color, 0, sizeof( float ) );
    if ( ( style < 0 ) || ( style >= ( MAX_LIGHTSTYLES * 2 ) ) )
       {
 		cgi.DPrintf ("CG_LightStyleColor: style out of range.\n");
@@ -399,7 +401,7 @@ void createLightstyleFromTGA( int num, const char *filename )
 
 void CG_SetLightStyle( int num, const char *s )
 	{
-	char	*r, *g, *b, *a;
+	const char	*r, *g, *b, *a;
 	int	j, k, n, len;
 	float	t;
 

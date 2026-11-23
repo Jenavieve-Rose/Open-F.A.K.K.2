@@ -138,8 +138,12 @@ class FuncBeam : public ScriptSlave
       virtual void setAngles( Vector ang );
       virtual void Archive( Archiver &arc );
 
-      friend FuncBeam *CreateBeam( const char *model, const char *shader, Vector start, Vector end, int numsegments = 4, float scale = 1.0f, float life = 1.0f, float damage = 0.0f, Entity *origin_target=NULL );
+      friend FuncBeam *CreateBeam( const char *model, const char *shader, Vector start, Vector end, int numsegments, float scale, float life, float damage, Entity *origin_target );
 	};
+
+// Open-F.A.K.K.2: a friend declaration cannot carry default arguments unless
+// it is the definition; the defaults live on this declaration instead.
+FuncBeam *CreateBeam( const char *model, const char *shader, Vector start, Vector end, int numsegments = 4, float scale = 1.0f, float life = 1.0f, float damage = 0.0f, Entity *origin_target = NULL );
 
 inline void FuncBeam::Archive
 	(
