@@ -367,15 +367,15 @@ PORT_PRINTF( 2, 3 ) void G_Error
 
 	{
 	va_list	argptr;
-   char		error[ 4096 ];
+   // Open-F.A.K.K.2: static, so the thrown pointer outlives this frame
+   // (Ritual threw the address of a local array).
+   static char		error[ 4096 ];
 
 	va_start( argptr, fmt );
 	vsnprintf( error, sizeof( error ), fmt, argptr );
 	va_end( argptr );
 
-   assert( 0 );
-
-   throw error;
+   throw ( const char * )error;
 	}
 
 /*

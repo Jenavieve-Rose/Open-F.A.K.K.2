@@ -37,4 +37,5 @@ The on-disk format is otherwise Ritual's, byte for byte: 32-bit size records, 4-
 | Where | Retail | Now | Why |
 | --- | --- | --- | --- |
 | `Sentient` constructor | `memset` over its `SafePtr<Weapon>` array, zeroing their vtable pointers and safe-pointer links | Each element set to `NULL` | Overwriting a vtable pointer is undefined; the elements were already empty |
+| `G_Error` (`g_main.cpp`) | Threw the address of a local array, read by every `catch` after the frame was gone; a Debug build also stopped at `assert( 0 )` | Throws a pointer to a static buffer; no assert, so Debug and Release report the error the same way | Reading a dead stack frame is undefined |
 | Event deallocation (`listener.cpp`) | `delete[]` through `void *` | `delete[]` through `char *`, matching the `new char[]` | Undefined |

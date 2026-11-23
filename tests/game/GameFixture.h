@@ -3,6 +3,7 @@
 #pragma once
 
 #include <string>
+#include <vector>
 
 #include "TestSupport.h"
 #include "MockEngine.h"
@@ -15,5 +16,15 @@ game_export_t *Game();
 
 // True when the retail data was found and attached to the mock engine.
 bool HaveRetailData();
+
+// Every file in the retail paks with this extension (lower case, no dot),
+// as game paths, sorted; empty without the retail data.
+std::vector<std::string> RetailFiles( const char *extension );
+
+// Entries with this extension across all paks, counting overridden copies.
+size_t RetailEntryCount( const char *extension );
+
+// A retail file's bytes through the mock engine's file system.
+bool ReadGameFile( const std::string &qpath, std::string *out );
 
 } // namespace gametest
