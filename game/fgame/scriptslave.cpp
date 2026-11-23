@@ -2054,15 +2054,15 @@ void ScriptSlave::FollowPath
    for ( i = argnum; i <= ev->NumArgs() ; i++ )
       {
       token = ev->GetString( i );
-      if (!strcmpi( token, "ignoreangles"))
+      if (!Port_stricmp( token, "ignoreangles"))
          {
          ignoreangles = true;
          }
-      else if (!strcmpi( token, "normalangles"))
+      else if (!Port_stricmp( token, "normalangles"))
          {
          splineangles = false;
          }
-      else if (!strcmpi (token, "loop"))
+      else if (!Port_stricmp (token, "loop"))
          {
          clamp = false;
          }

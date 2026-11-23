@@ -1224,7 +1224,7 @@ void ScriptVariable::Var_IfStrEqual
 	)
 
 	{
-	if ( stricmp( stringValue(), ev->GetString( 1 ) ) == 0 )
+	if ( Port_stricmp( stringValue(), ev->GetString( 1 ) ) == 0 )
 		{
 		VarProcessCommand( ev, 2 );
 		}
@@ -1236,7 +1236,7 @@ void ScriptVariable::Var_IfStrNotEqual
 	)
 
 	{
-	if ( stricmp( stringValue(), ev->GetString( 1 ) ) != 0 )
+	if ( Port_stricmp( stringValue(), ev->GetString( 1 ) ) != 0 )
 		{
 		VarProcessCommand( ev, 2 );
 		}

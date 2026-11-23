@@ -1171,11 +1171,11 @@ void Sentient::FireWeapon
       {
       side = ev->GetString( 1 );
 
-      if ( !stricmp( side, "righthand" ) ) 
+      if ( !Port_stricmp( side, "righthand" ) ) 
          number = WEAPON_RIGHT;
-      else if ( !stricmp( side, "lefthand" ) ) 
+      else if ( !Port_stricmp( side, "lefthand" ) ) 
          number = WEAPON_LEFT;
-      else if ( !stricmp( side, "dualhand" ) )
+      else if ( !Port_stricmp( side, "dualhand" ) )
          {
          number = WEAPON_DUAL;
 
@@ -1231,11 +1231,11 @@ void Sentient::StopFireWeapon
       {
       side = ev->GetString( 1 );
 
-      if ( !stricmp( side, "righthand" ) ) 
+      if ( !Port_stricmp( side, "righthand" ) ) 
          number = WEAPON_RIGHT;
-      else if ( !stricmp( side, "lefthand" ) ) 
+      else if ( !Port_stricmp( side, "lefthand" ) ) 
          number = WEAPON_LEFT;
-      else if ( !stricmp( side, "dualhand" ) )
+      else if ( !Port_stricmp( side, "dualhand" ) )
          number = WEAPON_DUAL;
       else 
          number = atoi( side.c_str() );
@@ -1281,11 +1281,11 @@ void Sentient::ReleaseFireWeapon
       {
       side = ev->GetString( 1 );
 
-      if ( !stricmp( side, "righthand" ) ) 
+      if ( !Port_stricmp( side, "righthand" ) ) 
          number = WEAPON_RIGHT;
-      else if ( !stricmp( side, "lefthand" ) ) 
+      else if ( !Port_stricmp( side, "lefthand" ) ) 
          number = WEAPON_LEFT;
-      else if ( !stricmp( side, "dualhand" ) )
+      else if ( !Port_stricmp( side, "dualhand" ) )
          {
          number = WEAPON_DUAL;
          if ( ev->NumArgs() == 2 )
@@ -1382,7 +1382,7 @@ Item *Sentient::FindItemByModelname
 	Item	*item;
    str   tmpmdl;
 
-   if ( strnicmp( "models/", mdl, 7 ) )
+   if ( Port_strnicmp( "models/", mdl, 7 ) )
 		{
 		tmpmdl = "models/";
 		}
@@ -4047,11 +4047,11 @@ void Sentient::CheckAnimations
          {
          cs = co.ObjectAt( j );
 
-         if ( !stricmp( c, cs ) )
+         if ( !Port_stricmp( c, cs ) )
             {
             goto out;
             }
-         else if ( !strnicmp( c, cs, strlen( cs ) ) ) // partial match
+         else if ( !Port_strnicmp( c, cs, strlen( cs ) ) ) // partial match
             {
             int state_len = strlen( cs );
 

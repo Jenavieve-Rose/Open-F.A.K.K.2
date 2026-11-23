@@ -9120,7 +9120,7 @@ qboolean Actor::checkpartstate
 
 	part = FindPartActor( part_name );
 
-	return ( part && strnicmp( part->currentState->getName(), state_name.c_str(), strlen( state_name.c_str() ) ) == 0 );
+	return ( part && Port_strnicmp( part->currentState->getName(), state_name.c_str(), strlen( state_name.c_str() ) ) == 0 );
 	}
 
 qboolean Actor::checkpartflag
@@ -9140,31 +9140,31 @@ qboolean Actor::checkpartflag
 	part_name  = condition.getParm( 1 );
 	flag_name  = condition.getParm( 2 );
 
-	if ( stricmp( flag_name, "pain" ) == 0 )
+	if ( Port_stricmp( flag_name, "pain" ) == 0 )
       {
 		flag = STATE_FLAG_IN_PAIN;
       }
-	else if ( stricmp( flag_name, "small_pain" ) == 0 )
+	else if ( Port_stricmp( flag_name, "small_pain" ) == 0 )
       {
 		flag = STATE_FLAG_SMALL_PAIN;
       }
-	else if ( stricmp( flag_name, "melee_hit" ) == 0 )
+	else if ( Port_stricmp( flag_name, "melee_hit" ) == 0 )
       {
 		flag = STATE_FLAG_MELEE_HIT;
       }
-	else if ( stricmp( flag_name, "touched" ) == 0 )
+	else if ( Port_stricmp( flag_name, "touched" ) == 0 )
       {
 		flag = STATE_FLAG_TOUCHED;
       }
-	else if ( stricmp( flag_name, "activated" ) == 0 )
+	else if ( Port_stricmp( flag_name, "activated" ) == 0 )
       {
 		flag = STATE_FLAG_ACTIVATED;
       }
-	else if ( stricmp( flag_name, "used" ) == 0 )
+	else if ( Port_stricmp( flag_name, "used" ) == 0 )
       {
 		flag = STATE_FLAG_USED;
       }
-	else if ( stricmp( flag_name, "twitch" ) == 0 )
+	else if ( Port_stricmp( flag_name, "twitch" ) == 0 )
       {
 		flag = STATE_FLAG_TWITCH;
       }
@@ -9989,21 +9989,21 @@ void Actor::AddDialogParms
 
 		parm_type = DIALOG_PARM_TYPE_NONE;
 
-		if (stricmp(token, "randompick") == 0)
+		if (Port_stricmp(token, "randompick") == 0)
 			dialog_node->random_flag = qtrue;
-		else if (stricmp(token, "playerhas") == 0)
+		else if (Port_stricmp(token, "playerhas") == 0)
 			parm_type = DIALOG_PARM_TYPE_PLAYERHAS;
-		else if (stricmp(token, "playerhasnot") == 0)
+		else if (Port_stricmp(token, "playerhasnot") == 0)
 			parm_type = DIALOG_PARM_TYPE_PLAYERHASNOT;
-		else if (stricmp(token, "has") == 0)
+		else if (Port_stricmp(token, "has") == 0)
 			parm_type = DIALOG_PARM_TYPE_HAS;
-		else if (stricmp(token, "has_not") == 0)
+		else if (Port_stricmp(token, "has_not") == 0)
 			parm_type = DIALOG_PARM_TYPE_HASNOT;
-		else if (stricmp(token, "depends") == 0)
+		else if (Port_stricmp(token, "depends") == 0)
 			parm_type = DIALOG_PARM_TYPE_DEPENDS;
-		else if (stricmp(token, "dependsnot") == 0)
+		else if (Port_stricmp(token, "dependsnot") == 0)
 			parm_type = DIALOG_PARM_TYPE_DEPENDSNOT;
-		else if (stricmp(token, "random") == 0)
+		else if (Port_stricmp(token, "random") == 0)
 			{
 			if ( current_parm > num_parms )
 				break;
@@ -11912,7 +11912,7 @@ void Actor::Think
 
 		if ( behavior && !behavior->Evaluate( *this ) )
 			{
-			if ( stricmp( behavior->getClassname(), "Talk" ) == 0 )
+			if ( Port_stricmp( behavior->getClassname(), "Talk" ) == 0 )
 				{
 				EndBehavior();
 				EndMode();

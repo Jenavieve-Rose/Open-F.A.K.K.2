@@ -710,7 +710,7 @@ void ViewMaster::SetModelEvent
 	
 	// Prepend 'models/' to make things easier
 	str[ 0 ] = 0;
-   if ( ( mdl[ 1 ] != ':' ) && strnicmp( mdl, "models", 6 ) )
+   if ( ( mdl[ 1 ] != ':' ) && Port_strnicmp( mdl, "models", 6 ) )
       {
       strcpy( str, "models/" );
       }

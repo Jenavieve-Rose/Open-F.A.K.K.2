@@ -939,7 +939,7 @@ void ScriptMaster::KillThread
    for( i = num; i > 0; i-- )
 		{
 		thread = Threads.ObjectAt( i );
-      if ( !strnicmp( thread->ThreadName(), name.c_str(), len ) )
+      if ( !Port_strnicmp( thread->ThreadName(), name.c_str(), len ) )
          {
          thread->ClearWaitFor();
 		   if ( currentThread == thread )

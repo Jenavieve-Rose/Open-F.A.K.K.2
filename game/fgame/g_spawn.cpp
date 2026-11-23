@@ -375,7 +375,7 @@ ClassDef *SpawnArgs::getClassDef
       // 
       // explicitly inhibit lights
       //
-      if ( !strcmpi( classname, "light" ) )
+      if ( !Port_stricmp( classname, "light" ) )
          {
          // 
          // HACK HACK HACK
@@ -413,7 +413,7 @@ ClassDef *SpawnArgs::getClassDef
          //
          // get handle to def file
          //
-         if ( ( strlen( model ) >= 3 ) && ( !strcmpi( &model[ strlen(model) - 3 ], "tik" ) ) )
+         if ( ( strlen( model ) >= 3 ) && ( !Port_stricmp( &model[ strlen(model) - 3 ], "tik" ) ) )
             {
             modelindex = modelIndex( model );
 
@@ -442,7 +442,7 @@ ClassDef *SpawnArgs::getClassDef
                   {
                   for( i = 0; i < cmds.num_cmds; i++ )
                      {
-                     if ( !strcmpi( cmds.cmds[ i ].args[ 0 ], "classname" ) )
+                     if ( !Port_stricmp( cmds.cmds[ i ].args[ 0 ], "classname" ) )
                         {
                         cls = getClass( cmds.cmds[ i ].args[ 1 ] );
                         break;

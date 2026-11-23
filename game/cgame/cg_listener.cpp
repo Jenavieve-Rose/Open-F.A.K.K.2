@@ -138,7 +138,7 @@ int Event::compareEvents
 	ev1 = *( int * )arg1;
 	ev2 = *( int * )arg2;
 
-	return stricmp( commandList->ObjectAt( ev1 )->c_str(), commandList->ObjectAt( ev2 )->c_str() );
+	return Port_stricmp( commandList->ObjectAt( ev1 )->c_str(), commandList->ObjectAt( ev2 )->c_str() );
 	}
 
 void Event::SortEventList
@@ -195,7 +195,7 @@ inline int Event::FindEvent
       {
       index = ( l + r ) >> 1;
 		eventnum = sortedList->ObjectAt( index );
-      diff = stricmp( name, commandList->ObjectAt( eventnum )->c_str() );
+      diff = Port_stricmp( name, commandList->ObjectAt( eventnum )->c_str() );
       if ( diff < 0 )
          {
          r = index - 1;
@@ -271,7 +271,7 @@ void Event::ListCommands
          continue;
          }
 
-      if ( mask && strnicmp( name.c_str(), mask, l ) )
+      if ( mask && Port_strnicmp( name.c_str(), mask, l ) )
          {
          continue;
          }

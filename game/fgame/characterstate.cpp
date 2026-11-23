@@ -883,7 +883,7 @@ void State::GetLegAnims
       // Check to see if it's already in there
       for ( j=1; j<=c->NumObjects(); j++ )
          {
-         if ( !stricmp( c->ObjectAt( j ), value ) )
+         if ( !Port_stricmp( c->ObjectAt( j ), value ) )
             {
             addobj = false;
             break;
@@ -911,7 +911,7 @@ void State::GetTorsoAnims
       // Check to see if it's already in there
       for ( j=1; j<=c->NumObjects(); j++ )
          {
-         if ( !stricmp( c->ObjectAt( j ), value ) )
+         if ( !Port_stricmp( c->ObjectAt( j ), value ) )
             {
             addobj = false;
             break;

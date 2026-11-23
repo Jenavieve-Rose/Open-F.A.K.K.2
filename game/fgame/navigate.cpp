@@ -2231,31 +2231,31 @@ void PathSearch::SetNodeFlagsEvent
             break;
          }
 
-      if (!strcmpi( token, "flee"))
+      if (!Port_stricmp( token, "flee"))
          {
          mask = AI_FLEE;
          }
-      else if (!strcmpi (token, "duck"))
+      else if (!Port_stricmp (token, "duck"))
          {
          mask = AI_DUCK;
          }
-      else if (!strcmpi (token, "cover"))
+      else if (!Port_stricmp (token, "cover"))
          {
          mask = AI_COVER;
          }
-      else if (!strcmpi (token, "door"))
+      else if (!Port_stricmp (token, "door"))
          {
          mask = AI_DOOR;
          }
-      else if (!strcmpi (token, "jump"))
+      else if (!Port_stricmp (token, "jump"))
          {
          mask = AI_JUMP;
          }
-      else if (!strcmpi (token, "ladder"))
+      else if (!Port_stricmp (token, "ladder"))
          {
          mask = AI_LADDER;
          }
-      else if (!strcmpi (token, "action"))
+      else if (!Port_stricmp (token, "action"))
          {
          mask = AI_ACTION;
          }

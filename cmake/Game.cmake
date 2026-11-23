@@ -8,7 +8,7 @@
 
 set(FAKK2_GAME_SHARED_SOURCES
     game/shared/bg_misc.c game/shared/bg_pmove.c game/shared/q_math.c game/shared/q_mathsys.c
-    game/shared/q_shared.c game/shared/class.cpp game/shared/listener.cpp game/shared/str.cpp
+    game/shared/q_shared.c game/shared/port_string.c game/shared/class.cpp game/shared/listener.cpp game/shared/str.cpp
     game/shared/win_bounds.cpp)
 
 set(FAKK2_FGAME_SOURCES

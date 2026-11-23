@@ -1839,7 +1839,7 @@ qboolean Weapon::UnlimitedAmmo
 		{
 		return true;
 		}
-   else if ( !stricmp( ammo_type[mode], "None" ) )
+   else if ( !Port_stricmp( ammo_type[mode], "None" ) )
       {
       return true;
       }
@@ -2527,8 +2527,8 @@ void Weapon::DoneFiring
    // Check to see if the auto_putaway flag is set, and the weapon is out of ammo.  If so, then putaway the
    // weapon.
    if (
-      ( !HasAmmo( FIRE_PRIMARY )   || ( !stricmp( ammo_type[ FIRE_PRIMARY ], "None" ) ) ) &&
-      ( !HasAmmo( FIRE_ALTERNATE ) || ( !stricmp( ammo_type[ FIRE_ALTERNATE ], "None" ) ) ) &&
+      ( !HasAmmo( FIRE_PRIMARY )   || ( !Port_stricmp( ammo_type[ FIRE_PRIMARY ], "None" ) ) ) &&
+      ( !HasAmmo( FIRE_ALTERNATE ) || ( !Port_stricmp( ammo_type[ FIRE_ALTERNATE ], "None" ) ) ) &&
       auto_putaway
       )
       {
@@ -3056,13 +3056,13 @@ void Weapon::SetHand
 
    side = ev->GetString( 1 );
 
-   if ( !stricmp( side.c_str(), "righthand" ) || !stricmp( side.c_str(), "right" ) ) 
+   if ( !Port_stricmp( side.c_str(), "righthand" ) || !Port_stricmp( side.c_str(), "right" ) ) 
       hand = WEAPON_RIGHT;
-   else if ( !stricmp( side.c_str(), "lefthand" ) || !stricmp( side.c_str(), "left" ) )
+   else if ( !Port_stricmp( side.c_str(), "lefthand" ) || !Port_stricmp( side.c_str(), "left" ) )
       hand = WEAPON_LEFT;
-   else if ( !stricmp( side.c_str(), "dualhand" ) || !stricmp( side.c_str(), "dual" ) )
+   else if ( !Port_stricmp( side.c_str(), "dualhand" ) || !Port_stricmp( side.c_str(), "dual" ) )
       hand = WEAPON_DUAL;
-   else if ( !stricmp( side.c_str(), "any" ) )
+   else if ( !Port_stricmp( side.c_str(), "any" ) )
       hand = WEAPON_ANY;
    else      
       {

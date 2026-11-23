@@ -3475,7 +3475,7 @@ qboolean Player::checkuseweapon
    if (
         ( weap != NULL ) &&
         ( GetNewActiveWeaponHand() == hand ) &&
-        ( !stricmp( weap->item_name, weaponName ) )
+        ( !Port_stricmp( weap->item_name, weaponName ) )
       )
       {
       return true;
@@ -4146,17 +4146,17 @@ qboolean Player::checkarmorpiece
    {
    str piece = condition.getParm( 1 );
 
-   if ( !stricmp( piece, "Arm" ) )
+   if ( !Port_stricmp( piece, "Arm" ) )
       {
       if ( outfit_level >= 2 )
          return true;
       }
-   else if ( !stricmp( piece, "Knee" ) )
+   else if ( !Port_stricmp( piece, "Knee" ) )
       {
       if ( outfit_level >= 3 )
          return true;
       }
-   else if ( !stricmp( piece, "Shoulder" ) )
+   else if ( !Port_stricmp( piece, "Shoulder" ) )
       {
       if ( outfit_level >= 4 )
          return true;

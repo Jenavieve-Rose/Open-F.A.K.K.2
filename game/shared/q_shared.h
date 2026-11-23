@@ -423,6 +423,8 @@
 #ifndef __Q_SHARED_H__
 #define __Q_SHARED_H__
 
+#include "port_string.h"
+
 // q_shared.h -- included first by ALL program modules.
 // A user mod should never modify this file
 

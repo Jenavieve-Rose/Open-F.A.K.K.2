@@ -6573,8 +6573,8 @@ qboolean CG_Command_ProcessFile( const char * filename, qboolean quiet )
          break;
 
       if ( 
-            !strcmpi( com_token, "end" ) ||
-            !strcmpi( com_token, "server" )
+            !Port_stricmp( com_token, "end" ) ||
+            !Port_stricmp( com_token, "server" )
          )
          {
          // skip the line

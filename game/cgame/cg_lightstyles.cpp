@@ -411,7 +411,7 @@ void CG_SetLightStyle( int num, const char *s )
 
    len = strlen( s );
 
-   if ( !strcmpi( &s[ len - 4 ], ".tga" ) )
+   if ( !Port_stricmp( &s[ len - 4 ], ".tga" ) )
       {
       createLightstyleFromTGA( num, s );
       return;
@@ -575,7 +575,7 @@ int CG_GetLightStyle( const char * name )
 
    for( i = MAX_LIGHTSTYLES; i < MAX_LIGHTSTYLES * 2; i++ )
       {
-      if ( !strcmpi( cg_lightstyle[ i ].name, name ) )
+      if ( !Port_stricmp( cg_lightstyle[ i ].name, name ) )
          {
          return i;
          }

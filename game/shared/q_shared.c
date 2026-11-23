@@ -130,7 +130,7 @@ int MusicMood_NameToNum( const char * name )
 
 	for ( i = 0; i < mood_totalnumber; i++ )
       {
-      if ( !strcmpi( name, musicmoods[ i ] ) )
+      if ( !Port_stricmp( name, musicmoods[ i ] ) )
          {
          return i;
          }
@@ -165,7 +165,7 @@ int EAXMode_NameToNum( const char * name )
 
 	for ( i = 0; i < eax_totalnumber; i++ )
       {
-      if ( !strcmpi( name, eaxmodes[ i ] ) )
+      if ( !Port_stricmp( name, eaxmodes[ i ] ) )
          {
          return i;
          }

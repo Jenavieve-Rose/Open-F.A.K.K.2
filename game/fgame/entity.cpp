@@ -1793,7 +1793,7 @@ void Entity::setModel
 
    // Prepend 'models/' to make things easier
    temp = "";
-	if ( ( strlen( mdl ) > 0 ) && !strchr( mdl, '*' ) && strnicmp( "models/", mdl, 7 ) && !strstr( mdl, ".spr" ) )
+	if ( ( strlen( mdl ) > 0 ) && !strchr( mdl, '*' ) && Port_strnicmp( "models/", mdl, 7 ) && !strstr( mdl, ".spr" ) )
 		{
 		temp = "models/";
 		}
@@ -3766,15 +3766,15 @@ void Entity::Flags( Event *ev )
       // to match this function, if flags are added or
       // deleted the event must be updated.
       // 
-      if ( !stricmp( flag, "blood" ) )
+      if ( !Port_stricmp( flag, "blood" ) )
          mask = FL_BLOOD;
-      else if ( !stricmp( flag, "explode" ) )
+      else if ( !Port_stricmp( flag, "explode" ) )
          mask = FL_DIE_EXPLODE;
-      else if ( !stricmp( flag, "die_gibs" ) )
+      else if ( !Port_stricmp( flag, "die_gibs" ) )
          mask = FL_DIE_GIBS;
-      else if ( !stricmp( flag, "autoaim" ) )
+      else if ( !Port_stricmp( flag, "autoaim" ) )
          mask = FL_AUTOAIM;
-      else if ( !stricmp( flag, "god" ) )
+      else if ( !Port_stricmp( flag, "god" ) )
          mask = FL_GODMODE;
       else
          {
@@ -3837,9 +3837,9 @@ void Entity::Effects( Event *ev )
       // to match this function, if flags are added or
       // deleted the event must be updated.
       // 
-      if ( !stricmp( flag, "everyframe" ) )
+      if ( !Port_stricmp( flag, "everyframe" ) )
          mask = EF_EVERYFRAME;
-      if ( !stricmp( flag, "antisbjuice" ) )
+      if ( !Port_stricmp( flag, "antisbjuice" ) )
          mask = EF_ANTISBJUICE;
       else
          {
@@ -3893,31 +3893,31 @@ void Entity::RenderEffects( Event *ev )
       // to match this function, if flags are added or
       // deleted the event must be updated.
       // 
-      if ( !stricmp( flag, "dontdraw" ) )
+      if ( !Port_stricmp( flag, "dontdraw" ) )
          mask = RF_DONTDRAW;
-      else if ( !stricmp( flag, "betterlighting" ) )
+      else if ( !Port_stricmp( flag, "betterlighting" ) )
          mask = RF_EXTRALIGHT;
-      else if ( !stricmp ( flag, "lensflare" ) )
+      else if ( !Port_stricmp ( flag, "lensflare" ) )
          mask = RF_LENSFLARE;
-      else if ( !stricmp ( flag, "viewlensflare" ) )
+      else if ( !Port_stricmp ( flag, "viewlensflare" ) )
          mask = RF_VIEWLENSFLARE;
-      else if ( !stricmp ( flag, "lightoffset" ) )
+      else if ( !Port_stricmp ( flag, "lightoffset" ) )
          mask = RF_LIGHTOFFSET;
-      else if ( !stricmp( flag, "skyorigin" ) )
+      else if ( !Port_stricmp( flag, "skyorigin" ) )
          mask = RF_SKYORIGIN;
-      else if ( !stricmp( flag, "fullbright" ) )
+      else if ( !Port_stricmp( flag, "fullbright" ) )
          mask = RF_FULLBRIGHT;
-      else if ( !stricmp( flag, "minlight" ) )
+      else if ( !Port_stricmp( flag, "minlight" ) )
          mask = RF_MINLIGHT;
-      else if ( !stricmp( flag, "additivedynamiclight" ) )
+      else if ( !Port_stricmp( flag, "additivedynamiclight" ) )
          mask = RF_ADDITIVE_DLIGHT;
-      else if ( !stricmp( flag, "lightstyledynamiclight" ) )
+      else if ( !Port_stricmp( flag, "lightstyledynamiclight" ) )
          mask = RF_LIGHTSTYLE_DLIGHT;
-      else if ( !stricmp( flag, "shadow" ) )
+      else if ( !Port_stricmp( flag, "shadow" ) )
          mask = RF_SHADOW;
-      else if ( !stricmp( flag, "preciseshadow" ) )
+      else if ( !Port_stricmp( flag, "preciseshadow" ) )
          mask = RF_SHADOW_PRECISE;
-      else if ( !stricmp( flag, "invisible" ) )
+      else if ( !Port_stricmp( flag, "invisible" ) )
          mask = RF_INVISIBLE;
       else
          {
@@ -3975,9 +3975,9 @@ void Entity::SVFlags
       // to match this function, if flags are added or
       // deleted the event must be updated.
       // 
-      if ( !stricmp( flag, "broadcast" ) )
+      if ( !Port_stricmp( flag, "broadcast" ) )
          mask = SVF_BROADCAST;
-      else if ( !stricmp( flag, "sendonce" ) )
+      else if ( !Port_stricmp( flag, "sendonce" ) )
          mask = SVF_SENDONCE;
       else
          {
@@ -4148,19 +4148,19 @@ void Entity::SurfaceCommand
    // to match this function, if flags are added or
    // deleted the event must be updated.
    // 
-   if (!strcmpi( token, "skin1"))
+   if (!Port_stricmp( token, "skin1"))
       {
       mask = MDL_SURFACE_SKINOFFSET_BIT0;
       }
-   else if (!strcmpi (token, "skin2"))
+   else if (!Port_stricmp (token, "skin2"))
       {
       mask = MDL_SURFACE_SKINOFFSET_BIT1;
       }
-   else if (!strcmpi (token, "nodraw"))
+   else if (!Port_stricmp (token, "nodraw"))
       {
       mask = MDL_SURFACE_NODRAW;
       }
-   else if (!strcmpi (token, "crossfade"))
+   else if (!Port_stricmp (token, "crossfade"))
       {
       mask = MDL_SURFACE_CROSSFADE_SKINS;
       }
@@ -4601,7 +4601,7 @@ void Entity::Shader
    // to match this function, if flags are added or
    // deleted the event must be updated.
    // 
-   if (!strcmpi( token, "translation"))
+   if (!Port_stricmp( token, "translation"))
       {
       float x, y;
 
@@ -4610,7 +4610,7 @@ void Entity::Shader
       TRANSLATION_TO_PKT( x, edict->s.tag_num );
       TRANSLATION_TO_PKT( y, edict->s.skinNum );
       }
-   else if (!strcmpi( token, "offset"))
+   else if (!Port_stricmp( token, "offset"))
       {
       float x, y;
 
@@ -4619,39 +4619,39 @@ void Entity::Shader
       OFFSET_TO_PKT( x, edict->s.tag_num );
       OFFSET_TO_PKT( y, edict->s.skinNum );
       }
-   else if (!strcmpi (token, "rotation"))
+   else if (!Port_stricmp (token, "rotation"))
       {
       float rot;
 
       rot = ev->GetFloat( 2 );
       ROTATE_TO_PKT( rot, edict->s.tag_num );
       }
-   else if (!strcmpi (token, "frame"))
+   else if (!Port_stricmp (token, "frame"))
       {
       edict->s.frame = ev->GetInteger( 2 );
       }
-   else if (!strcmpi (token, "wavebase"))
+   else if (!Port_stricmp (token, "wavebase"))
       {
       float base;
 
       base = ev->GetFloat( 2 );
       BASE_TO_PKT( base, edict->s.surfaces[ 0 ] );
       }
-   else if (!strcmpi (token, "waveamp"))
+   else if (!Port_stricmp (token, "waveamp"))
       {
       float amp;
 
       amp = ev->GetFloat( 2 );
       AMPLITUDE_TO_PKT( amp, edict->s.surfaces[ 1 ] );
       }
-   else if (!strcmpi (token, "wavephase"))
+   else if (!Port_stricmp (token, "wavephase"))
       {
       float phase;
 
       phase = ev->GetFloat( 2 );
       PHASE_TO_PKT( phase, edict->s.surfaces[ 2 ] );
       }
-   else if (!strcmpi (token, "wavefreq"))
+   else if (!Port_stricmp (token, "wavefreq"))
       {
       float freq;
 
