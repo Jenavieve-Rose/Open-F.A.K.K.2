@@ -48,8 +48,9 @@ endfunction()
 
 fakk2_game_module(fgame GAME_DLL game/fgame ${FAKK2_FGAME_SOURCES} ${FAKK2_GAME_SHARED_SOURCES})
 fakk2_game_module(cgame CGAME_DLL game/cgame ${FAKK2_CGAME_SOURCES} ${FAKK2_GAME_SHARED_SOURCES})
-if(MSVC)
-    # Ritual's export lists; GCC and clang use PORT_EXPORT (game/shared/port_compat.h).
+if(WIN32)
+    # Ritual's export lists: a DLL exports what its .def file names (MSVC and
+    # MinGW). Elsewhere PORT_EXPORT does it (game/shared/port_compat.h).
     target_sources(fgame PRIVATE game/fgame/game.def)
     target_sources(cgame PRIVATE game/cgame/cgame.def)
 endif()

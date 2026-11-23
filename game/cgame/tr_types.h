@@ -319,17 +319,8 @@ typedef struct {
 	qboolean				smpActive;		// dual processor
 } glconfig_t;
 
-#if !defined _WIN32
-
-#define _3DFX_DRIVER_NAME	"libMesaVoodooGL.so.3.1"
-#define OPENGL_DRIVER_NAME	"libGL.so"
-
-#else
-
-#define _3DFX_DRIVER_NAME	"3dfxvgl"
-#define OPENGL_DRIVER_NAME	"opengl32"
-
-#endif	// !defined _WIN32
+// Open-F.A.K.K.2 (chunk 3.4): the unused OpenGL driver names are gone.
+	// !defined _WIN32
 
 
 #endif	// __TR_TYPES_H

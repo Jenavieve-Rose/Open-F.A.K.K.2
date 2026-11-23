@@ -577,7 +577,7 @@ void AccumulatePosition( vec3_t dstOrigin, vec3_t childOrigin, vec3_t parentOrig
 /*
 ** float q_rsqrt( float number )
 */
-// Open-F.A.K.K.2 (chunk 3.4): Ritual's x86 version, in naked __asm, is gone.
+// Open-F.A.K.K.2 (chunk 3.4): Ritual's x86 assembly version is gone.
 float Q_rsqrt( float number )
 {
 	int i;				// Open-F.A.K.K.2: was long, 8 bytes on 64-bit systems
@@ -799,7 +799,7 @@ int BoxOnPlaneSide2 (vec3_t emins, vec3_t emaxs, struct cplane_s *p)
 
 ==================
 */
-// Open-F.A.K.K.2 (chunk 3.4): Ritual's x86 version, in naked __asm, is gone.
+// Open-F.A.K.K.2 (chunk 3.4): Ritual's x86 assembly version is gone.
 int BoxOnPlaneSide (vec3_t emins, vec3_t emaxs, struct cplane_s *p)
 {
 	float	dist1, dist2;

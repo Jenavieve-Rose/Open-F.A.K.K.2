@@ -321,7 +321,7 @@ class PathFinder : public Class
 		Heuristic			heuristic;
 
 								PathFinder();
-								~PathFinder<Heuristic>();
+								~PathFinder();
 		Path					*FindPath( PathNode *from, PathNode *to );
 		Path					*FindPath( Vector start, Vector end );
 	};

@@ -55,7 +55,7 @@ class Stack : public Class
 
 	public:
 					Stack();
-					~Stack<Type>();
+					~Stack();
 		void		Clear( void	);
 		qboolean Empty( void );
 		void		Push( Type data );
@@ -69,7 +69,7 @@ inline Stack<Type>::Stack()
 	}
 
 template <class Type>
-inline Stack<Type>::~Stack<Type>()
+inline Stack<Type>::~Stack()
 	{
 	Clear();
 	}

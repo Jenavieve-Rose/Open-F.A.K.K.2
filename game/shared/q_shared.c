@@ -62,9 +62,7 @@
 
 #include "q_shared.h"
 
-#ifdef _WIN32
-#pragma optimize( "", off )
-#endif
+// Open-F.A.K.K.2 (chunk 3.4): MSVC #pragma optimize( "", off ) removed.
 
 static char musicmoods[ mood_totalnumber ][ 16 ] =
    {

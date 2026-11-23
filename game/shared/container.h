@@ -95,7 +95,7 @@ class Container
 
 	public:
 					Container();
-					~Container<Type>();
+					~Container();
 
 		void		FreeObjectList( void );
 		void		ClearObjectList( void );
@@ -111,7 +111,7 @@ class Container
 		Type		*AddressOfObjectAt( int index );
 		void		RemoveObjectAt( int index );
 		void		RemoveObject( const Type& obj );
-		void		Sort( int ( __cdecl *compare )( const void *elem1, const void *elem2 ) );
+		void		Sort( int ( *compare )( const void *elem1, const void *elem2 ) );
 #if defined( GAME_DLL )
       void     Archive( Archiver &arc );
 #endif
@@ -125,7 +125,7 @@ Container<Type>::Container()
 	}
 
 template< class Type >
-Container<Type>::~Container<Type>()
+Container<Type>::~Container()
 	{
 	FreeObjectList();
 	}
@@ -418,7 +418,7 @@ void Container<Type>::RemoveObject
 template< class Type >
 void Container<Type>::Sort
 	(
-	int ( __cdecl *compare )( const void *elem1, const void *elem2 )
+	int ( *compare )( const void *elem1, const void *elem2 )
 	)
 
 	{

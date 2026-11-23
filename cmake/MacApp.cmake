@@ -27,6 +27,13 @@ endforeach()
 foreach(target fakkded fakkassets)
     set_target_properties(${target} PROPERTIES XCODE_ATTRIBUTE_ENABLE_HARDENED_RUNTIME "YES")
 endforeach()
+if(TARGET fgame)
+    foreach(target fgame cgame)
+        fakk2_xcode_defaults(${target})
+        set_target_properties(${target} PROPERTIES XCODE_ATTRIBUTE_CLANG_ENABLE_OBJC_ARC "NO"
+            XCODE_ATTRIBUTE_EXECUTABLE_PREFIX "" XCODE_ATTRIBUTE_EXECUTABLE_EXTENSION "dylib")
+    endforeach()
+endif()
 set_target_properties(fakkded PROPERTIES
     XCODE_SCHEME_ARGUMENTS "+set dedicated 1 +exec default.cfg")
 

@@ -121,9 +121,6 @@
 
 #include "cg_local.h"
 
-#ifdef _WIN32
-#include <windows.h>
-#endif
 
 clientGameImport_t	cgi;
 
@@ -241,7 +238,7 @@ void CG_ProcessConfigString( int num )
          ( 
          str, 
          "%d %f %f %f %f",
-         &cg.farplane_cull, 
+         ( int * )&cg.farplane_cull, // Open-F.A.K.K.2: qboolean is an int-sized enum in C
          &cg.farplane_distance,
          &cg.farplane_color[ 0 ],
          &cg.farplane_color[ 1 ],
@@ -256,7 +253,7 @@ void CG_ProcessConfigString( int num )
          str, 
          "%f %d",
          &cg.sky_alpha,
-         &cg.sky_portal
+         ( int * )&cg.sky_portal
          );
       }
 	else if ( num == CS_SERVERINFO ) 

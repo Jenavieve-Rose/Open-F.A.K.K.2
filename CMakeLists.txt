@@ -28,7 +28,7 @@ endif()
 
 option(FAKK2_BUILD_TESTS "Build fakktests and register it with CTest" ON)
 option(FAKK2_BUILD_SDL "Build the SDL 3 platform layer and its smoke test" ON)
-option(FAKK2_BUILD_GAME "Build the game modules fgame and cgame (phase 3)" OFF)
+option(FAKK2_BUILD_GAME "Build the game modules fgame and cgame (phase 3)" ON)
 
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
@@ -225,11 +225,14 @@ if(FAKK2_BUILD_TESTS)
 endif()
 
 # ---------------------------------------------------------------------------
-# macOS: the app shell and the XCTest bundles (Xcode generator)
+# The game modules (Ritual's fgame and cgame)
 
 if(FAKK2_BUILD_GAME)
     include(cmake/Game.cmake)
 endif()
+
+# ---------------------------------------------------------------------------
+# macOS: the app shell and the XCTest bundles (Xcode generator)
 
 if(APPLE AND CMAKE_GENERATOR STREQUAL "Xcode")
     include(cmake/MacApp.cmake)

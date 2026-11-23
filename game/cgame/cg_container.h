@@ -61,7 +61,7 @@ class Container
 		Type		*AddressOfObjectAt( int index );
 		void		RemoveObjectAt( int index );
 		void		RemoveObject( Type& obj );
-		void		Sort( int ( __cdecl *compare )( const void *elem1, const void *elem2 ) );
+		void		Sort( int ( *compare )( const void *elem1, const void *elem2 ) );
 	};
 
 template< class Type >
@@ -358,7 +358,7 @@ void Container<Type>::RemoveObject
 template< class Type >
 void Container<Type>::Sort
 	(
-	int ( __cdecl *compare )( const void *elem1, const void *elem2 )
+	int ( *compare )( const void *elem1, const void *elem2 )
 	)
 
 	{

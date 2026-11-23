@@ -75,9 +75,6 @@
 #include <stdio.h>
 #include "port_compat.h"
 
-#ifdef _WIN32
-#pragma warning(disable : 4710)     // function 'blah' not inlined
-#endif
 
 void TestStringClass ();
 
