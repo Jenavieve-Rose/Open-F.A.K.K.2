@@ -94,3 +94,21 @@ if(FAKK2_BUILD_TESTS)
     add_test(NAME game COMMAND fakkgametests)
     set_tests_properties(game PROPERTIES TIMEOUT 1800)
 endif()
+
+# fakkcgametests (T3.11): cgame's code linked into a test program, for the
+# checks that need its event table.
+if(FAKK2_BUILD_TESTS)
+    file(GLOB FAKK2_CGAME_TEST_SOURCES CONFIGURE_DEPENDS tests/cgame/*.cpp)
+    add_executable(fakkcgametests ${FAKK2_CGAME_TEST_SOURCES}
+        tests/unit/fakktest.cpp tests/unit/TestSupport.cpp tests/unit/runner_main.cpp
+        $<TARGET_OBJECTS:cgameobj>)
+    target_include_directories(fakkcgametests PRIVATE tests/unit game/cgame game/shared)
+    target_compile_definitions(fakkcgametests PRIVATE CGAME_DLL $<$<NOT:$<BOOL:${FAKK2_GAME_ASSERTS}>>:NDEBUG>
+        "FAKK2_SOURCE_DIR=\"${CMAKE_SOURCE_DIR}\"")
+    if(MINGW)
+        target_compile_definitions(fakkcgametests PRIVATE __USE_MINGW_ANSI_STDIO=1)
+    endif()
+    target_link_libraries(fakkcgametests PRIVATE fakkformats)
+    fakk2_game_warnings(fakkcgametests)
+    add_test(NAME cgame COMMAND fakkcgametests)
+endif()

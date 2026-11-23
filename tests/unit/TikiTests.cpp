@@ -281,34 +281,5 @@ FAKK_TEST(TikiTests, testMalformedCikIsRefused)
 }
 
 
-// T2.12: every TIKI frame command names a registered game or client event.
-// The command names are gathered from the retail data now; the event tables
-// they are checked against arrive with the game modules (deferred register).
-FAKK_TEST(TikiTests, testEveryFrameCommandNamesARegisteredEvent)
-{
-    FAKK_REQUIRE_RETAIL_DATA(directory);
-    fakk::GameData data;
-    std::string    error;
-    XCTAssertTrue(fakk::OpenGameData(directory, data, &error), "%s", error.c_str());
-    const auto            reader = PakReader(data);
-    std::set<std::string> server, client;
-    for (const auto &pak : data.paks) {
-        for (const fakk::PakEntry &entry : pak->entries()) {
-            fakk::TikiModel model;
-            if (entry.extension() != "tik" || !fakk::ParseTiki(entry.name, reader, model, nullptr)) {
-                continue;
-            }
-            for (const fakk::TikiCommand &c : model.initServer) server.insert(Lower(c.args[0]));
-            for (const fakk::TikiCommand &c : model.initClient) client.insert(Lower(c.args[0]));
-            for (const fakk::TikiAnim &a : model.anims) {
-                for (const fakk::TikiCommand &c : a.server) server.insert(Lower(c.args[0]));
-                for (const fakk::TikiCommand &c : a.client) client.insert(Lower(c.args[0]));
-            }
-        }
-    }
-    XCTAssertGreaterThan(server.size(), 50u);
-    XCTAssertGreaterThan(client.size(), 20u);
-    XCTSkip("DEFERRED: needs chunk 3.2 (the fgame and cgame event tables); %zu server and %zu client command names "
-            "gathered",
-            server.size(), client.size());
-}
+// T2.12 runs with the game code: tests/game/DataCrossCheckTests.cpp (server
+// commands, fgame events) and tests/cgame/CGameEventTests.cpp (client commands).
