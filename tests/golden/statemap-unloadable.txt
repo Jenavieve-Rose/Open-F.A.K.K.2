@@ -1,0 +1,10 @@
+# T3.5: retail state machines the shipped game never loads, and the first
+# error each stops at. The game loads g_statefile ("global/julie") + "_Legs.st"
+# and "_Torso.st", and ai/*.st through actors; these five are older or test
+# machines whose conditions and movetypes are absent from Ritual's source
+# (reviewed 2026-11-23). file: first error
+global/jim_torso.st: Unknown movetype 'rope_up' on line 613.
+global/julie.st: Unknown condition 'HURT' on line 44.
+global/mark_torso.st: Unknown condition 'CHECKHOLSTERDONE' on line 81.
+global/temp_legs.st: Unknown condition 'HURT' on line 41.
+global/test_legs.st: Unknown condition 'HURT' on line 40.

@@ -728,6 +728,9 @@ inline void DualWieldWeapon::Archive
 
 class Player : public Sentient
 	{
+	// Open-F.A.K.K.2: the state-machine test (T3.5) reads Conditions.
+	friend struct PlayerTestAccess;
+
 	private:
       static Condition<Player> Conditions[];
       static movecontrolfunc_t MoveStartFuncs[];
