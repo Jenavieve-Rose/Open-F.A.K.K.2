@@ -6297,11 +6297,11 @@ PORT_PRINTF( 2, 3 ) void CG_ClientCommandDebugMessage
          {
          if ( cg_debugAnim->integer == 2 ) 
             {
- 		      cgi.DebugPrintf( msg );
+ 		      cgi.DebugPrintf( "%s", msg );
             }
          else
             {
- 		      cgi.Printf( msg );
+ 		      cgi.Printf( "%s", msg );
             }
          }
 	   }

@@ -294,7 +294,7 @@ Expression::Expression
 
       if ( token.length() <= start )
          {
-         gi.Error( ERR_DROP, "%s: Illegal syntax '%s' on line %d.\n", script.Filename(), &token, script.GetLineNumber() );
+         gi.Error( ERR_DROP, "%s: Illegal syntax '%s' on line %d.\n", script.Filename(), token.c_str(), script.GetLineNumber() ); // Open-F.A.K.K.2: was &token (DEVIATIONS.md)
          condition.condition_index = 0;
          continue;
          }

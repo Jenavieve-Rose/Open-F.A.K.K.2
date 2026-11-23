@@ -308,7 +308,7 @@ PORT_PRINTF( 2, 3 ) void EV_Print( FILE *event_file, const char *fmt, ... )
 	if ( event_file )
 		fputs( text, event_file ); // Open-F.A.K.K.2: text is already formatted
 	else
-		EVENT_Printf( text );
+		EVENT_Printf( "%s", text );
 	}
 
 EventVar::EventVar
@@ -1608,7 +1608,7 @@ void Event::PrintEvent
       {
       if ( g_showevents->integer == 2 )
 			{
-			EVENT_DebugPrintf( text.c_str() );
+			EVENT_DebugPrintf( "%s", text.c_str() );
 			}
 		else
 			{
@@ -1654,11 +1654,11 @@ void Event::PrintEvent
 
    if ( g_showevents->integer == 2 )
 		{
-		EVENT_DebugPrintf( text.c_str() );
+		EVENT_DebugPrintf( "%s", text.c_str() );
 		}
 	else
 		{
-		EVENT_DPrintf( text.c_str() );
+		EVENT_DPrintf( "%s", text.c_str() );
 		}
 	}
 

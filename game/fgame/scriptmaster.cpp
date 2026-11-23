@@ -3438,7 +3438,7 @@ void ScriptThread::CenterPrint
       other = &g_entities[ j ];
 		if ( other->inuse && other->client )
 			{
-         gi.centerprintf( other, ev->GetString( 1 ) );
+         gi.centerprintf( other, "%s", ev->GetString( 1 ) );
 			}
       }
    }
@@ -3461,7 +3461,7 @@ void ScriptThread::LocationPrint
       other = &g_entities[ j ];
 		if ( other->inuse && other->client )
 			{
-         gi.locationprintf( other, x, y, ev->GetString( 3 ) );
+         gi.locationprintf( other, x, y, "%s", ev->GetString( 3 ) );
 			}
       }
    }

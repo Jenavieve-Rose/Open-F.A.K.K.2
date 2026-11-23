@@ -270,7 +270,7 @@ void SVCmd_ListIP_f
 	int   i;
 	byte	b[ 4 ];
 
-   gi.SendServerCommand( NULL, "print \"Filter list:\n\"", gi.argv( 2 ) );
+   gi.SendServerCommand( NULL, "print \"Filter list:\n\"" );
 	for( i = 0; i < numipfilters; i++ )
    	{
 		*( unsigned * )b = ipfilters[ i ].compare;

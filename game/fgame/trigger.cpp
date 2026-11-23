@@ -877,11 +877,11 @@ void Trigger::ActivateTargets
       // if it is a camera, pass in default player
       if ( !other->isClient() )
          {
-		   gi.centerprintf( &g_entities[ 0 ], message.c_str() );
+		   gi.centerprintf( &g_entities[ 0 ], "%s", message.c_str() );
          }
       else
          {
-		   gi.centerprintf( other->edict, message.c_str() );
+		   gi.centerprintf( other->edict, "%s", message.c_str() );
          }
 		if ( Noise().length() )
 			{
@@ -2557,7 +2557,7 @@ void TriggerDamageTargets::DamageTargets
    //
 	if ( message.length() && other && other->isClient() )
 		{
-		gi.centerprintf( other->edict, message.c_str() );
+		gi.centerprintf( other->edict, "%s", message.c_str() );
 		if ( Noise().length() )
 			{
 			other->Sound( Noise().c_str(), CHAN_VOICE );

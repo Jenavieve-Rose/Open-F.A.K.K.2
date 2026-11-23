@@ -193,16 +193,16 @@ typedef struct
 	//============== general services ==================
 
 	// print message on the local console
-	void	         (*Printf)( const char *fmt, ...);
-	void	         (*DPrintf)( const char *fmt, ...);
-	void	         (*DebugPrintf)( const char *fmt, ...);
+	void	         (*Printf)( const char *fmt, ...) PORT_PRINTF( 1, 2 );
+	void	         (*DPrintf)( const char *fmt, ...) PORT_PRINTF( 1, 2 );
+	void	         (*DebugPrintf)( const char *fmt, ...) PORT_PRINTF( 1, 2 );
 
 	// managed memory allocation
 	void	         *(*Malloc)( int size );
 	void	         (*Free)( void *block );
 
 	// abort the game
-	void	         (*Error)( int errorLevel, const char *fmt, ...);
+	void	         (*Error)( int errorLevel, const char *fmt, ...) PORT_PRINTF( 2, 3 );
 
 	// milliseconds should only be used for profiling, never
 	// for anything game related.  Get time from CG_ReadyToBuildScene.

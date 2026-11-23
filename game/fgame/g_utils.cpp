@@ -568,7 +568,7 @@ void G_ShowTrace
 
    if ( sv_traceinfo->integer == 3 )
 		{
-		gi.DebugPrintf( text.c_str() );
+		gi.DebugPrintf( "%s", text.c_str() );
 		}
 	else
 		{
@@ -2412,7 +2412,7 @@ void G_FadeSound
 
 	// Fade the screen out
 	time = delaytime * 1000;
-	gi.SendServerCommand( NULL, va( "fadesound %0.2f", time ) );
+	gi.SendServerCommand( NULL, "%s", va( "fadesound %0.2f", time ) );
    }
 
 //

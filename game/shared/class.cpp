@@ -451,7 +451,7 @@ PORT_PRINTF( 2, 3 ) void CLASS_Print( FILE *class_file, const char *fmt, ... )
 	if ( class_file )
 		fputs( text, class_file ); // Open-F.A.K.K.2: text is already formatted
 	else
-		CLASS_DPrintf( text );
+		CLASS_DPrintf( "%s", text );
 	}
 
 

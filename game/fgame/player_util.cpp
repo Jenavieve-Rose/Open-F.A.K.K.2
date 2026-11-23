@@ -148,7 +148,7 @@ void Player::WhatIs
 	ent = G_GetEntity( num );
 	if ( !ent )
 		{
-      gi.SendServerCommand( ( int )( edict-g_entities ), "print \"Entity not in use.\n\"", globals.max_entities );
+      gi.SendServerCommand( ( int )( edict-g_entities ), "print \"Entity not in use.\n\"" );
       }
 	else
 		{

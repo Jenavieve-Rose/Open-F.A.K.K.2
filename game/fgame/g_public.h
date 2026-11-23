@@ -273,12 +273,12 @@ typedef struct
 	//============== general Quake services ==================
 
 	// print message on the local console
-	void	         (*Printf)( const char *fmt, ... );
-   void           (*DPrintf)( const char *fmt, ... );
-   void           (*DebugPrintf)( const char *fmt, ... );
+	void	         (*Printf)( const char *fmt, ... ) PORT_PRINTF( 1, 2 );
+   void           (*DPrintf)( const char *fmt, ... ) PORT_PRINTF( 1, 2 );
+   void           (*DebugPrintf)( const char *fmt, ... ) PORT_PRINTF( 1, 2 );
 
 	// abort the game
-	void	         (*Error)( int errorLevel, const char *fmt, ... );
+	void	         (*Error)( int errorLevel, const char *fmt, ... ) PORT_PRINTF( 2, 3 );
 	
 	// get current time for profiling reasons this should NOT be used for any game related tasks,
 	// because it is not journaled
@@ -323,7 +323,7 @@ typedef struct
 
 	// SendServerCommand reliably sends a command string to be interpreted by the given
 	// client.  If ent is NULL, it will be sent to all clients
-	void	         (*SendServerCommand)( int clientnum, const char *fmt, ... );
+	void	         (*SendServerCommand)( int clientnum, const char *fmt, ... ) PORT_PRINTF( 2, 3 );
 
 	// config strings hold all the index strings, the lightstyles, and misc data like the cdtrack.
 	// All of the current configstrings are sent to clients when they connect, and 
@@ -430,8 +430,8 @@ typedef struct
    void				(*GlobalAlias_Dump)( void );
    void			   (*GlobalAlias_Clear)( void );
 
-	void		      (*centerprintf)( gentity_t *ent, const char *fmt, ...);
-	void		      (*locationprintf)( gentity_t *ent, int x, int y, const char *fmt, ...);
+	void		      (*centerprintf)( gentity_t *ent, const char *fmt, ...) PORT_PRINTF( 2, 3 );
+	void		      (*locationprintf)( gentity_t *ent, int x, int y, const char *fmt, ...) PORT_PRINTF( 4, 5 );
 
    // Sound
 	void				(*Sound)( vec3_t *org, int entnum, int channel, const char *sound_name, float volume, float attenuation );

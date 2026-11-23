@@ -244,11 +244,11 @@ void CG_ShowTrace
 
    if ( cg_traceinfo->integer == 3 )
 		{
-		cgi.DebugPrintf( text );
+		cgi.DebugPrintf( "%s", text );
 		}
 	else
 		{
-      cgi.DPrintf( text );
+      cgi.DPrintf( "%s", text );
 		}
 	}
 

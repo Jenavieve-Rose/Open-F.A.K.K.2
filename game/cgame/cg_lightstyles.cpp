@@ -379,7 +379,7 @@ void createLightstyleFromTGA( int num, const char *filename )
 
    if ( width > MAX_LIGHTSTYLE_LENGTH )
       {
-      cgi.DPrintf("createLightstyleFromTGA: Light style too large, truncating.\n",filename);
+      cgi.DPrintf("createLightstyleFromTGA: Light style too large, truncating.\n");
       width = MAX_LIGHTSTYLE_LENGTH;
       }
 
@@ -633,7 +633,7 @@ int CG_RegisterLightStyle( const char * name )
          }
       else
          {
-   		cgi.DPrintf ("CG_RegisterLightStyle: no free spots for lightstyle %s.\n");
+   		cgi.DPrintf ("CG_RegisterLightStyle: no free spots for lightstyle %s.\n", name); // Open-F.A.K.K.2: name was missing (DEVIATIONS.md)
          }
       }
 

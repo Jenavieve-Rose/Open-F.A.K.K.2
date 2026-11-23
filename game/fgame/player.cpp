@@ -7461,7 +7461,7 @@ void Player::Fov
 	{
    if ( ev->NumArgs() < 1 )
 		{
-      gi.SendServerCommand( ( int )( edict-g_entities ), "print \"Fov = %d\n\"", fov );
+      gi.SendServerCommand( ( int )( edict-g_entities ), "print \"Fov = %d\n\"", ( int )fov ); // Open-F.A.K.K.2: was the float (DEVIATIONS.md)
 		return;
 		}
 
