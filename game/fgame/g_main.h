@@ -110,6 +110,8 @@ void		G_ClientDrawBoundingBoxes( void );
 void     G_ExitWithError( const char *error );
 
 extern "C" {
+   // Open-F.A.K.K.2: the module's one export, found by name, so C linkage
+   PORT_EXPORT game_export_t *GetGameAPI( game_import_t *import );
    void	   G_SpawnEntities( const char *mapname, const char *entities, int time );
 	void		G_ClientEndServerFrames( void );
    void     G_ClientThink( gentity_t *ent, usercmd_t *cmd );

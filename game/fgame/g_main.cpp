@@ -1946,13 +1946,13 @@ void Com_Error ( int level, const char *error, ... ) {
 	char		text[4096];
 
 	va_start (argptr, error);
-	vsprintf (text, error, argptr);
+	vsnprintf (text, sizeof( text ), error, argptr);
 	va_end (argptr);
 
 	gi.Error( level, "%s", text);
 }
 
-void Sys_Error
+PORT_PRINTF( 1, 2 ) void Sys_Error
    (
    const char *error,
    ...
@@ -1963,7 +1963,7 @@ void Sys_Error
 	char		text[4096];
 
 	va_start (argptr, error);
-	vsprintf (text, error, argptr);
+	vsnprintf (text, sizeof( text ), error, argptr);
 	va_end (argptr);
 
 	gi.Error (ERR_FATAL, "%s", text);
@@ -1980,7 +1980,7 @@ void Com_Printf
 	char		text[4096];
 
 	va_start (argptr, msg);
-	vsprintf (text, msg, argptr);
+	vsnprintf (text, sizeof( text ), msg, argptr);
 	va_end (argptr);
 
    gi.DPrintf ("%s", text);

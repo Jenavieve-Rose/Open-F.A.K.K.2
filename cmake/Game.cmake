@@ -8,8 +8,9 @@
 
 set(FAKK2_GAME_SHARED_SOURCES
     game/shared/bg_misc.c game/shared/bg_pmove.c game/shared/q_math.c game/shared/q_mathsys.c
-    game/shared/q_shared.c game/shared/port_string.c game/shared/class.cpp game/shared/listener.cpp game/shared/str.cpp
-    game/shared/win_bounds.cpp)
+    game/shared/q_shared.c game/shared/port_string.c game/shared/class.cpp game/shared/listener.cpp game/shared/str.cpp)
+# win32/win_bounds.cpp, Ritual's debug bounds checker, is not built: DISABLE_BOUNDS
+# was always defined and nothing called its two malloc wrappers (chunk 3.4).
 
 set(FAKK2_FGAME_SOURCES
     PlayerStart actor ammo animate archive armor beam behavior bspline camera characterstate
@@ -38,6 +39,7 @@ function(fakk2_game_module target define own_dir)
     target_compile_definitions(${target} PRIVATE ${define})
     set_target_properties(${target} PROPERTIES
         PREFIX ""                               # fgame.dylib, not libfgame.dylib
+        SUFFIX "${CMAKE_SHARED_LIBRARY_SUFFIX}" # .dylib on macOS, where MODULE defaults to .so
         C_VISIBILITY_PRESET hidden
         CXX_VISIBILITY_PRESET hidden            # only GetGameAPI / GetCGameAPI are exported (T3.1)
         VISIBILITY_INLINES_HIDDEN ON)
@@ -46,3 +48,8 @@ endfunction()
 
 fakk2_game_module(fgame GAME_DLL game/fgame ${FAKK2_FGAME_SOURCES} ${FAKK2_GAME_SHARED_SOURCES})
 fakk2_game_module(cgame CGAME_DLL game/cgame ${FAKK2_CGAME_SOURCES} ${FAKK2_GAME_SHARED_SOURCES})
+if(MSVC)
+    # Ritual's export lists; GCC and clang use PORT_EXPORT (game/shared/port_compat.h).
+    target_sources(fgame PRIVATE game/fgame/game.def)
+    target_sources(cgame PRIVATE game/cgame/cgame.def)
+endif()

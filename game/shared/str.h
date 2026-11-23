@@ -73,7 +73,7 @@
 #include <assert.h>
 #include <string.h>
 #include <stdio.h>
-#include "port_printf.h"
+#include "port_compat.h"
 
 #ifdef _WIN32
 #pragma warning(disable : 4710)     // function 'blah' not inlined

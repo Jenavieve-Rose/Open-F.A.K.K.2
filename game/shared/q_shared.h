@@ -472,109 +472,17 @@
 #include <stdlib.h>
 #include <time.h>
 #include <ctype.h>
-#include "port_printf.h"
+#include "port_compat.h"
 
-#ifdef _WIN32
+//======================= PLATFORM DEFINES =============================
+// Open-F.A.K.K.2 (chunk 3.4): Ritual's Win32, Mac OS X Server, classic Mac OS
+// and Linux blocks are one portable block. The game modules are shared
+// libraries on every system, so no *_HARD_LINKED; no x86 assembly, so id386
+// is 0; '/' separates paths everywhere. CPUSTRING was unused.
 
-//#pragma intrinsic( memset, memcpy )
-
-#endif
-
-
-// this is the define for determining if we have an asm version of a C function
-#if (defined _M_IX86 || defined __i386__) && !defined C_ONLY && !defined __sun__
-#define id386	1
-#else
-#define id386	0
-#endif
-
-//======================= WIN32 DEFINES =================================
-
-#ifdef WIN32
-
+#define	id386		0
 #define	MAC_STATIC
-
-// buildstring will be incorporated into the version string
-#ifdef NDEBUG
-#ifdef _M_IX86
-#define	CPUSTRING	"win-x86"
-#elif defined _M_ALPHA
-#define	CPUSTRING	"win-AXP"
-#endif
-#else
-#ifdef _M_IX86
-#define	CPUSTRING	"win-x86-debug"
-#elif defined _M_ALPHA
-#define	CPUSTRING	"win-AXP-debug"
-#endif
-#endif
-
-
-#define	PATH_SEP '\\' 
-
-#endif
-
-//======================= MAC OS X SERVER DEFINES =====================
-
-#if defined(__MACH__) && defined(__APPLE__)
-
-#define MAC_STATIC
-
-#ifdef __ppc__
-#define CPUSTRING	"MacOSXS-ppc"
-#elif defined __i386__
-#define CPUSTRING	"MacOSXS-i386"
-#else
-#define CPUSTRING	"MacOSXS-other"
-#endif
-
 #define	PATH_SEP	'/'
-
-#define	GAME_HARD_LINKED
-#define	CGAME_HARD_LINKED
-#define	UI_HARD_LINKED
-#define	BOTLIB_HARD_LINKED
-
-#endif
-
-//======================= MAC DEFINES =================================
-
-#ifdef __MACOS__
-
-#define	MAC_STATIC	static
-
-#define	CPUSTRING	"MacOS-PPC"
-
-#define	PATH_SEP ':'
-
-#define	GAME_HARD_LINKED
-#define	CGAME_HARD_LINKED
-#define	UI_HARD_LINKED
-#define	BOTLIB_HARD_LINKED
-
-void Sys_PumpEvents( void );
-
-#endif
-
-//======================= LINUX DEFINES =================================
-
-// the mac compiler can't handle >32k of locals, so we
-// just waste space and make big arrays static...
-#ifdef __linux__
-
-#define	MAC_STATIC
-
-#ifdef __i386__
-#define	CPUSTRING	"linux-i386"
-#elif defined __axp__
-#define	CPUSTRING	"linux-alpha"
-#else
-#define	CPUSTRING	"linux-other"
-#endif
-
-#define	PATH_SEP '/'
-
-#endif
 
 //=============================================================
 
@@ -1077,8 +985,8 @@ qboolean    Info_Validate( const char *s );
 void        Info_NextPair( const char **s, char key[MAX_INFO_KEY], char value[MAX_INFO_VALUE] );
 
 // this is only here so the functions in q_shared.c and bg_*.c can link
-void	Com_Error( int level, const char *error, ... );
-void	Com_Printf( const char *msg, ... );
+void	Com_Error( int level, const char *error, ... ) PORT_PRINTF( 2, 3 );
+void	Com_Printf( const char *msg, ... ) PORT_PRINTF( 1, 2 );
 
 
 /*

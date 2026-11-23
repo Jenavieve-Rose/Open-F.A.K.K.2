@@ -393,10 +393,12 @@ class SafePtr : public SafePtrBase
 		SafePtr& operator=( const SafePtr& obj );
 		SafePtr& operator=( T * const obj );
 
-		friend int operator==( SafePtr<T> a, T *b );
-		friend int operator!=( SafePtr<T> a, T *b );
-		friend int operator==( T *a, SafePtr<T> b );
-		friend int operator!=( T *a, SafePtr<T> b );
+		// Open-F.A.K.K.2: befriend the operator templates defined below; a
+		// plain friend here declares non-template functions nothing defines.
+		template<class U> friend int operator==( SafePtr<U> a, U *b );
+		template<class U> friend int operator!=( SafePtr<U> a, U *b );
+		template<class U> friend int operator==( U *a, SafePtr<U> b );
+		template<class U> friend int operator!=( U *a, SafePtr<U> b );
 
       operator	T*() const;
 		T* operator->() const;

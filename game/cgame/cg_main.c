@@ -519,7 +519,7 @@ GetCGameAPI
 The only exported function from this module
 ================
 */
-clientGameExport_t	*GetCGameAPI( void )
+PORT_EXPORT clientGameExport_t	*GetCGameAPI( void )
    {
 	static clientGameExport_t	cge;
 
@@ -589,7 +589,7 @@ void Com_Error( int level, const char *error, ... ) {
 	char		text[1024];
 
 	va_start (argptr, error);
-	vsprintf (text, error, argptr);
+	vsnprintf (text, sizeof( text ), error, argptr);
 	va_end (argptr);
 
 	cgi.Error( level, "%s", text);
@@ -600,7 +600,7 @@ void Com_Printf( const char *msg, ... ) {
 	char		text[1024];
 
 	va_start (argptr, msg);
-	vsprintf (text, msg, argptr);
+	vsnprintf (text, sizeof( text ), msg, argptr);
 	va_end (argptr);
 
 	cgi.Printf( "%s", text);
