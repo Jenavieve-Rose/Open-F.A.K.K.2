@@ -71,8 +71,8 @@ jobs:
 
       - name: Build (Debug, Release)
         run: |
-          cmake --build --preset ${{ matrix.preset }}-debug
-          cmake --build --preset ${{ matrix.preset }}-release
+          cmake --build --preset ${{ matrix.preset }}-debug -- -k 0
+          cmake --build --preset ${{ matrix.preset }}-release -- -k 0
 
       - name: Tests (Debug, Release)
         run: |
@@ -104,8 +104,8 @@ jobs:
 
       - name: Build (Debug, Release)
         run: |
-          cmake --build --preset ${{ matrix.preset }}-debug
-          cmake --build --preset ${{ matrix.preset }}-release
+          cmake --build --preset ${{ matrix.preset }}-debug -- -k 0
+          cmake --build --preset ${{ matrix.preset }}-release -- -k 0
 
       - name: Tests (Debug, Release) on a virtual X display
         run: |

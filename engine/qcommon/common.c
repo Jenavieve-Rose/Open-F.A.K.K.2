@@ -943,7 +943,7 @@ B_Free
 ====================
 */
 void B_Free( void *ptr ) {
-	return Z_Free( ptr );
+	Z_Free( ptr );
 }
 
 void CL_ShutdownCGame( void );

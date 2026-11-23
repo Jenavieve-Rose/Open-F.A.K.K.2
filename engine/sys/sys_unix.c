@@ -272,7 +272,7 @@ Sys_MigrateToXDG
 */
 qboolean Sys_MigrateToXDG(void)
 {
-	const char *scriptTemplate =
+	const char *const scriptTemplate =
 		"#!/bin/sh\n"
 
 		"set -eu\n"
@@ -337,7 +337,7 @@ qboolean Sys_MigrateToXDG(void)
 		"echo \"XDG migration complete!\"\n";
 
 	char scriptBuffer[2048];
-	int len = Com_sprintf( scriptBuffer, sizeof( scriptBuffer ), scriptTemplate,
+	int len = (int)Com_sprintf( scriptBuffer, sizeof( scriptBuffer ), scriptTemplate,
 		Sys_LegacyHomePath( ), Sys_HomeConfigPath( ),
 		Sys_HomeDataPath( ), Sys_HomeStatePath( ) );
 
@@ -538,7 +538,7 @@ int Sys_Milliseconds (void)
 	if (!sys_timeBase)
 	{
 		sys_timeBase = tp.tv_sec;
-		return tp.tv_usec/1000;
+		return (int)(tp.tv_usec/1000);
 	}
 
 	curtime = (int)((tp.tv_sec - sys_timeBase)*1000 + tp.tv_usec/1000);
