@@ -296,17 +296,17 @@ int Event_totalmemallocated;
 
 Event NullEvent;
 
-void EV_Print( FILE *event_file, const char *fmt, ... )
+PORT_PRINTF( 2, 3 ) void EV_Print( FILE *event_file, const char *fmt, ... )
 	{
 	va_list	argptr;
 	char		text[ 1024 ];
 
 	va_start( argptr, fmt );
-	vsprintf( text, fmt, argptr );
+	vsnprintf( text, sizeof( text ), fmt, argptr );
 	va_end( argptr );
 
 	if ( event_file )
-		fprintf( event_file, text );
+		fputs( text, event_file ); // Open-F.A.K.K.2: text is already formatted
 	else
 		EVENT_Printf( text );
 	}
@@ -928,7 +928,7 @@ void EventArgDef::Setup
    {
    char        scratch[ 256 ];
    const char  *ptr;
-   const char  *tokptr;
+   char        *tokptr;
    const char  *endptr;
    int         index;
 
@@ -958,7 +958,7 @@ void EventArgDef::Setup
       while( 1 )
          {
          // find opening '['
-         tokptr = strchr( ptr, '[' );
+         tokptr = ( char * )strchr( ptr, '[' ); // Open-F.A.K.K.2: C++'s strchr keeps const; only read until tokptr points into scratch
          if ( !tokptr )
             {
             break;
@@ -968,7 +968,7 @@ void EventArgDef::Setup
          if ( !endptr )
             {
             assert( 0 );
-            EVENT_DPrintf( "Argument defintion %s, no matching ']' found for range spec in event %s.\n", name, eventName );
+            EVENT_DPrintf( "Argument defintion %s, no matching ']' found for range spec in event %s.\n", name.c_str(), eventName );
             break;
             }
          // point to the next range
@@ -1530,7 +1530,7 @@ void Event::ListCommands
       EVENT_Printf( "%4d : %s%s\n", eventnum, text.c_str(), name.c_str() );
       }
 
-   EVENT_Printf( "\n* = console command.\nC = cheat command.\n% = cache command.\n\n"
+   EVENT_Printf( "\n* = console command.\nC = cheat command.\n%% = cache command.\n\n"
       "Printed %d of %d total commands.\n", num, n - hidden );
 
    if ( developer->integer && hidden )
@@ -1935,7 +1935,7 @@ void Event::ListDocumentation
       }
 
 	
-	EV_Print( event_file, "\n* = console command.\nC = cheat command.\n% = cache command.\n\n"
+	EV_Print( event_file, "\n* = console command.\nC = cheat command.\n%% = cache command.\n\n"
 		"Printed %d of %d total commands.\n", num, n - hidden );
 
    if ( developer->integer && hidden )
@@ -2423,7 +2423,7 @@ void Event::Error
 	char				text[ 1024 ];
 
 	va_start( argptr, fmt );
-	vsprintf( text, fmt, argptr );
+	vsnprintf( text, sizeof( text ), fmt, argptr );
 	va_end( argptr );
 
 	switch( GetSource() )

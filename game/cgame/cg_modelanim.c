@@ -459,7 +459,7 @@ qboolean CG_EntityShadow( centity_t *cent, refEntity_t *model ) {
 //=================
 //CG_AnimationDebugMessage
 //=================
-void CG_AnimationDebugMessage
+PORT_PRINTF( 2, 3 ) void CG_AnimationDebugMessage
    (
    int            number,
    const char     *fmt, 

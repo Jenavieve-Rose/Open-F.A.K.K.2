@@ -1618,7 +1618,7 @@ bool UseAnim::canBeUsed
             }
          else
             {
-            gi.centerprintf ( activator->edict, "You need the %s", item->getName() );
+            gi.centerprintf ( activator->edict, "You need the %s", item->getName().c_str() );
             }
          delete item;
 

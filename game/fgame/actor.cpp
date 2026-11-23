@@ -6431,7 +6431,7 @@ void Actor::Killed
 	if ( GetActorFlag( ACTOR_FLAG_UPDATE_BOSS_HEALTH ) && max_boss_health )
 		{
 		char bosshealth_string[20];
-		sprintf( bosshealth_string, "%.5f", health / max_boss_health );
+		snprintf( bosshealth_string, sizeof( bosshealth_string ), "%.5f", health / max_boss_health );
 		gi.cvar_set( "bosshealth", bosshealth_string );
 		}
 
@@ -10510,7 +10510,7 @@ void Actor::EndMode( void )
 		if ( GetActorFlag( ACTOR_FLAG_UPDATE_BOSS_HEALTH ) && max_boss_health )
 			{
 			char bosshealth_string[20];
-			sprintf( bosshealth_string, "%.5f", 0.0 ); // Open-F.A.K.K.2: was the int 0 (DEVIATIONS.md)
+			snprintf( bosshealth_string, sizeof( bosshealth_string ), "%.5f", 0.0 ); // Open-F.A.K.K.2: was the int 0 (DEVIATIONS.md)
 			gi.cvar_set( "bosshealth", bosshealth_string );
 			}
 
@@ -11757,7 +11757,7 @@ void Actor::Think
 	if ( GetActorFlag( ACTOR_FLAG_UPDATE_BOSS_HEALTH ) && max_boss_health && mode == ACTOR_MODE_AI )
 		{
 		char bosshealth_string[20];
-		sprintf( bosshealth_string, "%.5f", health / max_boss_health );
+		snprintf( bosshealth_string, sizeof( bosshealth_string ), "%.5f", health / max_boss_health );
 		gi.cvar_set( "bosshealth", bosshealth_string );
 		}
 
@@ -12025,7 +12025,7 @@ qboolean Actor::GetClosestTag
 
 	for( i = 1 ; i <= number_of_tags ; i++ )
 		{
-		sprintf( number, "%d", i );
+		snprintf( number, sizeof( number ), "%d", i );
 
 		temp_tag_name = tag_name + str( number );
 

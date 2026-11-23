@@ -358,7 +358,7 @@ G_Error
 Abort the server with a game error
 ===============
 */
-void G_Error
+PORT_PRINTF( 2, 3 ) void G_Error
 	(
    int level,
 	const char *fmt,
@@ -370,7 +370,7 @@ void G_Error
    char		error[ 4096 ];
 
 	va_start( argptr, fmt );
-	vsprintf( error, fmt, argptr );
+	vsnprintf( error, sizeof( error ), fmt, argptr );
 	va_end( argptr );
 
    assert( 0 );

@@ -2225,7 +2225,7 @@ void PathSearch::SetNodeFlagsEvent
             token++;
             break;
          default:
-            ev->Error( "PathSearch::SetNodeFlagsEvent", "First character is not '+' or '-', assuming '+'\n" );
+            ev->Error( "PathSearch::SetNodeFlagsEvent" ); // Open-F.A.K.K.2: the message was an unused argument; same output
             action = FLAG_ADD;
             break;
             break;

@@ -315,7 +315,7 @@ str operator+
 
 	str result( a );
 
-   sprintf( text, "%f", b );
+   snprintf( text, sizeof( text ), "%f", b );
 	result.append( text );
 
 	return result;
@@ -332,7 +332,7 @@ str operator+
 
 	str result( a );
 
-   sprintf( text, "%d", b );
+   snprintf( text, sizeof( text ), "%d", b );
 	result.append( text );
 
 	return result;
@@ -349,7 +349,7 @@ str operator+
 
 	str result( a );
 
-   sprintf( text, "%u", b );
+   snprintf( text, sizeof( text ), "%u", b );
 	result.append( text );
 
 	return result;
@@ -363,7 +363,7 @@ str& str::operator+=
 	{
    char text[ 20 ];
 
-   sprintf( text, "%f", a );
+   snprintf( text, sizeof( text ), "%f", a );
 	append( text );
 
    return *this;
@@ -377,7 +377,7 @@ str& str::operator+=
 	{
    char text[ 20 ];
 
-   sprintf( text, "%d", a );
+   snprintf( text, sizeof( text ), "%d", a );
 	append( text );
 
    return *this;
@@ -391,7 +391,7 @@ str& str::operator+=
 	{
    char text[ 20 ];
 
-   sprintf( text, "%u", a );
+   snprintf( text, sizeof( text ), "%u", a );
 	append( text );
 
    return *this;
@@ -524,7 +524,7 @@ void str::snprintf
 	va_list		argptr;
 
 	va_start (argptr,fmt);
-	len = vsprintf (buffer,fmt,argptr);
+	len = vsnprintf( buffer, sizeof( buffer ),fmt,argptr);
 	va_end (argptr);
 	
    assert ( len < size );

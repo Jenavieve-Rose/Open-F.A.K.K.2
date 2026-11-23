@@ -3553,7 +3553,7 @@ void ClientGameCommandManager::GetOrientation
 
    if ( tagnum == -1 )
       {
-      warning( "ClientGameCommandManager::GetOrientation : Tagname %s does not exist", tagname.c_str() );
+      warning( "ClientGameCommandManager::GetOrientation : Tagname %s does not exist", "%s", tagname.c_str() ); // Open-F.A.K.K.2: the tag name was the format; same output
       return;
       }
 
@@ -6217,7 +6217,7 @@ void CG_UpdateEntity
 
 extern "C"
    {
-   void CG_AnimationDebugMessage( int number, const char *fmt, ... );
+   void CG_AnimationDebugMessage( int number, const char *fmt, ... ) PORT_PRINTF( 2, 3 );
    }
 
 //=================
@@ -6244,7 +6244,7 @@ void CG_ProcessEntityCommands
 		current_centity = cent;
       current_entity_number = entnum;
       current_tiki = tikihandle;
-      CG_AnimationDebugMessage( entnum, "Processing Ent Commands: Entity: %3d Anim:#(%i) Frame:#(%i)\n", anim, frame );
+      CG_AnimationDebugMessage( entnum, "Processing Ent Commands: Entity: %3d Anim:#(%i) Frame:#(%i)\n", entnum, anim, frame ); // Open-F.A.K.K.2: entnum was missing (DEVIATIONS.md)
 
       for ( i = 0; i < tikicmds.num_cmds; i++ )
          {
@@ -6276,7 +6276,7 @@ void CG_ProcessEntityCommands
 //=================
 //CG_ClientCommandDebugMessage
 //=================
-void CG_ClientCommandDebugMessage
+PORT_PRINTF( 2, 3 ) void CG_ClientCommandDebugMessage
    (
    centity_t      *cent,
    const char     *fmt, 
@@ -6290,7 +6290,7 @@ void CG_ClientCommandDebugMessage
 	   char		msg[1024];
 
 	   va_start (argptr,fmt);
-	   vsprintf (msg,fmt,argptr);
+	   vsnprintf( msg, sizeof( msg ),fmt,argptr);
 	   va_end (argptr);
 
       if ( ( !cg_debugAnimWatch->integer ) || ( ( cg_debugAnimWatch->integer - 1 ) == cent->currentState.number ) )

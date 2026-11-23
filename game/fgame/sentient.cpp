@@ -1190,7 +1190,7 @@ void Sentient::FireWeapon
             else if ( !modestring.icmp( "alternate" ) )
                mode = FIRE_ALTERNATE;
             else
-               warning( "Sentient::FireWeapon", "Invalid fire mode %s\n", modestring );
+               warning( "Sentient::FireWeapon", "Invalid fire mode %s\n", modestring.c_str() );
             }
          }
       else 
@@ -1299,7 +1299,7 @@ void Sentient::ReleaseFireWeapon
             else if ( !modestring.icmp( "alternate" ) )
                mode = FIRE_ALTERNATE;
             else
-               warning( "Sentient::FireWeapon", "Invalid fire mode %s\n", modestring );
+               warning( "Sentient::FireWeapon", "Invalid fire mode %s\n", modestring.c_str() );
             }
          }
       else 

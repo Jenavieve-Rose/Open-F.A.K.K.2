@@ -506,7 +506,7 @@ const char *va( const char *format, ... )
 	index++;
 
 	va_start (argptr, format);
-	vsprintf (buf, format,argptr);
+	vsnprintf (buf, sizeof( string[ 0 ] ), format,argptr);
 	va_end (argptr);
 
 	return buf;
@@ -951,7 +951,7 @@ void Com_sprintf (char *dest, int size, const char *fmt, ...)
 	va_list		argptr;
 
 	va_start (argptr,fmt);
-	len = vsprintf (bigbuffer,fmt,argptr);
+	len = vsnprintf (bigbuffer, sizeof( bigbuffer ), fmt,argptr);
 	va_end (argptr);
 	if (len >= size)
 		Com_Printf ("Com_sprintf: overflow of %i in %i\n", len, size);

@@ -224,8 +224,8 @@ class Class
 
 								Class();
 		virtual				~Class();
-		void					warning( const char *function, const char *fmt, ... );
-		void					error( const char *function, const char *fmt, ... );
+		void					warning( const char *function, const char *fmt, ... ) PORT_PRINTF( 3, 4 );
+		void					error( const char *function, const char *fmt, ... ) PORT_PRINTF( 3, 4 );
 		qboolean				inheritsFrom( ClassDef *c );
 		qboolean				inheritsFrom( const char *name );
 		qboolean				isInheritedBy( const char *name );

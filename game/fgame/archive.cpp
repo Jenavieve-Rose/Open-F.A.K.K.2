@@ -292,7 +292,7 @@ void Archiver::FileError
 	char		text[ 1024 ];
 
 	va_start( argptr, fmt );
-	vsprintf( text, fmt, argptr );
+	vsnprintf( text, sizeof( text ), fmt, argptr );
 	va_end( argptr );
 
 	fileerror = true;
@@ -432,7 +432,7 @@ qboolean Archiver::Read
 	if ( version > ArchiveVersion )
 		{
 		readfile.Close();
-		FileError( "Archive is from version %.2f.  Check http://www.ritual.com for an update.", version );
+		FileError( "Archive is from version %.2f.  Check http://www.ritual.com for an update.", ( float )version ); // Open-F.A.K.K.2: was an unsigned (DEVIATIONS.md)
       return false;
 		}
 
@@ -564,7 +564,7 @@ inline void Archiver::CheckSize
 
       if ( size != s )
          {
-         FileError( "Invalid data size of %d on %s.", s, typenames[ type ] );
+         FileError( "Invalid data size of %d on %s.", ( int )s, typenames[ type ] );
          }
       }
    }

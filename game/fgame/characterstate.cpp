@@ -1032,7 +1032,7 @@ StateMap::StateMap
          statename = script.GetToken( false );
          if ( FindState( statename.c_str() ) )
             {
-            gi.Error( ERR_DROP, "%s: Duplicate definition of state '%s' on line %d.\n", filename, statename.c_str(), script.GetLineNumber() );
+            gi.Error( ERR_DROP, "%s: Duplicate definition of state '%s' on line %d.\n", filename.c_str(), statename.c_str(), script.GetLineNumber() );
             }
 
          // parse the state even if we already have it defined

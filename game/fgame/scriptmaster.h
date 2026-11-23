@@ -263,7 +263,7 @@ class ScriptThread : public Listener
 		void						RestoreMusicVolumeEvent( Event *ev );
       void                 SoundtrackEvent( Event *ev );
 		void                 RestoreSoundtrackEvent( Event *ev );
-		void						ScriptError( const char *fmt, ... );
+		void						ScriptError( const char *fmt, ... ) PORT_PRINTF( 2, 3 );
 		void						SetCinematic( Event *ev );
 		void						SetNonCinematic( Event *ev );
 		void						SetAllAIOff( Event *ev );

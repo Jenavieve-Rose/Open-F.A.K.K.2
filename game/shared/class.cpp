@@ -439,17 +439,17 @@ qboolean checkInheritance
 	return checkInheritance( c1, c2 );
 	}
 
-void CLASS_Print( FILE *class_file, const char *fmt, ... )
+PORT_PRINTF( 2, 3 ) void CLASS_Print( FILE *class_file, const char *fmt, ... )
 	{
 	va_list	argptr;
 	char		text[ 1024 ];
 
 	va_start( argptr, fmt );
-	vsprintf( text, fmt, argptr );
+	vsnprintf( text, sizeof( text ), fmt, argptr );
 	va_end( argptr );
 
 	if ( class_file )
-		fprintf( class_file, text );
+		fputs( text, class_file ); // Open-F.A.K.K.2: text is already formatted
 	else
 		CLASS_DPrintf( text );
 	}
@@ -606,7 +606,7 @@ void Class::warning
 	char		text[ 1024 ];
 
 	va_start( argptr, fmt );
-	vsprintf( text, fmt, argptr );
+	vsnprintf( text, sizeof( text ), fmt, argptr );
 	va_end( argptr );
 
 	if ( getClassID() )
@@ -631,7 +631,7 @@ void Class::error
 	char		text[ 1024 ];
 
 	va_start( argptr, fmt );
-	vsprintf( text, fmt, argptr );
+	vsnprintf( text, sizeof( text ), fmt, argptr );
 	va_end( argptr );
 
 	if ( getClassID() )

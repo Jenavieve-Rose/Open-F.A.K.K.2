@@ -472,6 +472,7 @@
 #include <stdlib.h>
 #include <time.h>
 #include <ctype.h>
+#include "port_printf.h"
 
 #ifdef _WIN32
 
@@ -1006,7 +1007,7 @@ void Parse1DMatrix (char **buf_p, int x, float *m);
 void Parse2DMatrix (char **buf_p, int y, int x, float *m);
 void Parse3DMatrix (char **buf_p, int z, int y, int x, float *m);
 
-void	Com_sprintf (char *dest, int size, const char *fmt, ...);
+void	Com_sprintf (char *dest, int size, const char *fmt, ...) PORT_PRINTF( 3, 4 );
 
 
 // mode parm for FS_FOpenFile
@@ -1057,7 +1058,7 @@ unsigned short	LittleUnsignedShort(unsigned short l);
 unsigned short	BigUnsignedShort(unsigned short l);
 
 void	Swap_Init (void);
-const char *va(const char *format, ...);
+const char *va(const char *format, ...) PORT_PRINTF( 1, 2 );
 
 //=============================================
 

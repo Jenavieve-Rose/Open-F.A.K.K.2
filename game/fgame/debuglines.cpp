@@ -388,8 +388,7 @@ void G_DrawDebugNumber
 
    if ( precision > 0 )
       {
-      sprintf( format, "%%.%df", precision );
-      text = va( format, number );
+      text = va( "%.*f", precision, number ); // Open-F.A.K.K.2: was a format built with "%%.%df"
       }
    else
       {

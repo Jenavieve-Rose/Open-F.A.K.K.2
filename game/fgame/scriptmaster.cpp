@@ -1983,7 +1983,7 @@ void ScriptThread::ProcessCommandFromEvent
 	numargs = ev->NumArgs();
 	if ( numargs < startarg )
 		{
-		ev->Error( "Expecting statement after conditional", MAX_COMMANDS );
+		ev->Error( "Expecting statement after conditional" ); // Open-F.A.K.K.2: unused argument dropped
 		return;
 		}
 
@@ -2135,7 +2135,7 @@ void ScriptThread::ScriptError
 	char		text[ 1024 ];
 
 	va_start( argptr, fmt );
-	vsprintf( text, fmt, argptr );
+	vsnprintf( text, sizeof( text ), fmt, argptr );
 	va_end( argptr );
 
    gi.DPrintf( "%s(%d):: %s\n", Filename(), linenumber, text );
@@ -2395,7 +2395,7 @@ void ScriptThread::EventWaitForThread
 	waitingForThread = Director.GetThread( ev->GetInteger( 1 ) );
 	if ( !waitingForThread )
 		{
-		ev->Error( "EventWaitForThread", "Thread %d not running", ev->GetInteger( 1 ) );
+		ev->Error( "EventWaitForThread" ); // Open-F.A.K.K.2: unused arguments dropped; same output
 		return;
 		}
 	doneProcessing = true;
@@ -2413,7 +2413,7 @@ void ScriptThread::EventWaitForDeath
 	waitingForDeath = ev->GetString(1);
 	if ( !waitingForDeath.length() )
 		{
-		ev->Error( "EventWaitForDeath", "Null name" );
+		ev->Error( "EventWaitForDeath" ); // Open-F.A.K.K.2: unused argument dropped
 		return;
 		}
    doneProcessing = true;
@@ -2432,7 +2432,7 @@ void ScriptThread::EventWaitForVariable
 
 	if ( !waitingForVariable.length() )
 		{
-		ev->Error( "EventWaitForVariable", "Null variable" );
+		ev->Error( "EventWaitForVariable" ); // Open-F.A.K.K.2: unused argument dropped
 		return;
 		}
    doneProcessing = true;

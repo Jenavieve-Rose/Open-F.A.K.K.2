@@ -73,6 +73,7 @@
 #include <assert.h>
 #include <string.h>
 #include <stdio.h>
+#include "port_printf.h"
 
 #ifdef _WIN32
 #pragma warning(disable : 4710)     // function 'blah' not inlined
@@ -192,7 +193,7 @@ class str : public Class
       static   int      cmpn( const char *s1, const char *s2, int n );
       static   int      cmp( const char *s1, const char *s2 );
 
-      static   void     snprintf ( char *dst, int size, const char *fmt, ... );
+      static   void     snprintf ( char *dst, int size, const char *fmt, ... ) PORT_PRINTF( 3, 4 );
 
       static   bool	   isNumeric( const char *str );
                bool	   isNumeric( void ) const;
@@ -338,7 +339,7 @@ inline str::str
    char text[ 32 ];
    int len;
 
-   sprintf( text, "%.3f", num );
+   snprintf( text, sizeof( text ), "%.3f", num );
    len = strlen( text );
    EnsureAlloced( len + 1 );
    strcpy( m_data->data, text );
@@ -354,7 +355,7 @@ inline str::str
    char text[ 32 ];
    int len;
 
-   sprintf( text, "%d", num );
+   snprintf( text, sizeof( text ), "%d", num );
    len = strlen( text );
    EnsureAlloced( len + 1 );
    strcpy( m_data->data, text );
@@ -370,7 +371,7 @@ inline str::str
    char text[ 32 ];
    int len;
 
-   sprintf( text, "%u", num );
+   snprintf( text, sizeof( text ), "%u", num );
    len = strlen( text );
    EnsureAlloced( len + 1 );
    strcpy( m_data->data, text );

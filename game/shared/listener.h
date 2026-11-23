@@ -539,7 +539,7 @@ class Event : public Class
 
 		int         		GetFlags( void );
 
-		void					Error( const char *fmt, ... );
+		void					Error( const char *fmt, ... ) PORT_PRINTF( 2, 3 );
 
 		static Event		Find( const char *command );
 		static qboolean	Exists( const char *command );

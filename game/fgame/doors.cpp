@@ -1005,7 +1005,7 @@ void Door::TryOpen
 			item->CancelEventsOfType( EV_Item_DropToFloor );
 			item->CancelEventsOfType( EV_Remove );
 			item->ProcessPendingEvents();
-         gi.centerprintf ( other->edict, "You need the %s", item->getName() );
+         gi.centerprintf ( other->edict, "You need the %s", item->getName().c_str() );
 			delete item;
 			}
       return;
@@ -1125,7 +1125,7 @@ void Door::LinkDoors
 
 		if ( next->nextdoor )
 			{
-			error( "cross connected doors.  Targetname = %s entity %d\n", TargetName(), entnum );
+			error( "cross connected doors.  Targetname = %s entity %d\n", "%s", TargetName() ); // Open-F.A.K.K.2: the target name was the format; same output
 			}
 
 		ent->nextdoor = next->entnum;

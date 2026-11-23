@@ -123,7 +123,7 @@ class Archiver : public Class
 
 							Archiver();
 							~Archiver();
-		void				FileError( const char *fmt, ... );
+		void				FileError( const char *fmt, ... ) PORT_PRINTF( 2, 3 );
 		void				Close( void );
 
 		qboolean       Read( str &name, qboolean harderror = true );

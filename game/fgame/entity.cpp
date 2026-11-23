@@ -3756,7 +3756,7 @@ void Entity::Flags( Event *ev )
             flag++;
             break;
          default:
-            ev->Error( "Entity::Flags", "First character is not '+' or '-', assuming '+'\n" );
+            ev->Error( "Entity::Flags" ); // Open-F.A.K.K.2: the message was an unused argument; same output
             action = FLAG_ADD;
             break;
          }
@@ -3827,7 +3827,7 @@ void Entity::Effects( Event *ev )
             flag++;
             break;
          default:
-            ev->Error( "Entity::Effects", "First character is not '+' or '-', assuming '+'\n" );
+            ev->Error( "Entity::Effects" ); // Open-F.A.K.K.2: the message was an unused argument; same output
             action = FLAG_ADD;
             break;
          }
@@ -3883,7 +3883,7 @@ void Entity::RenderEffects( Event *ev )
             flag++;
             break;
          default:
-            ev->Error( "Entity::RenderEffects", "First character is not '+' or '-', assuming '+'\n" );
+            ev->Error( "Entity::RenderEffects" ); // Open-F.A.K.K.2: the message was an unused argument; same output
             action = FLAG_ADD;
             break;
          }
@@ -3965,7 +3965,7 @@ void Entity::SVFlags
             flag++;
             break;
          default:
-            ev->Error( "Entity::SVFlags", "First character is not '+' or '-', assuming '+'\n" );
+            ev->Error( "Entity::SVFlags" ); // Open-F.A.K.K.2: the message was an unused argument; same output
             action = FLAG_ADD;
             break;
          }
