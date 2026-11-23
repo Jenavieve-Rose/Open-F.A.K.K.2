@@ -46,6 +46,10 @@ class GameScriptMarker : public Class
 	public:
 		CLASS_PROTOTYPE( GameScriptMarker );
 
+      // Open-F.A.K.K.2: zero-filled, so the token buffer's unused tail is
+      // written as zeros instead of whatever the stack held (A3.3)
+                        GameScriptMarker() { memset( &scriptmarker, 0, sizeof( scriptmarker ) ); }
+
       str               filename;
 		scriptmarker_t		scriptmarker;
       virtual void      Archive( Archiver &arc );

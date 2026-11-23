@@ -23,6 +23,10 @@ Every behaviour change the port forces on Ritual's `fgame` and `cgame` code (aud
 | --- | --- | --- | --- |
 | `ps.groundTrace.ent` after loading a save (`G_ArchiveClient`) | The pointer value from the session that wrote the save, dangling until the next move recomputed it | `NULL` until the next move | The value is meaningless in a new process and 8 bytes wide on 64-bit systems. The 4 bytes the save holds are kept and written back unchanged, so retail saves still round-trip byte for byte |
 
+| Script positions in saves (`GameScriptMarker`, written for every script and thread) | The 256-byte token buffer was written whole: the token, then whatever the stack held, often pointer values | The token, then zeros | A save must not hold pointer values (A3.3), and stack contents differ on every run. Reading ignores those bytes, so retail saves load the same |
+
+| `Entity::groundplane` and `orientation`, written raw in every entity | Left as whatever the allocation held until the entity first touched the ground or turned | Zero until then | Uninitialised bytes in a save differ from run to run; an archive written twice must match (T3.6) |
+
 The on-disk format is otherwise Ritual's, byte for byte: 32-bit size records, 4-byte safe-pointer indexes and the 2,112-byte 32-bit layout of `gclient_t`, whatever the host's type sizes (chunk 3.6).
 
 ## Arithmetic

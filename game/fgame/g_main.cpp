@@ -916,6 +916,12 @@ G_ArchiveLevel
 
 =================
 */
+// Open-F.A.K.K.2: a test seam. The archiver tests (T3.6, T3.12) clear it to
+// read a level without the hooks that run after the read (the precache
+// scripts, Player::Loaded), so what they write back is what was read. The
+// game never changes it.
+qboolean g_portLoadHooks = qtrue;
+
 qboolean G_ArchiveLevel
    (
    const char *filename,
@@ -1072,14 +1078,15 @@ qboolean G_ArchiveLevel
          LoadingSavegame = false;
 
          // call the precache scripts
-         level.Precache();
+         if ( g_portLoadHooks )
+            level.Precache();
          }
       else
          {
          gi.centerprintf( &g_entities[ 0 ], "@textures/menu/gamesaved" );
          }
 
-		if ( arc.Loading() )
+		if ( arc.Loading() && g_portLoadHooks )
 			{
 			// Make sure all code that needs to setup the player after they have been loaded is run
 

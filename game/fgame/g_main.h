@@ -109,6 +109,8 @@ void		G_ClientDrawBoundingBoxes( void );
 
 void     G_ExitWithError( const char *error );
 
+extern qboolean g_portLoadHooks;	// Open-F.A.K.K.2: test seam (g_main.cpp)
+
 extern "C" {
    // Open-F.A.K.K.2: the module's one export, found by name, so C linkage
    PORT_EXPORT game_export_t *GetGameAPI( game_import_t *import );

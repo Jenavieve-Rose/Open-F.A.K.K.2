@@ -1534,6 +1534,9 @@ Entity::Entity()
 	gravity						= 1.0;
 	groundentity				= NULL;
    groundcontents          = 0;
+   // Open-F.A.K.K.2: archived raw before anything sets them on many entities
+   memset( &groundplane, 0, sizeof( groundplane ) );
+   memset( orientation, 0, sizeof( orientation ) );
 	velocity						= vec_zero;
 	avelocity					= vec_zero;
    edict->clipmask         = MASK_SOLID;

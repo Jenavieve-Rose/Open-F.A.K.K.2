@@ -22,6 +22,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
+#include <utility>
 #include <map>
 #include <set>
 #include <string>
@@ -32,7 +33,9 @@
 #include "GameFixture.h"
 
 #include "g_local.h"
+#include "g_main.h"
 #include "level.h"
+#include "trigger.h"
 
 namespace {
 
@@ -40,6 +43,72 @@ std::vector<unsigned char> ReadDisk( const std::string &path )
 {
     std::ifstream in( path, std::ios::binary );
     return std::vector<unsigned char>( std::istreambuf_iterator<char>( in ), std::istreambuf_iterator<char>() );
+}
+
+// TriggerPlaySound::Archive inverts a toggle sound's `state` on every load
+// and posts an event to invert it back on the next frame; with no frame
+// between a load and the next save the field alternates. Copies that one
+// field (the frame's last 20 bytes are state, min_dist, volume, channel,
+// ambient) from `a` into `b`, so the rest of the archive is compared exactly.
+void MaskToggleSoundState( const std::vector<unsigned char> &a, std::vector<unsigned char> &b )
+{
+    fakk::LevelSave x, y;
+    std::string     e;
+    if ( !fakk::ParseLevelSave( a.data(), a.size(), x, &e ) || !fakk::ParseLevelSave( b.data(), b.size(), y, &e ) ||
+         x.entities.size() != y.entities.size() ) {
+        return;
+    }
+    for ( size_t i = 0; i < x.entities.size(); i++ ) {
+        const fakk::ArchivedObject &p = x.entities[ i ], &q = y.entities[ i ];
+        if ( p.className == q.className && p.dataSize == q.dataSize && p.dataSize >= 20 &&
+             checkInheritance( "TriggerPlaySound", p.className.c_str() ) && ( p.spawnflags & TOGGLESOUND ) ) {
+            std::copy_n( a.begin() + long( p.dataOffset + p.dataSize - 20 ), 4,
+                         b.begin() + long( q.dataOffset + q.dataSize - 20 ) );
+        }
+    }
+}
+
+// Lists the frames of two level archives that differ (debugging aid).
+void ExplainDifference( const std::vector<unsigned char> &a, const std::vector<unsigned char> &b )
+{
+    fakk::LevelSave x, y;
+    std::string     e;
+    if ( !fakk::ParseLevelSave( a.data(), a.size(), x, &e ) || !fakk::ParseLevelSave( b.data(), b.size(), y, &e ) ) {
+        return;
+    }
+    std::fprintf( stderr, "  events %d/%zu vs %d/%zu, pointers %d vs %d, trailing %zu vs %zu\n", x.pendingEvents,
+                  x.eventBytes, y.pendingEvents, y.eventBytes, x.header.classPointers, y.header.classPointers,
+                  x.trailingBytes, y.trailingBytes );
+    auto show = [ & ]( const fakk::ArchivedObject &p, const fakk::ArchivedObject &q ) {
+        const bool same = p.dataSize == q.dataSize &&
+                          std::equal( a.begin() + long( p.dataOffset ), a.begin() + long( p.dataOffset + p.dataSize ),
+                                      b.begin() + long( q.dataOffset ) );
+        if ( !same ) {
+            std::fprintf( stderr, "  %s #%d: %u vs %u bytes\n", p.className.c_str(), p.entityNumber, p.dataSize,
+                          q.dataSize );
+            if ( std::getenv( "FAKK2_EXPLAIN_HEX" ) ) {
+                for ( const auto *o : { &p, &q } ) {
+                    const auto &buf = o == &p ? a : b;
+                    for ( uint32_t k = 0; k < o->dataSize; k++ ) {
+                        std::fprintf( stderr, "%02x%s", buf[ o->dataOffset + k ], k % 32 == 31 ? "\n" : " " );
+                    }
+                    std::fprintf( stderr, "\n====\n" );
+                }
+            }
+            for ( uint32_t k = 0, listed = 0; k < p.dataSize && k < q.dataSize && listed < 16; k++ ) {
+                if ( a[ p.dataOffset + k ] != b[ q.dataOffset + k ] ) {
+                    std::fprintf( stderr, "    @%u %02x/%02x\n", k, a[ p.dataOffset + k ], b[ q.dataOffset + k ] );
+                    ++listed;
+                }
+            }
+        }
+    };
+    for ( size_t i = 0; i < x.globals.size() && i < y.globals.size(); i++ ) {
+        show( x.globals[ i ], y.globals[ i ] );
+    }
+    for ( size_t i = 0; i < x.entities.size() && i < y.entities.size(); i++ ) {
+        show( x.entities[ i ], y.entities[ i ] );
+    }
 }
 
 std::vector<unsigned char> Written( const std::string &qpath )
@@ -176,5 +245,73 @@ FAKK_TEST( GameSaveOracle, testRetailSlotsRoundTripByteForByte )
         if ( !only || slot == only ) {
             RoundTripSlot( saveDir, slot );
         }
+    }
+}
+
+// T3.6: every map's level, written after it boots and read back into the same
+// map, writes the same bytes every time after that: the second and third
+// writes are identical. Each archivable class a map spawns goes through
+// Archive( Archiver & ) both ways. The first load may change what it reads
+// (Player::Archive re-announces the ammo counts, which rewrites
+// "playerammo_*" level variables from "50.000000" to "50"), so the first
+// write is not compared. The reads skip the hooks the game runs after a load
+// (g_portLoadHooks): they start script threads, which would renumber every
+// object after them.
+FAKK_TEST( GameArchiver, testEveryMapLevelRoundTripsToIdenticalBytes )
+{
+    game_export_t *game = gametest::Game();
+    if ( !gametest::HaveRetailData() ) {
+        XCTSkip( "Retail game data not found. Set FAKK2_DATA_DIR to the \"fakk\" folder." );
+    }
+    const char           *only    = std::getenv( "FAKK2_BOOT_MAP" );
+    std::set<std::string> classes;
+    for ( const std::string &path : gametest::RetailFiles( "bsp" ) ) {
+        const std::string map = path.substr( 5, path.size() - 9 );
+        if ( only && map != only ) {
+            continue;
+        }
+        std::string failure = gametest::SpawnMap( path, 20, map );
+        XCTAssertEqual( failure, std::string(), "%s", map.c_str() );
+        const std::string first  = "archiver/" + map + "-1.sav";
+        const std::string second = "archiver/" + map + "-2.sav";
+        const std::string third  = "archiver/" + map + "-3.sav";
+        try {
+            game->WriteLevel( first.c_str(), qfalse );
+            g_portLoadHooks = qfalse;
+            for ( const auto &[ from, to ] : { std::make_pair( first, second ), std::make_pair( second, third ) } ) {
+                failure += gametest::SpawnMap( path, 0, map );
+                XCTAssertTrue( game->ReadLevel( from.c_str() ), "%s: %s", map.c_str(), from.c_str() );
+                game->WriteLevel( to.c_str(), qfalse );
+                failure += gametest::TakeGameError();
+            }
+            g_portLoadHooks = qtrue;
+        } catch ( const mock::GameError &e ) {
+            failure = e.message;
+        } catch ( const char *e ) {
+            failure = e;
+        }
+        g_portLoadHooks = qtrue;
+        XCTAssertEqual( failure, std::string(), "%s", map.c_str() );
+        const std::vector<unsigned char> a = Written( second );
+        std::vector<unsigned char>       b = Written( third );
+        MaskToggleSoundState( a, b );
+        XCTAssertTrue( a == b, "%s: %zu then %zu bytes", map.c_str(), a.size(), b.size() );
+        if ( a != b && std::getenv( "FAKK2_EXPLAIN" ) ) {
+            ExplainDifference( a, b );
+        }
+        fakk::LevelSave level;
+        std::string     error;
+        if ( fakk::ParseLevelSave( a.data(), a.size(), level, &error ) ) {
+            for ( const fakk::ArchivedObject &o : level.globals ) {
+                classes.insert( o.className );
+            }
+            for ( const fakk::ArchivedObject &o : level.entities ) {
+                classes.insert( o.className );
+            }
+        }
+    }
+    if ( !only ) {
+        std::fprintf( stderr, "T3.6: %zu archivable classes round-tripped\n", classes.size() );
+        XCTAssertGreaterThan( classes.size(), size_t( 60 ) );
     }
 }
