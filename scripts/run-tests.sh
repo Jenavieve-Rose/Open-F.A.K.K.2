@@ -2,7 +2,8 @@
 # Runs the Open-F.A.K.K.2 test suite on macOS. Used at every phase gate.
 #
 #   scripts/run-tests.sh              plain Debug run: XCTest (unit and UI tests) and CTest
-#   scripts/run-tests.sh --sanitize   AddressSanitizer + UndefinedBehaviorSanitizer (audit item S3)
+#   scripts/run-tests.sh --sanitize   AddressSanitizer + UndefinedBehaviorSanitizer (audit item S3),
+#                                     XCTest unit tests and the game-module tests (fakkgametests)
 #   scripts/run-tests.sh --analyze    Clang static analyzer (audit item S2)
 #   scripts/run-tests.sh --unit       the unit tests only (no UI tests: they need an unlocked screen)
 #
@@ -38,9 +39,15 @@ case "$MODE" in
             -only-testing:OpenFAKK2Tests
         ;;
     --sanitize)
-        exec xcodebuild test -project "$PROJECT" -scheme "$SCHEME" -destination "$DEST" \
+        xcodebuild test -project "$PROJECT" -scheme "$SCHEME" -destination "$DEST" \
             -derivedDataPath "$DERIVED-sanitized" -only-testing:OpenFAKK2Tests \
             -enableAddressSanitizer YES -enableUndefinedBehaviorSanitizer YES
+        # The game-module tests (suite T3) are a command-line program: a
+        # sanitized Ninja build of it.
+        cmake -S . -B build/sanitize -G Ninja -DCMAKE_BUILD_TYPE=Debug -DFAKK2_SANITIZE=ON \
+            -DFAKK2_BUILD_SDL=OFF >/dev/null
+        cmake --build build/sanitize --target fakkgametests
+        exec env ASAN_OPTIONS=detect_leaks=0 build/sanitize/fakkgametests
         ;;
     --analyze)
         exec xcodebuild analyze -project "$PROJECT" -scheme "$SCHEME" -destination "$DEST" \

@@ -4106,7 +4106,8 @@ void Entity::SurfaceCommand
 	qboolean mult = false;
 
   
-	if ( surf_name[ strlen( surf_name ) - 1 ] == '*' )
+	// Open-F.A.K.K.2: an empty name read the byte before the string
+	if ( surf_name[ 0 ] && surf_name[ strlen( surf_name ) - 1 ] == '*' )
 		{
 		mult = true;
 		surface_num = 0;

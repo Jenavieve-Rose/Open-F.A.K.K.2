@@ -11159,9 +11159,9 @@ void Actor::SetActorFlag( int flag, qboolean flag_value )
 		}
 	
 	if ( flag_value )
-		*flags |= 1 << flag;
+		*flags |= 1u << ( flag & 31 );	// Open-F.A.K.K.2: x86 masked the count; say so
 	else
-		*flags &= ~( 1 << flag );
+		*flags &= ~( 1u << ( flag & 31 ) );
 	}
 
 qboolean Actor::GetActorFlag( int flag )
@@ -11190,7 +11190,7 @@ qboolean Actor::GetActorFlag( int flag )
 			return false;
 		}
 
-	if ( *flags & ( 1 << flag ) )
+	if ( *flags & ( 1u << ( flag & 31 ) ) )	// Open-F.A.K.K.2: as SetActorFlag
 		return true;
 	else
 		return false;

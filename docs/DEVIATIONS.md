@@ -31,6 +31,7 @@ The on-disk format is otherwise Ritual's, byte for byte: 32-bit size records, 4-
 | --- | --- | --- | --- |
 | `Q_rsqrt` (`q_math.c`) | x87 assembly: the bit trick, then one Newton step in 80-bit precision | The C version: the same bit trick, one Newton step in single precision | No assembly in the port (design doc, section 5). Results differ in the last bits; replay tests pin the effect (T3.9) |
 | `BoxOnPlaneSide` (`q_math.c`) | x87 assembly | Ritual's own C version | As above; the comparisons are the same, intermediate precision is not |
+| Actor flags 32 to 63 (`Actor::SetActorFlag`, `GetActorFlag`) | `1 << flag` with `flag` up to 63; the x86 shift instruction used the count modulo 32, which picked the right bit of `actor_flags2` | `1u << ( flag & 31 )`: the same bit, written out | Shifting a 32-bit value by 32 or more is undefined; arm64 does not mask the same way for every width |
 
 ## Build
 
@@ -38,10 +39,14 @@ The on-disk format is otherwise Ritual's, byte for byte: 32-bit size records, 4-
 | --- | --- | --- | --- |
 | Debug configuration of `fgame` and `cgame` | Ritual's Debug build stopped at `assert` calls that retail maps reach (for example `Entity::SetTargetName` on a map that names the world); the shipped Release build had none | The game code is built with `NDEBUG` in every configuration, as retail was. The CMake option `FAKK2_GAME_ASSERTS` puts the asserts back | Retail behaviour in every build; sanitizers still check Debug builds |
 
+
 ## Memory
 
 | Where | Retail | Now | Why |
 | --- | --- | --- | --- |
 | `Sentient` constructor | `memset` over its `SafePtr<Weapon>` array, zeroing their vtable pointers and safe-pointer links | Each element set to `NULL` | Overwriting a vtable pointer is undefined; the elements were already empty |
 | `G_Error` (`g_main.cpp`) | Threw the address of a local array, read by every `catch` after the frame was gone; a Debug build also stopped at `assert( 0 )` | Throws a pointer to a static buffer; no assert, so Debug and Release report the error the same way | Reading a dead stack frame is undefined |
+| `Emitter`'s response table (`nature.cpp`) | Had no `{ NULL, NULL }` terminator, so building its event lookup read on into whatever the compiler placed next | Terminated after its one entry | Reading past an array is undefined; the class answers the same event either way |
+| `Class::operator new` in Release builds (`class.cpp`) | Kept the size in a 4-byte header, so objects were 4-byte aligned (fine on 32-bit x86) | The header is one `max_align_t` wide | Misaligned 8-byte members are undefined on 64-bit systems |
+| `Entity::SurfaceCommand` with an empty surface name (`entity.cpp`) | Tested the byte before the string for `*` | An empty name is never a wildcard | Reading before an array is undefined; the byte was almost never `*` |
 | Event deallocation (`listener.cpp`) | `delete[]` through `void *` | `delete[]` through `char *`, matching the `new char[]` | Undefined |

@@ -29,6 +29,7 @@ endif()
 option(FAKK2_BUILD_TESTS "Build fakktests and register it with CTest" ON)
 option(FAKK2_BUILD_SDL "Build the SDL 3 platform layer and its smoke test" ON)
 option(FAKK2_BUILD_GAME "Build the game modules fgame and cgame (phase 3)" ON)
+option(FAKK2_SANITIZE "Build everything with AddressSanitizer and UndefinedBehaviorSanitizer (clang, gcc)" OFF)
 
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
@@ -43,6 +44,13 @@ if(APPLE)
 endif()
 
 include(cmake/Warnings.cmake)
+
+if(FAKK2_SANITIZE AND NOT MSVC)
+    # The command-line sanitizer build (scripts/run-tests.sh --sanitize runs
+    # fakkgametests with it; the XCTest bundle uses Xcode's own switches).
+    add_compile_options(-fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=undefined)
+    add_link_options(-fsanitize=address,undefined)
+endif()
 
 # ---------------------------------------------------------------------------
 # Vendored third-party code

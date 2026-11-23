@@ -17,6 +17,7 @@ Event EV_Emitter_EmitterName
 CLASS_DECLARATION( Entity, Emitter, "func_emitter" )
    {
       { &EV_Emitter_EmitterName,    &Emitter::EmitterName },
+      { NULL, NULL }    // Open-F.A.K.K.2: Ritual left the terminator out
    };
 
 Emitter::Emitter

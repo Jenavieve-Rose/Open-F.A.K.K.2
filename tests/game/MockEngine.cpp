@@ -46,8 +46,10 @@ struct State {
 
 State &S()
 {
-    static State state;
-    return state;
+    // Never destroyed: the game's own globals (ScriptMaster, the level) call
+    // back into the mock from their destructors at exit.
+    static State *state = new State;
+    return *state;
 }
 
 game_import_t gi;
@@ -243,6 +245,40 @@ void Mock_SendConsoleCommand( const char *text )
 {
     Record( "SendConsoleCommand" );
     Print( std::string( "console command: " ) + text );
+}
+
+// --- collision ----------------------------------------------------------
+// The mock has no world: every trace runs its full length and hits nothing.
+
+void EmptyTrace( trace_t *result, const vec3_t end )
+{
+    std::memset( result, 0, sizeof( *result ) );
+    result->fraction = 1.0f;
+    VectorCopy( end, result->endpos );
+    result->entityNum = ENTITYNUM_NONE;
+}
+
+void Mock_trace( trace_t *result, const vec3_t start, const vec3_t mins, const vec3_t maxs, const vec3_t end,
+                 int passEntityNum, int contentmask, qboolean cylinder )
+{
+    Record( "trace" );
+    EmptyTrace( result, end );
+}
+
+void Mock_ClipToEntity( trace_t *trace, const vec3_t start, const vec3_t mins, const vec3_t maxs, const vec3_t end,
+                        int entityNum, int contentmask )
+{
+    Record( "ClipToEntity" );
+    EmptyTrace( trace, end );
+}
+
+byte *Mock_SoundAmplitudes( const char *name, int *number_of_amplitudes )
+{
+    Record( "SoundAmplitudes" );
+    if ( number_of_amplitudes ) {
+        *number_of_amplitudes = 0;
+    }
+    return nullptr;
 }
 
 // --- files --------------------------------------------------------------
@@ -663,6 +699,9 @@ game_import_t *Imports()
     FillGeneratedImports( gi );
 
     gi.Printf             = Mock_Printf;
+    gi.trace              = Mock_trace;
+    gi.ClipToEntity       = Mock_ClipToEntity;
+    gi.SoundAmplitudes    = Mock_SoundAmplitudes;
     gi.DPrintf            = Mock_DPrintf;
     gi.DebugPrintf        = Mock_DebugPrintf;
     gi.Error              = Mock_Error;

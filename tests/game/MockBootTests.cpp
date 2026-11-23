@@ -34,7 +34,10 @@ std::string BootMap( const std::string &path, int frames, const std::string &map
     if ( !gametest::ReadGameFile( path, &bytes ) ) {
         return "cannot read " + path;
     }
-    fakk::BspMap map;
+    // The engine keeps the map loaded while the level runs; the game holds
+    // pointers into it (the entity string, for Level::Restart).
+    static fakk::BspMap map;
+    map = fakk::BspMap();
     std::string  error;
     if ( !fakk::LoadBsp( reinterpret_cast<const uint8_t *>( bytes.data() ), bytes.size(), map, &error ) ) {
         return "bsp: " + error;

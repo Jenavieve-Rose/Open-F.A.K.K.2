@@ -16,11 +16,6 @@ void Stub_SetBrushModel( gentity_t *ent, const char *name )
     mock::Record( "SetBrushModel" );
 }
 
-void Stub_trace( trace_t *result, const vec3_t start, const vec3_t mins, const vec3_t maxs, const vec3_t end, int passEntityNum, int contentmask, qboolean cylinder )
-{
-    mock::Record( "trace" );
-}
-
 int Stub_pointcontents( const vec3_t point, int passEntityNum )
 {
     mock::Record( "pointcontents" );
@@ -70,11 +65,6 @@ int Stub_AreaEntities( vec3_t mins, vec3_t maxs, int *list, int maxcount )
 {
     mock::Record( "AreaEntities" );
     return 0;
-}
-
-void Stub_ClipToEntity( trace_t *trace, const vec3_t start, const vec3_t mins, const vec3_t maxs, const vec3_t end, int entityNum, int contentmask )
-{
-    mock::Record( "ClipToEntity" );
 }
 
 void Stub_SetLightStyle( int i, const char *data )
@@ -326,12 +316,6 @@ float Stub_SoundLength( const char *path )
     return 0;
 }
 
-byte * Stub_SoundAmplitudes( const char * name, int *number_of_amplitudes )
-{
-    mock::Record( "SoundAmplitudes" );
-    return nullptr;
-}
-
 unsigned short Stub_CalcCRC( const unsigned char *start, int count )
 {
     mock::Record( "CalcCRC" );
@@ -356,7 +340,6 @@ void FillGeneratedImports( game_import_t &gi )
 {
     gi.DebugGraph = Stub_DebugGraph;
     gi.SetBrushModel = Stub_SetBrushModel;
-    gi.trace = Stub_trace;
     gi.pointcontents = Stub_pointcontents;
     gi.pointbrushnum = Stub_pointbrushnum;
     gi.inPVS = Stub_inPVS;
@@ -366,7 +349,6 @@ void FillGeneratedImports( game_import_t &gi )
     gi.linkentity = Stub_linkentity;
     gi.unlinkentity = Stub_unlinkentity;
     gi.AreaEntities = Stub_AreaEntities;
-    gi.ClipToEntity = Stub_ClipToEntity;
     gi.SetLightStyle = Stub_SetLightStyle;
     gi.setmodel = Stub_setmodel;
     gi.NumAnims = Stub_NumAnims;
@@ -411,7 +393,6 @@ void FillGeneratedImports( game_import_t &gi )
     gi.Sound = Stub_Sound;
     gi.StopSound = Stub_StopSound;
     gi.SoundLength = Stub_SoundLength;
-    gi.SoundAmplitudes = Stub_SoundAmplitudes;
     gi.CalcCRC = Stub_CalcCRC;
     gi.SetFarPlane = Stub_SetFarPlane;
     gi.SetSkyPortal = Stub_SetSkyPortal;

@@ -211,15 +211,12 @@ qboolean Script::SkipToEOL
 		return true;
 		}
 
-	while( *script_p != TOKENEOL )
+	// Open-F.A.K.K.2: test the end before reading (Ritual read one byte past it)
+	while( script_p < end_p && *script_p != TOKENEOL )
 		{
-		if ( script_p >= end_p )
-			{
-			return true;
-			}
 		script_p++;
 		}
-	return false;
+	return script_p >= end_p;
 	}
 
 /*
@@ -928,9 +925,12 @@ void Script::LoadFile
 		error( "LoadFile", "Couldn't load %s\n", name );
 		}
    // create our own space
-   buffer = ( byte * )gi.Malloc( length );
+   // Open-F.A.K.K.2: plus a terminating zero, so the tokeniser's look at the
+   // byte after the last finds an end instead of the next heap block
+   buffer = ( byte * )gi.Malloc( length + 1 );
    // copy the file over to our space
    memcpy( buffer, tempbuf, length );
+   buffer[ length ] = 0;
    // free the file
    gi.FS_FreeFile( tempbuf );
 
