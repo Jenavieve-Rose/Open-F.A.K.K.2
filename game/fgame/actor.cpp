@@ -9578,97 +9578,97 @@ qboolean Actor::returntrue
 
 Condition<Actor> Actor::Conditions[] =
    {
-      { "default",							returntrue },
-      { "INACTIVE",							checkinactive },
-      { "ANIM_DONE",							checkanimdone },
-      { "DEAD",								checkdead },
+      { "default",							&Actor::returntrue },
+      { "INACTIVE",							&Actor::checkinactive },
+      { "ANIM_DONE",							&Actor::checkanimdone },
+      { "DEAD",								&Actor::checkdead },
                                                             
-      { "HAVE_ENEMY",						checkhaveenemy },
-		{ "ENEMY_DEAD",						checkenemydead },
-		{ "ENEMY_NOCLIP",						checkenemynoclip },
-      { "CAN_SEE_ENEMY",					checkcanseeenemy },
-		{ "CAN_SHOOT_ENEMY",					checkcanshootenemy },
-		{ "ENEMY_IN_FOV",						checkenemyinfov },
-		{ "ENEMY_RELATIVE_YAW",				checkenemyrelativeyaw },
-		{ "ENEMY_IN_FOV",						checkenemyinfov },
-		{ "ENEMY_ON_GROUND",					checkenemyonground },
+      { "HAVE_ENEMY",						&Actor::checkhaveenemy },
+		{ "ENEMY_DEAD",						&Actor::checkenemydead },
+		{ "ENEMY_NOCLIP",						&Actor::checkenemynoclip },
+      { "CAN_SEE_ENEMY",					&Actor::checkcanseeenemy },
+		{ "CAN_SHOOT_ENEMY",					&Actor::checkcanshootenemy },
+		{ "ENEMY_IN_FOV",						&Actor::checkenemyinfov },
+		{ "ENEMY_RELATIVE_YAW",				&Actor::checkenemyrelativeyaw },
+		{ "ENEMY_IN_FOV",						&Actor::checkenemyinfov },
+		{ "ENEMY_ON_GROUND",					&Actor::checkenemyonground },
 
 
-      { "CAN_JUMP_TO_ENEMY",				checkcanjumptoenemy },
-		{ "CAN_FLY_TO_ENEMY",				checkcanflytoenemy },
+      { "CAN_JUMP_TO_ENEMY",				&Actor::checkcanjumptoenemy },
+		{ "CAN_FLY_TO_ENEMY",				&Actor::checkcanflytoenemy },
                                                             
-      { "PAIN",								checkinpain },
-		{ "SMALL_PAIN",						checksmallpain },
-		{ "PAIN_YAW",							checkpainyaw },
-		{ "PAIN_PITCH",						checkpainpitch },
+      { "PAIN",								&Actor::checkinpain },
+		{ "SMALL_PAIN",						&Actor::checksmallpain },
+		{ "PAIN_YAW",							&Actor::checkpainyaw },
+		{ "PAIN_PITCH",						&Actor::checkpainpitch },
 
-		{ "STUNNED",							checkstunned },
-		{ "FINISHED",							checkfinished },
+		{ "STUNNED",							&Actor::checkstunned },
+		{ "FINISHED",							&Actor::checkfinished },
 
-      { "MELEE_HIT",							checkmeleehit },
-		{ "BLOCKED_HIT",						checkblockedhit },
-		{ "BLOCKED",							checkblocked },
-		{ "OTHER_DIED",						checkotherdied },
-		{ "STUCK",								checkstuck },
-		{ "NO_PATH",							checknopath },
+      { "MELEE_HIT",							&Actor::checkmeleehit },
+		{ "BLOCKED_HIT",						&Actor::checkblockedhit },
+		{ "BLOCKED",							&Actor::checkblocked },
+		{ "OTHER_DIED",						&Actor::checkotherdied },
+		{ "STUCK",								&Actor::checkstuck },
+		{ "NO_PATH",							&Actor::checknopath },
 
-		{ "ON_FIRE",							checkonfire },
+		{ "ON_FIRE",							&Actor::checkonfire },
                                                             
-      { "BEHAVIOR_DONE",					checkbehaviordone },
-      { "TIME_DONE",							checktimedone },
-      { "DONE",								checkdone },
+      { "BEHAVIOR_DONE",					&Actor::checkbehaviordone },
+      { "TIME_DONE",							&Actor::checktimedone },
+      { "DONE",								&Actor::checkdone },
                                                             
-      { "RANGE",								checkenemyrange },
-		{ "PLAYER_RANGE",						checkplayerrange },
-      { "CHANCE",								checkchance },
-      { "MOVING_ACTOR_RANGE",				checkmovingactorrange },
-      { "STATE_TIME",						checkstatetime },
-      { "TIMES_DONE",						checktimesdone },
+      { "RANGE",								&Actor::checkenemyrange },
+		{ "PLAYER_RANGE",						&Actor::checkplayerrange },
+      { "CHANCE",								&Actor::checkchance },
+      { "MOVING_ACTOR_RANGE",				&Actor::checkmovingactorrange },
+      { "STATE_TIME",						&Actor::checkstatetime },
+      { "TIMES_DONE",						&Actor::checktimesdone },
                                                             
-      { "MOD",									checkmeansofdeath },
+      { "MOD",									&Actor::checkmeansofdeath },
                                                             
-      { "NOISE_HEARD",						checknoiseheard },
+      { "NOISE_HEARD",						&Actor::checknoiseheard },
                                                             
-      { "PART_STATE",						checkpartstate },
-      { "PART_DEAD",							checkpartdead },
-      { "PART_FLAG",							checkpartflag },
+      { "PART_STATE",						&Actor::checkpartstate },
+      { "PART_DEAD",							&Actor::checkpartdead },
+      { "PART_FLAG",							&Actor::checkpartflag },
 
-		{ "NUM_SPAWNS",						checknumspawns },
+		{ "NUM_SPAWNS",						&Actor::checknumspawns },
                                                             
-      { "COMMAND",							checkcommand },
+      { "COMMAND",							&Actor::checkcommand },
                                                             
-      { "TOUCHED",							checktouched },
+      { "TOUCHED",							&Actor::checktouched },
                                                             
-      { "ACTIVATED",							checkactivated },
-      { "USED",								checkused },
-      { "TWITCH",								checktwitch },
+      { "ACTIVATED",							&Actor::checkactivated },
+      { "USED",								&Actor::checkused },
+      { "TWITCH",								&Actor::checktwitch },
                                                             
-      { "HEALTH",								checkhealth },
+      { "HEALTH",								&Actor::checkhealth },
                                                             
-      { "ON_GROUND",							checkonground },
-		{ "IN_WATER",							checkinwater },
+      { "ON_GROUND",							&Actor::checkonground },
+		{ "IN_WATER",							&Actor::checkinwater },
 
-      { "INCOMING_MELEE_ATTACK",			checkincomingmeleeattack },
-      { "INCOMING_PROJECTILE",			checkincomingprojectile },
+      { "INCOMING_MELEE_ATTACK",			&Actor::checkincomingmeleeattack },
+      { "INCOMING_PROJECTILE",			&Actor::checkincomingprojectile },
 
-		{ "ENEMY_STUNNED",					checkenemystunned },
+		{ "ENEMY_STUNNED",					&Actor::checkenemystunned },
 
-      { "ENEMY_IN_PATH",					checkenemyinpath },
+      { "ENEMY_IN_PATH",					&Actor::checkenemyinpath },
 
-      { "STAGE",								checkstage },
+      { "STAGE",								&Actor::checkstage },
 
-		{ "HELD",								checkheld },
+		{ "HELD",								&Actor::checkheld },
 
-		{ "ENEMY_HAS_MELEE",					checkenemymelee },
-		{ "ENEMY_HAS_RANGED",				checkenemyranged },
-		{ "ENEMY_HAS_SHIELD",				checkenemyshield },
+		{ "ENEMY_HAS_MELEE",					&Actor::checkenemymelee },
+		{ "ENEMY_HAS_RANGED",				&Actor::checkenemyranged },
+		{ "ENEMY_HAS_SHIELD",				&Actor::checkenemyshield },
 
-		{ "HAS_THING",							checkhasthing },
+		{ "HAS_THING",							&Actor::checkhasthing },
 
-		{ "ALLOW_HANGBACK",					checkallowhangback },
+		{ "ALLOW_HANGBACK",					&Actor::checkallowhangback },
 
-		{ "NAME",								checkname },
-		{ "ANIM_NAME",							checkanimname },
+		{ "NAME",								&Actor::checkname },
+		{ "ANIM_NAME",							&Actor::checkanimname },
 
       { NULL,									NULL },
    };

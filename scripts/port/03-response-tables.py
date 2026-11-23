@@ -7,6 +7,8 @@
 # Inside every CLASS_DECLARATION( Super, Class, id ) { ... }; table:
 #   { &EV_Foo, Method }         ->  { &EV_Foo, &Class::Method }
 #   { &EV_Foo, Base::Method }   ->  { &EV_Foo, &Base::Method }
+# The state machine's condition tables have the same shape:
+#   Condition<Class> Class::Conditions[] = { { "NAME", method }, ... };
 # NULL responses and entries already in standard form are left alone.
 import os
 import re
@@ -16,7 +18,10 @@ sys.path.insert(0, os.path.dirname(__file__))
 import portlib
 
 root = portlib.tree()
-TABLE = re.compile(r"(CLASS_DECLARATION\s*\(\s*\w+\s*,\s*(\w+)\s*,[^)]*\)\s*\{)(.*?)(\n\s*\}\s*;)", re.S)
+TABLES = [
+    re.compile(r"(CLASS_DECLARATION\s*\(\s*\w+\s*,\s*(\w+)\s*,[^)]*\)\s*\{)(.*?)(\n\s*\}\s*;)", re.S),
+    re.compile(r"(Condition\s*<\s*(\w+)\s*>\s*\w+::Conditions\s*\[\s*\]\s*=\s*\{)(.*?)(\n\s*\}\s*;)", re.S),
+]
 ENTRY = re.compile(r"(\{\s*[^,{}]+?\s*,\s*)(\w+(?:::\w+)?)(\s*\})")
 
 
@@ -33,7 +38,9 @@ def fix(text):
 
         return m.group(1) + ENTRY.sub(entry, m.group(3)) + m.group(4)
 
-    return TABLE.sub(table, text)
+    for pattern in TABLES:
+        text = pattern.sub(table, text)
+    return text
 
 
 changed = [p for p in portlib.sources(root, (".c", ".cpp")) if portlib.rewrite(p, fix)]
