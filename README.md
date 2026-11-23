@@ -4,7 +4,7 @@ A native Apple Silicon port of Heavy Metal: F.A.K.K.2, built from Ritual's relea
 
 Plan, phases, test suites and audit checklists: [design doc](https://claude.ai/artifact/TT7XQojU2mSuLu3HRN3Fkk).
 
-**Status: phase 2.** Every asset type in the retail data loads through a bounds-checked reader in `engine/formats`: maps, images, models and animations (with a CPU pose evaluator), TIKI definitions, shaders, sounds, soundtracks, lip-sync data, sound lists, menus and fonts. The forked engine core boots headless as `fakkded` and loads FAKK2 maps into its clip model. The tree builds with CMake on macOS, Windows and Linux, and the platform layer is on SDL 3. There is no renderer, client or game module yet.
+**Status: phase 3.** Every asset type in the retail data loads through a bounds-checked reader in `engine/formats`: maps, images, models and animations (with a CPU pose evaluator), TIKI definitions, shaders, sounds, soundtracks, lip-sync data, sound lists, menus and fonts. The forked engine core boots headless as `fakkded` and loads FAKK2 maps into its clip model. Ritual's game code builds as 64-bit `fgame` and `cgame` modules; against a mock engine every retail map spawns, every script and state machine loads, and the retail saves read back. The tree builds with CMake on macOS, Windows and Linux, and the platform layer is on SDL 3. The engine does not load the game modules yet (phase 4), and there is no renderer or client.
 
 You need your own copy of the game. No game data is included or may be committed.
 
@@ -78,7 +78,7 @@ On Windows and Linux, the same unit tests, the headless boot and the SDL 3 smoke
 ctest --preset linux-x64-debug
 ```
 
-The unit tests are portable C++ (`tests/unit/fakktest.h`); on macOS XCTest runs them, elsewhere the `fakktests` command does. The UI test (T0.8) drives the app, so the first run asks for permission to control the computer and needs an unlocked screen. The Vulkan probe is skipped when no Vulkan loader is installed.
+The unit tests are portable C++ (`tests/unit/fakktest.h`); on macOS XCTest runs them, elsewhere the `fakktests` command does. The game-module tests (suite T3) are `fakkgametests`, which links Ritual's fgame code to a mock engine (`tests/game`), and `fakkcgametests` for cgame; CTest runs both, with the Pmove determinism check and the module export check. `FAKK2_BOOT_MAP` and `FAKK2_SAVE_SLOT` limit the map and save tests to one map or slot. The UI test (T0.8) drives the app, so the first run asks for permission to control the computer and needs an unlocked screen. The Vulkan probe is skipped when no Vulkan loader is installed.
 
 Tests that read retail data look for `Heavy Metal - FAKK 2/fakk` beside this folder and are skipped when it is absent. Set `FAKK2_DATA_DIR` to use another location.
 
@@ -126,14 +126,16 @@ Builds the untouched openmohaa snapshot for arm64 and checks it reaches its cons
 | `tools/fakkassets` | `census`, `verify` and `saves` commands over a `fakk` folder |
 | `tools/sdlsmoke` | `fakksdlsmoke`, the SDL 3 smoke test (T2.16) |
 | `tests/unit` | Test suites T0 to T2 in portable C++, run by XCTest on macOS and by `fakktests` everywhere |
-| `tests/golden` | Reviewed reports of faults in Ritual's data and reference results (collision, skeletal tags) |
+| `tests/game`, `tests/cgame` | Suite T3: the game code against a mock engine (`fakkgametests`, `fakkcgametests`) |
+| `tools/pmovereplay` | `fakkpmovereplay`, scripted player movement through Pmove at -O0 and -O2 (T3.9) |
+| `tests/golden` | Reviewed reports of faults in Ritual's data (including script commands and state machines the game never registered) and reference results (collision, skeletal tags) |
 | `tests/ui` | XCUITest for the app shell (T0.8) |
 | `tests/oracle` | Retail save-game manifest, the behaviour oracle (T0.9) |
 | `tests/fuzz` | Mutation fuzzers for every format reader and the engine's network, text and pk3 parsers (`scripts/fuzz.sh`) |
 | `CMakeLists.txt`, `CMakePresets.json`, `cmake/` | The build for every target on every system |
 | `scripts` | Test, audit, fuzz, vendor-hash, fork-list and openmohaa build scripts |
 | `vendor` | Pristine copies, never edited: Ritual, openmohaa, Quake3e, SDL 3, zlib and minimp3; [docs/UPSTREAM.md](docs/UPSTREAM.md) pins them and lists every forked file |
-| `game` | Ritual's licence now; the ported game modules from phase 3 |
+| `game` | Ritual's game code, ported to 64-bit: `fgame`, `cgame` and the code they share. Every behaviour change is in [docs/DEVIATIONS.md](docs/DEVIATIONS.md); the scripted part of the port replays with `scripts/port/run.sh --check` |
 | `docs` | Upstream manifest, format descriptions, phase audit records and the Vulkan probe report |
 
 ## Licence
