@@ -3111,7 +3111,7 @@ qboolean Sentient::PowerupActive
    {
    if ( poweruptype && this->client )
       {
-      gi.SendServerCommand( edict-g_entities, "print \"You are already using a powerup\n\"" );
+      gi.SendServerCommand( ( int )( edict-g_entities ), "print \"You are already using a powerup\n\"" );
       }
 
    return poweruptype;
@@ -4056,7 +4056,7 @@ void Sentient::CheckAnimations
             }
          else if ( !Port_strnicmp( c, cs, strlen( cs ) ) ) // partial match
             {
-            int state_len = strlen( cs );
+            int state_len = ( int )( strlen( cs ) );
 
             // Animation in tik file is longer than the state machine's anim
             if ( strlen( c ) > state_len )

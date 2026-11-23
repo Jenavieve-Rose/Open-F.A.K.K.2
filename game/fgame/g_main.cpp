@@ -1708,7 +1708,7 @@ void G_ClientUserinfoChanged
 
       // send over a subset of the userinfo keys so other clients can
       // print scoreboards, display models, and play custom sounds
-      playernum = ent - g_entities;
+      playernum = ( int )( ent - g_entities );
       gi.setConfigstring( CS_PLAYERS + playernum, va( "name\\%s", ent->client->pers.netname ) );
 
       // Fov

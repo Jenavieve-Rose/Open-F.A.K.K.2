@@ -4176,7 +4176,7 @@ void Entity::SurfaceCommand
 			{
 			current_surface_name = gi.Surface_NumToName( edict->s.modelindex, surface_num );
 
-			if ( Q_stricmpn( current_surface_name, surf_name, strlen( surf_name ) - 1) != 0 )
+			if ( Q_stricmpn( current_surface_name, surf_name, ( int )( strlen( surf_name ) - 1 )) != 0 )
 				continue;
 			}
 

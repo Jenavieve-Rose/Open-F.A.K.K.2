@@ -4554,7 +4554,7 @@ void Player::InitClient
 	memset( client, 0, sizeof( *client ) );
 	client->pers = saved;
 
-   client->ps.clientNum = client - game.clients;
+   client->ps.clientNum = ( int )( client - game.clients );
    }
 
 void Player::InitState
@@ -7342,7 +7342,7 @@ void Player::GodCheat
 		   msg = "godmode ON\n";
 		   }
 
-      gi.SendServerCommand( edict-g_entities, "print \"%s\"", msg );
+      gi.SendServerCommand( ( int )( edict-g_entities ), "print \"%s\"", msg );
       }
 	}
 
@@ -7380,7 +7380,7 @@ void Player::NoTargetCheat
 		msg = "notarget ON\n";
 		}
 
-   gi.SendServerCommand( edict-g_entities, "print \"%s\"", msg );
+   gi.SendServerCommand( ( int )( edict-g_entities ), "print \"%s\"", msg );
 	}
 
 void Player::NoclipCheat
@@ -7417,7 +7417,7 @@ void Player::NoclipCheat
 		msg = "noclip ON\n";
 		}
 
-   gi.SendServerCommand( edict-g_entities, "print \"%s\"", msg );
+   gi.SendServerCommand( ( int )( edict-g_entities ), "print \"%s\"", msg );
 	}
 
 void Player::GameVersion
@@ -7426,7 +7426,7 @@ void Player::GameVersion
 	)
 
 	{
-   gi.SendServerCommand( edict-g_entities, "print \"%s : %s\n\"", GAMEVERSION, __DATE__ );
+   gi.SendServerCommand( ( int )( edict-g_entities ), "print \"%s : %s\n\"", GAMEVERSION, __DATE__ );
 	}
 
 void Player::SetFov
@@ -7461,7 +7461,7 @@ void Player::Fov
 	{
    if ( ev->NumArgs() < 1 )
 		{
-      gi.SendServerCommand( edict-g_entities, "print \"Fov = %d\n\"", fov );
+      gi.SendServerCommand( ( int )( edict-g_entities ), "print \"Fov = %d\n\"", fov );
 		return;
 		}
 

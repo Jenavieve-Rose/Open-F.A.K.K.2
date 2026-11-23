@@ -256,7 +256,7 @@ inline str::str
 
 	if ( text )
 		{
-      len = strlen( text );
+      len = ( int )( strlen( text ) );
 		EnsureAlloced ( len + 1 );
 		strcpy( m_data->data, text );
       m_data->len = len;
@@ -340,7 +340,7 @@ inline str::str
    int len;
 
    snprintf( text, sizeof( text ), "%.3f", num );
-   len = strlen( text );
+   len = ( int )( strlen( text ) );
    EnsureAlloced( len + 1 );
    strcpy( m_data->data, text );
    m_data->len = len;
@@ -356,7 +356,7 @@ inline str::str
    int len;
 
    snprintf( text, sizeof( text ), "%d", num );
-   len = strlen( text );
+   len = ( int )( strlen( text ) );
    EnsureAlloced( len + 1 );
    strcpy( m_data->data, text );
    m_data->len = len;
@@ -372,7 +372,7 @@ inline str::str
    int len;
 
    snprintf( text, sizeof( text ), "%u", num );
-   len = strlen( text );
+   len = ( int )( strlen( text ) );
    EnsureAlloced( len + 1 );
    strcpy( m_data->data, text );
    m_data->len = len;
@@ -487,7 +487,7 @@ inline void str::operator=
 
    if ( !m_data )
       {
-      len = strlen ( text );
+      len = ( int )( strlen ( text ) );
       EnsureAlloced( len + 1, false );
       strcpy ( m_data->data, text );
       m_data->len = len;
@@ -507,7 +507,7 @@ inline void str::operator=
       // Great, we're aliasing.  We're copying from inside ourselves.
       // This means that I don't have to ensure that anything is alloced,
       // though I'll assert just in case.
-      int diff = text - m_data->data;
+      int diff = ( int )( text - m_data->data );
       int i;
 
       assert ( strlen ( text ) < (unsigned) m_data->len );
@@ -524,7 +524,7 @@ inline void str::operator=
       return;
       }
 
-	len = strlen( text );
+	len = ( int )( strlen( text ) );
    EnsureAlloced ( len + 1, false );
 	strcpy( m_data->data, text );
    m_data->len = len;

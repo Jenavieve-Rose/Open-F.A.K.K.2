@@ -1300,7 +1300,7 @@ qboolean IsNumeric
 		}
 
 	dot = false;
-	len = strlen( str );
+	len = ( int )( strlen( str ) );
 	for( i = 0; i < len; i++ )
 		{
 		if ( !isdigit( str[ i ] ) )

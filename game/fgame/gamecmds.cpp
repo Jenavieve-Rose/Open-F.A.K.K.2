@@ -547,7 +547,7 @@ qboolean G_ClassTreeCmd
       }
    else
       {
-      gi.SendServerCommand( ent - g_entities, "print \"Syntax: classtree [classname].\n\"" );
+      gi.SendServerCommand( ( int )( ent - g_entities ), "print \"Syntax: classtree [classname].\n\"" );
       }
 
    return qtrue;
@@ -564,11 +564,11 @@ qboolean G_ShowVarCmd
    var = Director.GetExistingVariable( gi.argv( 1 ) );
    if ( var )
       {
-      gi.SendServerCommand( ent - g_entities, "print \"%s = '%s'\n\"", gi.argv( 1 ), var->stringValue() );
+      gi.SendServerCommand( ( int )( ent - g_entities ), "print \"%s = '%s'\n\"", gi.argv( 1 ), var->stringValue() );
       }
    else
       {
-      gi.SendServerCommand( ent - g_entities, "print \"Variable '%s' does not exist.\"", gi.argv( 1 ) );
+      gi.SendServerCommand( ( int )( ent - g_entities ), "print \"Variable '%s' does not exist.\"", gi.argv( 1 ) );
       }
 
    return qtrue;

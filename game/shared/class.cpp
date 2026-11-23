@@ -511,9 +511,9 @@ void * Class::operator new( size_t s )
 
 	s += sizeof( int ) * 3;
 #if defined( GAME_DLL )
-	p = ( int * )gi.Malloc( s );
+	p = ( int * )gi.Malloc( ( int )( s ) );
 #elif defined( CGAME_DLL )
-	p = ( int * )cgi.Malloc( s );
+	p = ( int * )cgi.Malloc( ( int )( s ) );
 #else
 	p = ( int * )Z_TagMalloc( s, TAG_CLIENT );
 #endif
@@ -525,7 +525,7 @@ void * Class::operator new( size_t s )
 	p[ 0 ] = 0x12348765;
 #endif
 	*( int * )( ((byte *)p) + s - sizeof( int ) ) = 0x56784321;
-	p[ 1 ] = s;
+	p[ 1 ] = ( int )( s );
 	totalmemallocated += s;
 	numclassesallocated++;
 	return p + 2;

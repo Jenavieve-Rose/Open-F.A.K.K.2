@@ -64,7 +64,7 @@ void CG_ParseServerinfo( void ) {
    spawnpos = strchr( mapname, '$' );
    if ( spawnpos )
       {
-      Q_strncpyz( map, mapname, spawnpos - mapname + 1 );
+      Q_strncpyz( map, mapname, ( int )( spawnpos - mapname + 1 ) );
       }
    else
       {

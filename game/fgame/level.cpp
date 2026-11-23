@@ -488,7 +488,7 @@ void Level::SpawnEntities
    spawnpos = strchr( themapname, '$' );
    if ( spawnpos )
       {
-      mapname = str( themapname, 0, spawnpos - themapname );
+      mapname = str( themapname, 0, ( int )( spawnpos - themapname ) );
       spawnpoint = spawnpos + 1;
       }
    else
@@ -974,7 +974,7 @@ void Level::FreeEdict
 	ed->client = client;
 	ed->freetime = time;
 	ed->inuse = false;
-   ed->s.number = ed - g_entities;
+   ed->s.number = ( int )( ed - g_entities );
 
 	assert( free_edicts.next );
 	assert( free_edicts.prev );
@@ -994,7 +994,7 @@ void Level::InitEdict
    int i;
 
 	e->inuse = true;
-   e->s.number = e - g_entities;
+   e->s.number = ( int )( e - g_entities );
 
    // make sure a default scale gets set
    e->s.scale = 1.0f;

@@ -214,7 +214,7 @@ qboolean FileRead::Open
       return false;
       }
    // create our own space
-   buffer = ( byte * )gi.Malloc( length );
+   buffer = ( byte * )gi.Malloc( ( int )( length ) );
    // copy the file over to our space
    memcpy( buffer, tempbuf, length );
    // free the file
@@ -666,7 +666,7 @@ inline void Archiver::ArchiveData
 
 	   if ( !fileerror && size )
 		   {
-         gi.FS_Write( data, size, file );
+         gi.FS_Write( data, ( int )( size ), file );
 		   }
       }
 	}

@@ -1110,7 +1110,7 @@ inline void Entity::Archive
       {
       if ( groundentity )
          {
-         tempInt = groundentity - g_entities;
+         tempInt = ( int )( groundentity - g_entities );
          }
       else
          {

@@ -128,7 +128,7 @@ inline void Script::Archive
       //
       // save out current pointer as an offset
       //
-      pos = script_p - buffer;
+      pos = ( int )( script_p - buffer );
       }
    arc.ArchiveInteger( &pos );
    if ( arc.Loading() )

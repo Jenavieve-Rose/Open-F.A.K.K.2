@@ -98,21 +98,21 @@ void Player::ActorInfo
 
 	if ( ev->NumArgs() != 1 )
 		{
-      gi.SendServerCommand( edict-g_entities, "print \"Usage: actorinfo <entity number>\n\"" );
+      gi.SendServerCommand( ( int )( edict-g_entities ), "print \"Usage: actorinfo <entity number>\n\"" );
 		return;
 		}
 
 	num = ev->GetInteger( 1 );
    if ( ( num < 0 ) || ( num >= globals.max_entities ) )
 		{
-      gi.SendServerCommand( edict-g_entities, "print \"Value out of range.  Possible values range from 0 to %d.\n\"", globals.max_entities );
+      gi.SendServerCommand( ( int )( edict-g_entities ), "print \"Value out of range.  Possible values range from 0 to %d.\n\"", globals.max_entities );
 		return;
 		}
 
 	ent = G_GetEntity( num );
    if ( !ent || !ent->isSubclassOf( Actor ) )
 		{
-      gi.SendServerCommand( edict-g_entities, "print \"Entity not an Actor.\n\"" );
+      gi.SendServerCommand( ( int )( edict-g_entities ), "print \"Entity not an Actor.\n\"" );
 		}
 	else
 		{
@@ -134,21 +134,21 @@ void Player::WhatIs
 
 	if ( ev->NumArgs() != 1 )
 		{
-      gi.SendServerCommand( edict-g_entities, "print \"Usage: whatis <entity number>\n\"" );
+      gi.SendServerCommand( ( int )( edict-g_entities ), "print \"Usage: whatis <entity number>\n\"" );
 		return;
 		}
 
 	num = ev->GetInteger( 1 );
    if ( ( num < 0 ) || ( num >= globals.max_entities ) )
 		{
-      gi.SendServerCommand( edict-g_entities, "print \"Value out of range.  Possible values range from 0 to %d.\n\"", globals.max_entities );
+      gi.SendServerCommand( ( int )( edict-g_entities ), "print \"Value out of range.  Possible values range from 0 to %d.\n\"", globals.max_entities );
 		return;
 		}
 
 	ent = G_GetEntity( num );
 	if ( !ent )
 		{
-      gi.SendServerCommand( edict-g_entities, "print \"Entity not in use.\n\"", globals.max_entities );
+      gi.SendServerCommand( ( int )( edict-g_entities ), "print \"Entity not in use.\n\"", globals.max_entities );
       }
 	else
 		{
@@ -165,7 +165,7 @@ void Player::WhatIs
          animname = "( N/A )";
          }
 
-      gi.SendServerCommand( edict-g_entities, "print \""
+      gi.SendServerCommand( ( int )( edict-g_entities ), "print \""
 			"Entity #   : %d\n"
 			"Class ID   : %s\n"
 			"Classname  : %s\n"
@@ -222,14 +222,14 @@ void Player::KillEnt
 
 	if ( ev->NumArgs() != 1 )
 		{
-      gi.SendServerCommand( edict-g_entities, "print \"Usage: killent <entity number>\n\"" );
+      gi.SendServerCommand( ( int )( edict-g_entities ), "print \"Usage: killent <entity number>\n\"" );
 		return;
 		}
 
 	num = ev->GetInteger( 1 );
    if ( ( num < 0 ) || ( num >= globals.max_entities ) )
 		{
-      gi.SendServerCommand( edict-g_entities, "print \"Value out of range.  Possible values range from 0 to %d.\n\"", globals.max_entities );
+      gi.SendServerCommand( ( int )( edict-g_entities ), "print \"Value out of range.  Possible values range from 0 to %d.\n\"", globals.max_entities );
       return;
 		}
 
@@ -251,14 +251,14 @@ void Player::RemoveEnt
 
 	if ( ev->NumArgs() != 1 )
 		{
-      gi.SendServerCommand( edict-g_entities, "print \"Usage: removeent <entity number>\n\"" );
+      gi.SendServerCommand( ( int )( edict-g_entities ), "print \"Usage: removeent <entity number>\n\"" );
 		return;
 		}
 
 	num = ev->GetInteger( 1 );
    if ( ( num < 0 ) || ( num >= globals.max_entities ) )
 		{
-      gi.SendServerCommand( edict-g_entities, "print \"Value out of range.  Possible values range from 0 to %d.\n\"", globals.max_entities );
+      gi.SendServerCommand( ( int )( edict-g_entities ), "print \"Value out of range.  Possible values range from 0 to %d.\n\"", globals.max_entities );
       return;
 		}
 
@@ -282,7 +282,7 @@ void Player::KillClass
 
 	if ( ev->NumArgs() < 1 )
 		{
-      gi.SendServerCommand( edict-g_entities, "print \"Usage: killclass <classname> [except entity number]\n\"" );
+      gi.SendServerCommand( ( int )( edict-g_entities ), "print \"Usage: killclass <classname> [except entity number]\n\"" );
 		return;
 		}
 
@@ -333,7 +333,7 @@ void Player::RemoveClass
 
 	if ( ev->NumArgs() < 1 )
 		{
-	   gi.SendServerCommand( edict-g_entities, "print \"Usage: removeclass <classname> [except entity number]\n\"" );
+	   gi.SendServerCommand( ( int )( edict-g_entities ), "print \"Usage: removeclass <classname> [except entity number]\n\"" );
 		return;
 		}
 
@@ -381,7 +381,7 @@ void Player::TestThread
 
 	if ( ev->NumArgs() < 1 )
 		{
-      gi.SendServerCommand( edict-g_entities, "print \"Syntax: testthread scriptfile <label>.\n\"" );
+      gi.SendServerCommand( ( int )( edict-g_entities ), "print \"Syntax: testthread scriptfile <label>.\n\"" );
 		return;
 		}
 

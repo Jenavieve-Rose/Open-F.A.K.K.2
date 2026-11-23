@@ -411,7 +411,7 @@ void CG_SetLightStyle( int num, const char *s )
       return;
       }
 
-   len = strlen( s );
+   len = ( int )( strlen( s ) );
 
    if ( !Port_stricmp( &s[ len - 4 ], ".tga" ) )
       {
@@ -444,7 +444,7 @@ void CG_SetLightStyle( int num, const char *s )
    else
 		cg_lightstyle[ num ].hasalpha = true;
 
-	j = strlen (s) / n;
+	j = ( int )( strlen (s) / n );
 	if (j >= MAX_LIGHTSTYLE_LENGTH)
       {
 		cgi.DPrintf ( "svc_lightstyle length=%i", j);

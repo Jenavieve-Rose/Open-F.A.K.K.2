@@ -878,7 +878,7 @@ void Com_PageInMemory (byte *buffer, int size)
 void Q_strcat( char *dest, int size, const char *src ) {
 	int		l1;
 
-	l1 = strlen( dest );
+	l1 = ( int )( strlen( dest ) );
 	if ( l1 >= size ) {
 		Com_Error( ERR_FATAL, "Q_strcat: already overflowed" );
 	}
@@ -967,7 +967,7 @@ void Com_BackslashToSlash( char *str )
    if ( str )
       {
 	   t = str;
-	   len = strlen( str );
+	   len = ( int )( strlen( str ) );
 
 	   for( i = 0; i < len; i++ )
 		   {

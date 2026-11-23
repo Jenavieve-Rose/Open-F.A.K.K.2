@@ -213,7 +213,7 @@ qboolean	ScriptLibrarian::Goto
 		}
 	else
 		{
-		n = str( name, 0, p - name );
+		n = str( name, 0, ( int )( p - name ) );
       if ( n == str( "dialog" ) )
          {
          n = dialog_script;
@@ -259,7 +259,7 @@ qboolean	ScriptLibrarian::labelExists
 		}
 	else
 		{
-		n = str( name, 0, p - name );
+		n = str( name, 0, ( int )( p - name ) );
       if ( n == str( "dialog" ) )
          {
          n = dialog_script;
@@ -397,7 +397,7 @@ void GameScript::FindLabels
       // see if it is a label
       if ( tok )
 			{
-			len = strlen( tok );
+			len = ( int )( strlen( tok ) );
 			if ( ( len > 1 ) && tok[ len - 1 ] == ':' )
 				{
 				if ( !labelExists( tok ) )

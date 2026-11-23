@@ -159,7 +159,7 @@ void Script::MarkPosition
 	assert( mark );
 
 	mark->tokenready = tokenready;
-	mark->offset     = script_p - buffer;
+	mark->offset     = ( int )( script_p - buffer );
 	mark->line		  = line;
 	strcpy( mark->token, token );
 	}
@@ -598,7 +598,7 @@ const char *Script::GetLine
 	//
    start = script_p;
    SkipToEOL();
-   size = script_p - start;
+   size = ( int )( script_p - start );
    if ( size < MAXTOKEN - 1 )
 		{
 		memcpy( token, start, size );
@@ -639,7 +639,7 @@ const char *Script::GetRaw
 	//
 	start = script_p;
 	SkipToEOL();
-	size = script_p - start;
+	size = ( int )( script_p - start );
 	if ( size < MAXTOKEN - 1 )
 		{
 		memset( token, 0, sizeof( token ) );

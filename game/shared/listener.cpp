@@ -827,7 +827,7 @@ qboolean IsNumeric
 		}
 
 	dot = qfalse;
-	len = strlen( str );
+	len = ( int )( strlen( str ) );
 	for( i = 0; i < len; i++ )
 		{
 		if ( !isdigit( str[ i ] ) )
@@ -1487,7 +1487,7 @@ void Event::ListCommands
    l = 0;
    if ( mask )
       {
-      l = strlen( mask );
+      l = ( int )( strlen( mask ) );
       }
 
    hidden = 0;
@@ -1676,7 +1676,7 @@ void Event::PendingEvents
    l = 0;
    if ( mask )
       {
-      l = strlen( mask );
+      l = ( int )( strlen( mask ) );
       }
 
 	assert( EventQueue );
@@ -1902,7 +1902,7 @@ void Event::ListDocumentation
    l = 0;
    if ( mask )
       {
-      l = strlen( mask );
+      l = ( int )( strlen( mask ) );
       }
 
 	
@@ -2294,7 +2294,7 @@ void Event::SetupDocumentation
          int         specLength, index;
          Container<str> argNames;
 
-         specLength = strlen( formatspec );
+         specLength = ( int )( strlen( formatspec ) );
          specPtr = formatspec;
          //
          // store off all the names
@@ -2454,7 +2454,7 @@ void Event::Error
 			break;
 
 		case EV_FROM_CONSOLE :
-         gi.SendServerCommand( GetConsoleEdict()-g_entities, "print \"Console: '%s' : %s\n\"", getName().c_str(), text );
+         gi.SendServerCommand( ( int )( GetConsoleEdict()-g_entities ), "print \"Console: '%s' : %s\n\"", getName().c_str(), text );
 			break;
 #endif
 		}
@@ -2691,7 +2691,7 @@ inline qboolean Listener::CheckEventFlags
 				Entity *ent;
 
 				ent = ( Entity * )this;
-            gi.SendServerCommand( ent->edict-g_entities, "print \"Command not available from console.\n\"" );
+            gi.SendServerCommand( ( int )( ent->edict-g_entities ), "print \"Command not available from console.\n\"" );
 				}
 
 			// don't process
@@ -2706,7 +2706,7 @@ inline qboolean Listener::CheckEventFlags
 				Entity *ent;
 
 				ent = ( Entity * )this;
-            gi.SendServerCommand( ent->edict-g_entities, "print \"You must run the server with '+set cheats 1' to enable this command.\n\"" );
+            gi.SendServerCommand( ( int )( ent->edict-g_entities ), "print \"You must run the server with '+set cheats 1' to enable this command.\n\"" );
 				}
 
 			// don't process

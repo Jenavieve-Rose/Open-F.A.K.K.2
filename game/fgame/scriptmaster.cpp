@@ -924,7 +924,7 @@ void ScriptMaster::KillThread
    ptr = strchr( name.c_str(), '*' );
    if ( ptr )
       {
-      len = ptr - name.c_str();
+      len = ( int )( ptr - name.c_str() );
       }
    else
       {
@@ -1288,7 +1288,7 @@ bool ScriptMaster::isVarGroup
 		return false;
 		}
 
-	len = v - name;
+	len = ( int )( v - name );
 	if ( len > sizeof( vargroup ) - 1 )
 		{
 		len = sizeof( vargroup ) - 1;
@@ -1322,7 +1322,7 @@ ScriptVariableList *ScriptMaster::GetVarGroup
 		return NULL;
 		}
 
-	len = v - name;
+	len = ( int )( v - name );
 	if ( len > sizeof( vargroup ) - 1 )
 		{
 		len = sizeof( vargroup ) - 1;
