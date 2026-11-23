@@ -1,0 +1,48 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Open-F.A.K.K.2 - the game modules (phase 3): Ritual's fgame and cgame as
+# shared libraries (fgame.dylib / fgame.dll / fgame.so, and cgame).
+#
+# The source lists are the ones Ritual's fgame.dsp and cgame.dsp compiled;
+# game/ also holds the files those projects left out (scripts/port/00-import.sh).
+# FAKK2_BUILD_GAME stays OFF until the modules compile (chunk 3.3).
+
+set(FAKK2_GAME_SHARED_SOURCES
+    game/shared/bg_misc.c game/shared/bg_pmove.c game/shared/q_math.c game/shared/q_mathsys.c
+    game/shared/q_shared.c game/shared/class.cpp game/shared/listener.cpp game/shared/str.cpp
+    game/shared/win_bounds.cpp)
+
+set(FAKK2_FGAME_SOURCES
+    PlayerStart actor ammo animate archive armor beam behavior bspline camera characterstate
+    clusterbomb crossbow debuglines decals doors earthquake edenwater entity explosion
+    flamethrower flashbang g_main g_phys g_spawn g_utils game gamecmds gamecvars gamescript gibs
+    goo gravpath health hornofconjuring inventoryitem ipfilter item level light misc mover nature
+    navigate object path player player_combat player_util portal powerups rope script scriptmaster
+    scriptslave scriptvariable sentient shield soulsucker soundman spawners specialfx steering sword
+    trigger vehicle viewthing weapon weaputils worldspawn)
+list(TRANSFORM FAKK2_FGAME_SOURCES PREPEND game/fgame/)
+list(TRANSFORM FAKK2_FGAME_SOURCES APPEND .cpp)
+
+set(FAKK2_CGAME_SOURCES
+    game/cgame/cg_beam.cpp game/cgame/cg_commands.cpp game/cgame/cg_consolecmds.c
+    game/cgame/cg_drawtools.cpp game/cgame/cg_ents.c game/cgame/cg_lightstyles.cpp
+    game/cgame/cg_main.c game/cgame/cg_marks.c game/cgame/cg_modelanim.c game/cgame/cg_player.cpp
+    game/cgame/cg_playerstate.c game/cgame/cg_predict.c game/cgame/cg_servercmds.c
+    game/cgame/cg_snapshot.c game/cgame/cg_sound.cpp game/cgame/cg_specialfx.cpp
+    game/cgame/cg_swipe.cpp game/cgame/cg_testemitter.cpp game/cgame/cg_view.c
+    game/cgame/script.cpp)
+
+function(fakk2_game_module target define own_dir)
+    add_library(${target} MODULE ${ARGN})
+    # The module's own folder first, so its headers win over shared/ ones.
+    target_include_directories(${target} PRIVATE ${own_dir} game/shared)
+    target_compile_definitions(${target} PRIVATE ${define})
+    set_target_properties(${target} PROPERTIES
+        PREFIX ""                               # fgame.dylib, not libfgame.dylib
+        C_VISIBILITY_PRESET hidden
+        CXX_VISIBILITY_PRESET hidden            # only GetGameAPI / GetCGameAPI are exported (T3.1)
+        VISIBILITY_INLINES_HIDDEN ON)
+    fakk2_game_warnings(${target})
+endfunction()
+
+fakk2_game_module(fgame GAME_DLL game/fgame ${FAKK2_FGAME_SOURCES} ${FAKK2_GAME_SHARED_SOURCES})
+fakk2_game_module(cgame CGAME_DLL game/cgame ${FAKK2_CGAME_SOURCES} ${FAKK2_GAME_SHARED_SOURCES})

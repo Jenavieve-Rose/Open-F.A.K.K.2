@@ -172,7 +172,7 @@
 extern "C" {
 #endif
 
-#include "../qcommon/cm_public.h"
+#include "cm_public.h"
 
 //============================================================================
 

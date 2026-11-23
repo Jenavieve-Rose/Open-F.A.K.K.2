@@ -88,7 +88,7 @@ class Archiver;
 //
 // cgame dll specific defines
 //
-#include "../fgame/q_shared.h"
+#include "q_shared.h"
 #include "linklist.h"
 
 #define CLASS_DPrintf cgi.DPrintf
@@ -100,7 +100,7 @@ class Archiver;
 //
 // client specific defines
 //
-#include "../fgame/q_shared.h"
+#include "q_shared.h"
 #include "linklist.h"
 
 #define CLASS_DPrintf Com_DPrintf

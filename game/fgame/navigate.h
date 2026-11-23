@@ -77,7 +77,7 @@
 #include "stack.h"
 #include "container.h"
 #include "doors.h"
-#include "../qcommon/qfiles.h"
+#include "qfiles.h"
 
 
 extern Event EV_AI_SavePaths;

@@ -90,12 +90,12 @@
 
 #include "cg_local.h"
 #include "listener.h"
-#include "../qcommon/qcommon.h"
+#include "qcommon.h"
 
 #else
 
 #include "listener.h"
-#include "../qcommon/qcommon.h"
+#include "qcommon.h"
 
 #endif
 

@@ -46,7 +46,7 @@
 // 
 
 #include "script.h"
-#include "../qcommon/qcommon.h"
+#include "qcommon.h"
 #include <stdlib.h>
 
 #if defined ( CGAME_DLL )

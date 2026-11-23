@@ -165,7 +165,7 @@
 #include "g_local.h"
 #include "animate.h"
 #include "player.h"
-#include "../qcommon/qfiles.h"
+#include "qfiles.h"
 
 // Leg Animation events
 Event EV_Anim

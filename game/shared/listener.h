@@ -195,7 +195,7 @@ class Archiver;
 #include "cg_local.h"
 #include "vector.h"
 #include "str.h"
-#include "../qcommon/qcommon.h"
+#include "qcommon.h"
 
 #define EVENT_DebugPrintf cgi.DebugPrintf
 #define EVENT_DPrintf cgi.Printf
@@ -208,10 +208,10 @@ class Archiver;
 
 #elif defined ( UI_LIB )
 
-#include "../fgame/q_shared.h"
+#include "q_shared.h"
 #include "vector.h"
 #include "str.h"
-#include "../qcommon/qcommon.h"
+#include "qcommon.h"
 #include "ui_local.h"
 
 #define EVENT_DebugPrintf Com_DebugPrintf
@@ -228,10 +228,10 @@ class Archiver;
 //
 // client specific defines
 //
-#include "../fgame/q_shared.h"
+#include "q_shared.h"
 #include "vector.h"
 #include "str.h"
-#include "../qcommon/qcommon.h"
+#include "qcommon.h"
 
 #define EVENT_DebugPrintf Com_DebugPrintf
 #define EVENT_DPrintf Com_Printf

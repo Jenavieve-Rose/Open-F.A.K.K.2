@@ -245,10 +245,10 @@
 // by the server in the server stored userinfos, or stashed in a cvar.
 
 
-#include "../fgame/q_shared.h"
+#include "q_shared.h"
 #include "tr_types.h"
-#include "../fgame/bg_public.h"
-#include "../qcommon/cm_public.h"
+#include "bg_public.h"
+#include "cm_public.h"
 #include "cg_public.h"
 
 #ifndef __CG_LOCAL_H__

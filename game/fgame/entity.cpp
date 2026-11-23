@@ -552,7 +552,7 @@
 #include "player.h"
 #include "weaputils.h"
 #include "soundman.h"
-#include "../qcommon/qfiles.h"
+#include "qfiles.h"
 
 // Player events
 Event EV_ClientMove

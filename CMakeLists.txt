@@ -17,6 +17,7 @@
 #   fakksdl         static library: the SDL 3 platform layer (window, input, audio device)
 #   fakksdlsmoke    T2.16: opens a window, reports its size and scale, reads scripted input
 #   fakktests       the unit tests (tests/unit), run by CTest on every system
+#   fgame, cgame    the game modules (cmake/Game.cmake; FAKK2_BUILD_GAME)
 #   Open-F.A.K.K.2, OpenFAKK2Tests, OpenFAKK2UITests   macOS only: the app shell and XCTest bundles
 cmake_minimum_required(VERSION 3.24)
 
@@ -27,6 +28,7 @@ endif()
 
 option(FAKK2_BUILD_TESTS "Build fakktests and register it with CTest" ON)
 option(FAKK2_BUILD_SDL "Build the SDL 3 platform layer and its smoke test" ON)
+option(FAKK2_BUILD_GAME "Build the game modules fgame and cgame (phase 3)" OFF)
 
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
@@ -224,6 +226,10 @@ endif()
 
 # ---------------------------------------------------------------------------
 # macOS: the app shell and the XCTest bundles (Xcode generator)
+
+if(FAKK2_BUILD_GAME)
+    include(cmake/Game.cmake)
+endif()
 
 if(APPLE AND CMAKE_GENERATOR STREQUAL "Xcode")
     include(cmake/MacApp.cmake)

@@ -134,7 +134,7 @@
 // 
 
 #include "beam.h"
-#include "../qcommon/qfiles.h"
+#include "qfiles.h"
 
 /*****************************************************************************/
 /*QUAKED func_beam (0 0.25 .5) (-8 -8 -8) (8 8 8) START_ON PERSIST WAVE NOISE

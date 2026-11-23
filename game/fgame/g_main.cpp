@@ -321,7 +321,7 @@
 #include "g_local.h"
 #include "g_utils.h"
 #include "gamecmds.h"
-#include "Entity.h"
+#include "entity.h"
 #include "vector.h"
 #include "scriptmaster.h"
 #include "navigate.h"
@@ -331,7 +331,7 @@
 #include "level.h"
 #include "viewthing.h"
 #include "ipfilter.h"
-#include "../qcommon/alias.h"
+#include "alias.h"
 
 Vector         vec_origin = "0 0 0";
 Vector         vec_zero = "0 0 0";

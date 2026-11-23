@@ -68,6 +68,13 @@ function(fakk2_engine_warnings target)
     endif()
 endfunction()
 
+# Ritual's game modules (phase 3): the engine set, whose clang part already
+# makes -Wshorten-64-to-32, -Wpointer-to-int-cast and -Wint-to-pointer-cast
+# errors (design doc, section 5: pointers are 8 bytes).
+function(fakk2_game_warnings target)
+    fakk2_engine_warnings(${target})
+endfunction()
+
 # Third-party code built from vendor/: its own warnings are not ours to fix.
 function(fakk2_third_party_warnings target)
     if(MSVC)
