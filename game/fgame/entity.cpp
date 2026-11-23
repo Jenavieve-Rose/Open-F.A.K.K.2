@@ -1824,7 +1824,7 @@ void Entity::setModel
          ProcessInitCommands( edict->s.modelindex, qtrue );
          }
       }
-   else if ( strstr( mdl, ".spr" ) )
+   else if ( strstr( model.c_str(), ".spr" ) )   // Open-F.A.K.K.2: mdl may be the old model, freed above
       {
       edict->s.eType = ET_SPRITE;
       }

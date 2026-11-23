@@ -10,7 +10,6 @@
 #include <string>
 #include <vector>
 
-#include "fakk/bsp.h"
 
 #include "GameFixture.h"
 
@@ -25,36 +24,9 @@ std::string MapName( const std::string &path ) // maps/foo.bsp -> foo
     return path.substr( 5, path.size() - 9 );
 }
 
-// Spawns one map and runs `frames` server frames. Returns the error text, or
-// "" on success.
 std::string BootMap( const std::string &path, int frames, const std::string &mapName )
 {
-    game_export_t *game = gametest::Game();
-    std::string    bytes;
-    if ( !gametest::ReadGameFile( path, &bytes ) ) {
-        return "cannot read " + path;
-    }
-    // The engine keeps the map loaded while the level runs; the game holds
-    // pointers into it (the entity string, for Level::Restart).
-    static fakk::BspMap map;
-    map = fakk::BspMap();
-    std::string  error;
-    if ( !fakk::LoadBsp( reinterpret_cast<const uint8_t *>( bytes.data() ), bytes.size(), map, &error ) ) {
-        return "bsp: " + error;
-    }
-    mock::NewMap();
-    try {
-        game->Cleanup(); // the server cleans the last level up before spawning
-        game->SpawnEntities( mapName.c_str(), map.entities.c_str(), 0 );
-        for ( int i = 1; i <= frames; i++ ) {
-            game->RunFrame( i * 50, 50 );
-        }
-    } catch ( const mock::GameError &e ) {
-        return e.message;
-    } catch ( const char *e ) {
-        return e;
-    }
-    return "";
+    return gametest::SpawnMap( path, frames, mapName );
 }
 
 bool LogHas( size_t from, const char *text )

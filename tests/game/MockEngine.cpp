@@ -12,6 +12,7 @@
 #include <sstream>
 
 #include "fakk/gamedata.h"
+#include "fakk/tiki.h"
 
 #include "MockEngine.h"
 #include "TestSupport.h"
@@ -38,6 +39,8 @@ struct State {
     std::map<int, std::string>                         userinfo;
     std::string                                        fakkDir;
     std::vector<std::string>                           extraRoots;
+    // Parsed .tik files by lower-case name; a null entry did not parse.
+    std::map<std::string, std::shared_ptr<fakk::TikiModel>> tikis;
     std::unique_ptr<fakk::GameData>                    data;
     debugline_t                                       *debugLines    = nullptr;
     int                                                numDebugLines = 0;
@@ -270,6 +273,28 @@ void Mock_ClipToEntity( trace_t *trace, const vec3_t start, const vec3_t mins, c
 {
     Record( "ClipToEntity" );
     EmptyTrace( trace, end );
+}
+
+// The engine's CRC_Block (engine/qcommon/crc.c): CRC-16/CCITT, initial
+// value 0xffff. Save games store it for every script they reference.
+unsigned short Mock_CalcCRC( const unsigned char *start, int count )
+{
+    Record( "CalcCRC" );
+    static unsigned short table[ 256 ];
+    if ( !table[ 1 ] ) {
+        for ( int i = 0; i < 256; i++ ) {
+            unsigned short crc = static_cast<unsigned short>( i << 8 );
+            for ( int bit = 0; bit < 8; bit++ ) {
+                crc = static_cast<unsigned short>( ( crc & 0x8000 ) ? ( crc << 1 ) ^ 0x1021 : crc << 1 );
+            }
+            table[ i ] = crc;
+        }
+    }
+    unsigned short crc = 0xffff;
+    for ( int i = 0; i < count; i++ ) {
+        crc = static_cast<unsigned short>( ( crc << 8 ) ^ table[ ( ( crc >> 8 ) ^ start[ i ] ) & 0xff ] );
+    }
+    return crc;
 }
 
 byte *Mock_SoundAmplitudes( const char *name, int *number_of_amplitudes )
@@ -568,6 +593,181 @@ int Mock_itemindex( const char *name )
     return Index( CS_ITEMS, MAX_ITEMS, name );
 }
 
+// --- TIKI ---------------------------------------------------------------
+// Answers from the retail .tik text (engine/formats): commands, animation and
+// surface names. Frame counts, times and deltas need the model files and are
+// still stubs (phase 4, chunk 4.2).
+
+const fakk::TikiModel *Tiki( int modelindex )
+{
+    if ( modelindex <= 0 || modelindex >= MAX_MODELS ) {
+        return nullptr;
+    }
+    const std::string name = Lower( S().configstrings[ size_t( CS_MODELS + modelindex ) ] );
+    if ( name.size() < 4 || name.compare( name.size() - 4, 4, ".tik" ) != 0 ) {
+        return nullptr;
+    }
+    auto it = S().tikis.find( name );
+    if ( it == S().tikis.end() ) {
+        auto        model  = std::make_shared<fakk::TikiModel>();
+        std::string error;
+        auto        reader = []( const std::string &path, std::string &text ) {
+            std::vector<unsigned char> bytes;
+            if ( !ReadAny( path, bytes ) ) {
+                return false;
+            }
+            text.assign( bytes.begin(), bytes.end() );
+            return true;
+        };
+        const bool ok = fakk::ParseTiki( name, reader, *model, &error );
+        it            = S().tikis.emplace( name, ok ? model : nullptr ).first;
+    }
+    return it->second.get();
+}
+
+qboolean FillCommands( const std::vector<fakk::TikiCommand> &list, int frame, bool anyFrame, tiki_cmd_t *out )
+{
+    // The arguments point into the parsed model, which lives until Reset(),
+    // as the engine's point into its loaded TIKI (calls nest: a command's
+    // event can query the same model again).
+    out->num_cmds = 0;
+    for ( const fakk::TikiCommand &cmd : list ) {
+        if ( !anyFrame && cmd.frame != frame ) {
+            continue;
+        }
+        if ( out->num_cmds >= TIKI_CMD_MAX_CMDS || cmd.args.empty() ) {
+            continue;
+        }
+        tiki_singlecmd_t &single = out->cmds[ out->num_cmds++ ];
+        single.num_args          = 0;
+        for ( const std::string &arg : cmd.args ) {
+            if ( single.num_args >= TIKI_CMD_MAX_ARGS ) {
+                break;
+            }
+            single.args[ single.num_args++ ] = const_cast<char *>( arg.c_str() );
+        }
+    }
+    return out->num_cmds > 0;
+}
+
+qboolean Mock_InitCommands( int modelindex, tiki_cmd_t *cmds )
+{
+    Record( "InitCommands" );
+    const fakk::TikiModel *tiki = Tiki( modelindex );
+    cmds->num_cmds              = 0;
+    return tiki ? FillCommands( tiki->initServer, 0, true, cmds ) : qfalse;
+}
+
+int Mock_NumAnims( int modelindex )
+{
+    Record( "NumAnims" );
+    const fakk::TikiModel *tiki = Tiki( modelindex );
+    return tiki ? int( tiki->anims.size() ) : 0;
+}
+
+const char *Mock_Anim_NameForNum( int modelindex, int animnum )
+{
+    Record( "Anim_NameForNum" );
+    const fakk::TikiModel *tiki = Tiki( modelindex );
+    if ( !tiki || animnum < 0 || size_t( animnum ) >= tiki->anims.size() ) {
+        return "";
+    }
+    return tiki->anims[ size_t( animnum ) ].alias.c_str();
+}
+
+int Mock_Anim_NumForName( int modelindex, const char *name )
+{
+    Record( "Anim_NumForName" );
+    const fakk::TikiModel *tiki = Tiki( modelindex );
+    if ( !tiki || !name ) {
+        return -1;
+    }
+    for ( size_t i = 0; i < tiki->anims.size(); i++ ) {
+        if ( !Port_stricmp( tiki->anims[ i ].alias.c_str(), name ) ) {
+            return int( i );
+        }
+    }
+    return -1;
+}
+
+// The engine's random pick: among the aliases that are `name` followed by
+// digits (or `name` itself), one at random.
+int Mock_Anim_Random( int modelindex, const char *name )
+{
+    Record( "Anim_Random" );
+    const fakk::TikiModel *tiki = Tiki( modelindex );
+    if ( !tiki || !name ) {
+        return -1;
+    }
+    const size_t     len = std::strlen( name );
+    std::vector<int> matches;
+    for ( size_t i = 0; i < tiki->anims.size(); i++ ) {
+        const std::string &alias = tiki->anims[ i ].alias;
+        if ( alias.size() < len || Port_strnicmp( alias.c_str(), name, int( len ) ) ) {
+            continue;
+        }
+        bool digits = true;
+        for ( size_t k = len; k < alias.size(); k++ ) {
+            digits = digits && alias[ k ] >= '0' && alias[ k ] <= '9';
+        }
+        if ( digits ) {
+            matches.push_back( int( i ) );
+        }
+    }
+    return matches.empty() ? -1 : matches[ size_t( std::rand() ) % matches.size() ];
+}
+
+qboolean Mock_Anim_HasCommands( int modelindex, int animnum )
+{
+    Record( "Anim_HasCommands" );
+    const fakk::TikiModel *tiki = Tiki( modelindex );
+    return tiki && animnum >= 0 && size_t( animnum ) < tiki->anims.size() &&
+           !tiki->anims[ size_t( animnum ) ].server.empty();
+}
+
+qboolean Mock_Frame_Commands( int modelindex, int animnum, int framenum, tiki_cmd_t *cmds )
+{
+    Record( "Frame_Commands" );
+    const fakk::TikiModel *tiki = Tiki( modelindex );
+    cmds->num_cmds              = 0;
+    if ( !tiki || animnum < 0 || size_t( animnum ) >= tiki->anims.size() ) {
+        return qfalse;
+    }
+    return FillCommands( tiki->anims[ size_t( animnum ) ].server, framenum, false, cmds );
+}
+
+int Mock_NumSurfaces( int modelindex )
+{
+    Record( "NumSurfaces" );
+    const fakk::TikiModel *tiki = Tiki( modelindex );
+    return tiki ? int( tiki->surfaces.size() ) : 0;
+}
+
+int Mock_Surface_NameToNum( int modelindex, const char *name )
+{
+    Record( "Surface_NameToNum" );
+    const fakk::TikiModel *tiki = Tiki( modelindex );
+    if ( !tiki || !name ) {
+        return -1;
+    }
+    for ( size_t i = 0; i < tiki->surfaces.size(); i++ ) {
+        if ( !Port_stricmp( tiki->surfaces[ i ].name.c_str(), name ) ) {
+            return int( i );
+        }
+    }
+    return -1;
+}
+
+const char *Mock_Surface_NumToName( int modelindex, int num )
+{
+    Record( "Surface_NumToName" );
+    const fakk::TikiModel *tiki = Tiki( modelindex );
+    if ( !tiki || num < 0 || size_t( num ) >= tiki->surfaces.size() ) {
+        return "";
+    }
+    return tiki->surfaces[ size_t( num ) ].name.c_str();
+}
+
 qboolean Mock_IsModel( int index )
 {
     Record( "IsModel" );
@@ -627,6 +827,7 @@ void Reset()
     s.configstrings.assign( MAX_CONFIGSTRINGS, std::string() );
     s.userinfo.clear();
     s.extraRoots.clear();
+    s.tikis.clear();
     s.debugLines    = nullptr;
     s.numDebugLines = 0;
 }
@@ -702,6 +903,17 @@ game_import_t *Imports()
     gi.trace              = Mock_trace;
     gi.ClipToEntity       = Mock_ClipToEntity;
     gi.SoundAmplitudes    = Mock_SoundAmplitudes;
+    gi.CalcCRC            = Mock_CalcCRC;
+    gi.InitCommands       = Mock_InitCommands;
+    gi.NumAnims           = Mock_NumAnims;
+    gi.Anim_NameForNum    = Mock_Anim_NameForNum;
+    gi.Anim_NumForName    = Mock_Anim_NumForName;
+    gi.Anim_Random        = Mock_Anim_Random;
+    gi.Anim_HasCommands   = Mock_Anim_HasCommands;
+    gi.Frame_Commands     = Mock_Frame_Commands;
+    gi.NumSurfaces        = Mock_NumSurfaces;
+    gi.Surface_NameToNum  = Mock_Surface_NameToNum;
+    gi.Surface_NumToName  = Mock_Surface_NumToName;
     gi.DPrintf            = Mock_DPrintf;
     gi.DebugPrintf        = Mock_DebugPrintf;
     gi.Error              = Mock_Error;

@@ -14,6 +14,16 @@ namespace gametest {
 // return the same table. The retail data is attached when it is present.
 game_export_t *Game();
 
+// The game's reported error after a call (G_ExitWithError stores it in
+// globals.error_message instead of throwing), or ""; clears it.
+std::string TakeGameError();
+
+// What the server does to start a map: clears configstrings, cleans the last
+// level up, loads the BSP at `bspPath` (kept alive while the level runs),
+// spawns its entities as `mapName` and runs `frames` 50 ms frames. Returns
+// the game's error, or "".
+std::string SpawnMap( const std::string &bspPath, int frames, const std::string &mapName );
+
 // True when the retail data was found and attached to the mock engine.
 bool HaveRetailData();
 

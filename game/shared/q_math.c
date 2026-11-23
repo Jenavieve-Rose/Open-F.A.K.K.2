@@ -680,7 +680,13 @@ float	AngleMod(float a)
 	else
 		a += 360*( 1 + (int)(-a/360) );
 #endif
-	a = (360.0/65536) * ((int)(a*(65536/360.0)) & 65535);
+	// Open-F.A.K.K.2: x86's conversion gave INT_MIN for NaN and for values
+	// outside int's range (so the angle became 0); C leaves both undefined
+	// and arm64 saturates instead. Spell the x86 result out (A3.4).
+	double	scaled = a * ( 65536 / 360.0 );
+	int		units  = ( scaled > -2147483649.0 && scaled < 2147483648.0 ) ? ( int )scaled : -2147483647 - 1;
+
+	a = (360.0/65536) * ( units & 65535 );
 	return a;
 }
 
@@ -1432,7 +1438,13 @@ float	anglemod(float a)
 	else
 		a += 360*( 1 + (int)(-a/360) );
 #endif
-	a = (360.0/65536) * ((int)(a*(65536/360.0)) & 65535);
+	// Open-F.A.K.K.2: x86's conversion gave INT_MIN for NaN and for values
+	// outside int's range (so the angle became 0); C leaves both undefined
+	// and arm64 saturates instead. Spell the x86 result out (A3.4).
+	double	scaled = a * ( 65536 / 360.0 );
+	int		units  = ( scaled > -2147483649.0 && scaled < 2147483648.0 ) ? ( int )scaled : -2147483647 - 1;
+
+	a = (360.0/65536) * ( units & 65535 );
 	return a;
 }
 
