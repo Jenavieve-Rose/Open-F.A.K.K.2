@@ -3913,11 +3913,11 @@ void Actor::SetAttackableByActors
 	)
 
 	{
-	qboolean bool;
+	qboolean flag;
 
-	bool = ev->GetBoolean( 1 );
+	flag = ev->GetBoolean( 1 );
 
-	SetActorFlag( ACTOR_FLAG_ATTACKABLE_BY_ACTORS, bool );
+	SetActorFlag( ACTOR_FLAG_ATTACKABLE_BY_ACTORS, flag );
 	}
 
 void Actor::SetAttackActors
@@ -3953,14 +3953,14 @@ void Actor::SetImmortal
    )
 
    {
-	qboolean bool;
+	qboolean boolvalue;
 
 	if ( ev->NumArgs() > 0 )
-		bool = ev->GetBoolean( 1 );
+		boolvalue = ev->GetBoolean( 1 );
 	else
-		bool = true;
+		boolvalue = true;
 
-	SetActorFlag( ACTOR_FLAG_IMMORTAL, bool );
+	SetActorFlag( ACTOR_FLAG_IMMORTAL, boolvalue );
 	}
 
 qboolean Actor::IsImmortal
@@ -6676,7 +6676,7 @@ void Actor::RealSpawnGib
 	qboolean at_least_one_visible_surface = false;
 	int surface_length;
 	int tagnum;
-	orientation_t or;
+	orientation_t orient;
 	float raw_offset;
 	Vector raw_offset_dir;
 	Vector real_tag_pos;
@@ -6708,7 +6708,7 @@ void Actor::RealSpawnGib
 		if ( tagnum == -1 )
 			return;
 
-		GetRawTag( tagnum, &or );
+		GetRawTag( tagnum, &orient );
 		GetTag( tagnum, &real_tag_pos, &real_tag_dir );
 
 		real_tag_angles = real_tag_dir.toAngles();
@@ -6719,9 +6719,9 @@ void Actor::RealSpawnGib
 
 		// Determine the offset of the gib
 
-		raw_offset_dir = or.axis[0];
+		raw_offset_dir = orient.axis[0];
 
-		offset = or.origin;
+		offset = orient.origin;
 		offset += raw_offset * raw_offset_dir;
 		MatrixTransformVector( offset, orientation, orig );
 		orig += origin;
@@ -10854,11 +10854,11 @@ void Actor::SetTargetable
    )
 
 	{
-	qboolean bool;
+	qboolean flag;
 
-	bool = ev->GetBoolean( 1 );
+	flag = ev->GetBoolean( 1 );
 
-	SetActorFlag( ACTOR_FLAG_TARGETABLE, bool );
+	SetActorFlag( ACTOR_FLAG_TARGETABLE, flag );
 	}
 
 qboolean Actor::CanTarget

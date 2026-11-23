@@ -2345,18 +2345,18 @@ void Entity::GetTag
 	)
 
 	{
-   orientation_t  or;
+   orientation_t  tagorient;
    int            i;
 
-   GetRawTag( tagnum, &or );
+   GetRawTag( tagnum, &tagorient );
 
    VectorCopy( origin, orient->origin );
 
    for ( i = 0 ; i < 3 ; i++ ) 
       {
-		VectorMA( orient->origin, or.origin[i], orientation[i], orient->origin );
+		VectorMA( orient->origin, tagorient.origin[i], orientation[i], orient->origin );
 	   }
-   MatrixMultiply( or.axis, orientation, orient->axis );
+   MatrixMultiply( tagorient.axis, orientation, orient->axis );
    }
 
 qboolean Entity::GetTag
@@ -2386,25 +2386,25 @@ void Entity::GetTag
 	)
 
 	{
-   orientation_t or;
+   orientation_t tagorient;
 
-   GetTag( tagnum, &or );
+   GetTag( tagnum, &tagorient );
 
 	if ( pos )
 		{
-		*pos = Vector( or.origin );
+		*pos = Vector( tagorient.origin );
 		}
 	if ( forward )
 		{
-		*forward = Vector( or.axis[ 0 ] );
+		*forward = Vector( tagorient.axis[ 0 ] );
 		}
 	if ( left )
 		{
-		*left = Vector( or.axis[ 1 ] );
+		*left = Vector( tagorient.axis[ 1 ] );
 		}
 	if ( up )
 		{
-		*up = Vector( or.axis[ 2 ] );
+		*up = Vector( tagorient.axis[ 2 ] );
 		}
    }
 
