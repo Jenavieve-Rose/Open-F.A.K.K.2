@@ -32,6 +32,12 @@ The on-disk format is otherwise Ritual's, byte for byte: 32-bit size records, 4-
 | `Q_rsqrt` (`q_math.c`) | x87 assembly: the bit trick, then one Newton step in 80-bit precision | The C version: the same bit trick, one Newton step in single precision | No assembly in the port (design doc, section 5). Results differ in the last bits; replay tests pin the effect (T3.9) |
 | `BoxOnPlaneSide` (`q_math.c`) | x87 assembly | Ritual's own C version | As above; the comparisons are the same, intermediate precision is not |
 
+## Build
+
+| Where | Retail | Now | Why |
+| --- | --- | --- | --- |
+| Debug configuration of `fgame` and `cgame` | Ritual's Debug build stopped at `assert` calls that retail maps reach (for example `Entity::SetTargetName` on a map that names the world); the shipped Release build had none | The game code is built with `NDEBUG` in every configuration, as retail was. The CMake option `FAKK2_GAME_ASSERTS` puts the asserts back | Retail behaviour in every build; sanitizers still check Debug builds |
+
 ## Memory
 
 | Where | Retail | Now | Why |

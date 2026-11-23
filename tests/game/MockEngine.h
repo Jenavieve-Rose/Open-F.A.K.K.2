@@ -31,9 +31,17 @@ struct GameError {
 // Clears every record and all state (cvars, files, configstrings, log).
 void Reset();
 
+// What the server does between maps: clears the configstrings (and so the
+// model, sound and image indexes).
+void NewMap();
+
 // Reads files from the retail "fakk" folder (its paks and loose files).
 // Without it, only files the game wrote are readable.
 bool UseGameData( const std::string &fakkDir, std::string *error );
+
+// Another folder of loose files, searched after the "fakk" folder and before
+// its paks (the example maps' folder).
+void AddLooseRoot( const std::string &dir );
 
 // The import table for GetGameAPI.
 game_import_t *Imports();

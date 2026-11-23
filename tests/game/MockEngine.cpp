@@ -14,6 +14,7 @@
 #include "fakk/gamedata.h"
 
 #include "MockEngine.h"
+#include "TestSupport.h"
 
 namespace mock {
 namespace {
@@ -36,6 +37,7 @@ struct State {
     std::vector<std::string>                           configstrings = std::vector<std::string>( MAX_CONFIGSTRINGS );
     std::map<int, std::string>                         userinfo;
     std::string                                        fakkDir;
+    std::vector<std::string>                           extraRoots;
     std::unique_ptr<fakk::GameData>                    data;
     debugline_t                                       *debugLines    = nullptr;
     int                                                numDebugLines = 0;
@@ -245,6 +247,39 @@ void Mock_SendConsoleCommand( const char *text )
 
 // --- files --------------------------------------------------------------
 
+// A file under `root` whose path matches `key` ignoring case (the example
+// maps' names are mixed case; Linux file systems are not case-blind).
+bool ReadLooseIgnoringCase( const std::string &root, const std::string &key, std::vector<unsigned char> &out )
+{
+    std::string dir = root;
+    size_t      start = 0;
+    while ( start < key.size() ) {
+        const size_t      slash = key.find( '/', start );
+        const std::string part  = key.substr( start, slash == std::string::npos ? std::string::npos : slash - start );
+        std::string       match;
+        for ( const std::string &name : fakktest::ListDirectory( dir ) ) {
+            if ( Lower( name ) == part ) {
+                match = name;
+                break;
+            }
+        }
+        if ( match.empty() ) {
+            return false;
+        }
+        dir += "/" + match;
+        if ( slash == std::string::npos ) {
+            break;
+        }
+        start = slash + 1;
+    }
+    std::ifstream in( dir, std::ios::binary );
+    if ( !in ) {
+        return false;
+    }
+    out.assign( std::istreambuf_iterator<char>( in ), std::istreambuf_iterator<char>() );
+    return true;
+}
+
 bool ReadAny( const std::string &qpath, std::vector<unsigned char> &out )
 {
     State     &s   = S();
@@ -261,6 +296,11 @@ bool ReadAny( const std::string &qpath, std::vector<unsigned char> &out )
     if ( loose ) {
         out.assign( std::istreambuf_iterator<char>( loose ), std::istreambuf_iterator<char>() );
         return true;
+    }
+    for ( const std::string &root : s.extraRoots ) {
+        if ( ReadLooseIgnoringCase( root, key, out ) ) {
+            return true;
+        }
     }
     const fakk::PakFile  *pak   = nullptr;
     const fakk::PakEntry *entry = s.data ? s.data->find( key, &pak ) : nullptr;
@@ -550,8 +590,20 @@ void Reset()
     s.open.clear();
     s.configstrings.assign( MAX_CONFIGSTRINGS, std::string() );
     s.userinfo.clear();
+    s.extraRoots.clear();
     s.debugLines    = nullptr;
     s.numDebugLines = 0;
+}
+
+void AddLooseRoot( const std::string &dir )
+{
+    S().extraRoots.push_back( dir );
+}
+
+void NewMap()
+{
+    // SV_SpawnServer clears every configstring before the game spawns a map.
+    S().configstrings.assign( MAX_CONFIGSTRINGS, std::string() );
 }
 
 bool UseGameData( const std::string &fakkDir, std::string *error )

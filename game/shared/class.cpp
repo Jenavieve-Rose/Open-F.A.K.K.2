@@ -78,6 +78,7 @@
 // It is instanced in each one of these directories because of the way that SourceSafe works.
 //
 
+#include <stddef.h>
 #include <string.h>
 #include <stdio.h>
 #include <stdarg.h>
@@ -462,33 +463,34 @@ CLASS_DECLARATION( NULL, Class, NULL )
 
 #ifdef NDEBUG
 
+// Open-F.A.K.K.2: the size is kept in a header one alignment unit wide (Ritual
+// used one int, which left every object 4-byte aligned on 64-bit systems).
+enum { CLASS_HEADER = alignof( max_align_t ) };
+
 void * Class::operator new( size_t s )
 	{
-	int *p;
+	byte *p;
 
-	if ( s == 0 )
-		return NULL;
-
-	s += sizeof( int );
+	s += CLASS_HEADER;
 #if defined( GAME_DLL )
-	p = ( int * )gi.Malloc( s );
+	p = ( byte * )gi.Malloc( ( int )s );
 #elif defined( CGAME_DLL )
-	p = ( int * )cgi.Malloc( s );
+	p = ( byte * )cgi.Malloc( ( int )s );
 #else
-	p = ( int * )Z_TagMalloc( s, TAG_CLIENT );
+	p = ( byte * )Z_TagMalloc( s, TAG_CLIENT );
 #endif
-	*p = s;
-	totalmemallocated += s;
+	*( int * )p = ( int )s;
+	totalmemallocated += ( int )s;
 	numclassesallocated++;
-	return p + 1;
+	return p + CLASS_HEADER;
 	}
 
 void Class::operator delete( void *ptr )
 	{
-	int *p;
+	byte *p;
 
-	p = ( ( int * )ptr ) - 1;
-	totalmemallocated -= *p;
+	p = ( ( byte * )ptr ) - CLASS_HEADER;
+	totalmemallocated -= *( int * )p;
 	numclassesallocated--;
 #if defined( GAME_DLL )
 	gi.Free( p );

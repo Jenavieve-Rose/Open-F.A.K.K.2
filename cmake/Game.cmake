@@ -32,6 +32,13 @@ set(FAKK2_CGAME_SOURCES
     game/cgame/cg_swipe.cpp game/cgame/cg_testemitter.cpp game/cgame/cg_view.c
     game/cgame/script.cpp)
 
+# Ritual shipped Release builds: NDEBUG was defined, so the asserts that
+# retail maps trip (entity.cpp's world re-targeting, among others) were never
+# compiled, and Class::operator new used gi.Malloc. The game code builds that
+# way in every configuration; FAKK2_GAME_ASSERTS brings the asserts back for
+# debugging (docs/DEVIATIONS.md).
+option(FAKK2_GAME_ASSERTS "Compile Ritual's assert() calls into the game modules" OFF)
+
 # Each module's code is an object library: the module links it, and so does
 # fakkgametests (tests/game), which reaches Ritual's classes directly.
 function(fakk2_game_module target define own_dir)
@@ -39,6 +46,9 @@ function(fakk2_game_module target define own_dir)
     # The module's own folder first, so its headers win over shared/ ones.
     target_include_directories(${target}obj PUBLIC ${own_dir} game/shared)
     target_compile_definitions(${target}obj PUBLIC ${define})
+    if(NOT FAKK2_GAME_ASSERTS)
+        target_compile_definitions(${target}obj PUBLIC NDEBUG)
+    endif()
     set_target_properties(${target}obj PROPERTIES
         C_VISIBILITY_PRESET hidden
         CXX_VISIBILITY_PRESET hidden            # only GetGameAPI / GetCGameAPI are exported (T3.1)
@@ -70,7 +80,7 @@ if(FAKK2_BUILD_TESTS)
         tests/unit/fakktest.cpp tests/unit/TestSupport.cpp tests/unit/runner_main.cpp
         $<TARGET_OBJECTS:fgameobj>)
     target_include_directories(fakkgametests PRIVATE tests/unit tests/game game/fgame game/shared)
-    target_compile_definitions(fakkgametests PRIVATE GAME_DLL "FAKK2_SOURCE_DIR=\"${CMAKE_SOURCE_DIR}\"")
+    target_compile_definitions(fakkgametests PRIVATE GAME_DLL $<$<NOT:$<BOOL:${FAKK2_GAME_ASSERTS}>>:NDEBUG> "FAKK2_SOURCE_DIR=\"${CMAKE_SOURCE_DIR}\"")
     if(MINGW)
         target_compile_definitions(fakkgametests PRIVATE __USE_MINGW_ANSI_STDIO=1)
     endif()
