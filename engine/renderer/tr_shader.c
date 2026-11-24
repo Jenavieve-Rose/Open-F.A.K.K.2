@@ -24,6 +24,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 // tr_shader.c -- this file deals with the parsing and definition of shaders
 
 static char *s_shaderText;
+static int s_numShaderScripts;	// Open-F.A.K.K.2: .shader files read (r_loadallshaders)
 
 static const char *s_extensionOffset;
 static int s_extendedShader;
@@ -2249,6 +2250,12 @@ static int CollapseMultitexture( unsigned int st0bits, shaderStage_t *st0, shade
 		return 0;
 	}
 
+	// FAKK2: a stage with its own second texture (nextbundle) cannot become
+	// another stage's second or third bundle
+	if ( st1->explicitBundles ) {
+		return 0;
+	}
+
 	if ( st0->depthFragment || (st0->stateBits & GLS_ATEST_BITS) ) {
 		return 0;
 	}
@@ -3340,6 +3347,12 @@ static shader_t *FinishShader( void ) {
 
 	for ( i = 0; i < stage; i++ ) {
 		stages[ i ].numTexBundles = 1;
+		// FAKK2 nextbundle: the stage's own second texture, multiplied into
+		// the first (GL_MODULATE), as a collapsed pair would be
+		if ( stages[ i ].explicitBundles ) {
+			stages[ i ].numTexBundles = 2;
+			stages[ i ].mtEnv = GL_MODULATE;
+		}
 	}
 
 #ifdef USE_PMLIGHT
@@ -4374,6 +4387,7 @@ static void ScanAndLoadShaderFiles( void )
 		numShaderxFiles = MAX_SHADER_FILES;
 	}
 
+	s_numShaderScripts = numShaderFiles;
 	sum = 0;
 	sum += loadShaderBuffers( shaderxFiles, numShaderxFiles, xbuffers );
 	sum += loadShaderBuffers( shaderFiles, numShaderFiles, buffers );
@@ -4453,6 +4467,52 @@ static void ScanAndLoadShaderFiles( void )
 
 		SkipBracedSection(&p, 0);
 	}
+}
+
+
+/*
+====================
+R_LoadAllShaders_f
+
+Open-F.A.K.K.2 (suite T5.11): r_loadallshaders loads every shader the
+scripts define, without a lightmap and, with a world loaded, with its
+first lightmap, then creates every pipeline they need. Prints one line:
+r_loadallshaders scripts <n> shaders <n> pipelines <n>.
+====================
+*/
+void R_LoadAllShaders_f( void ) {
+	int		hash, i, pass, shaders = 0;
+	uint32_t	n;
+	const char	*p, *token;
+	char	name[MAX_QPATH];
+
+	for ( pass = 0; pass < 2; pass++ ) {
+		const int lightmap = pass == 0 ? LIGHTMAP_NONE : 0;
+		if ( pass == 1 && ( !tr.world || tr.numLightmaps <= 0 ) ) {
+			break;
+		}
+		for ( hash = 0; hash < MAX_SHADERTEXT_HASH; hash++ ) {
+			if ( !shaderTextHashTable[hash] ) {
+				continue;
+			}
+			for ( i = 0; shaderTextHashTable[hash][i]; i++ ) {
+				p = shaderTextHashTable[hash][i];
+				token = COM_ParseExt( &p, qtrue );
+				if ( !token[0] ) {
+					continue;
+				}
+				Q_strncpyz( name, token, sizeof( name ) );
+				if ( R_FindShader( name, lightmap, qtrue ) ) {
+					shaders++;
+				}
+			}
+		}
+	}
+	for ( n = 0; n < rbs.pipelines_count; n++ ) {
+		rb->compile_pipeline( n );
+	}
+	ri.Printf( PRINT_ALL, "r_loadallshaders scripts %d shaders %d pipelines %d\n", s_numShaderScripts, shaders,
+		(int)rbs.pipelines_count );
 }
 
 

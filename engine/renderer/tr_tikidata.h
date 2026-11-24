@@ -34,6 +34,7 @@ int         RT_SurfaceMaxVerts( const rtiki_t *m, int surf );
 int         RT_SurfaceMaxIndexes( const rtiki_t *m, int surf );
 int         RT_NumAnims( const rtiki_t *m );
 int         RT_AnimNumFrames( const rtiki_t *m, int anim );
+int         RT_AnimNumForName( const rtiki_t *m, const char *name ); // -1 if none
 void        RT_Bounds( const rtiki_t *m, float mins[3], float maxs[3] ); /* unscaled, as the .cik caches */
 float       RT_Radius( const rtiki_t *m );
 float       RT_Scale( const rtiki_t *m );                      /* the .tik scale */

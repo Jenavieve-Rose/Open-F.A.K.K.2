@@ -233,11 +233,44 @@ static void Fakkview_ViewModel_f( void )
 	VectorSet( m->angles, 0, (float)atof( Cmd_Argv( 5 ) ), 0 );
 	m->scale     = 1.0f;
 	m->fromMap   = qfalse;
-	m->anim      = Cmd_Argc() > 6 ? atoi( Cmd_Argv( 6 ) ) : 0;
+	m->anim      = 0;
 	m->time      = Cmd_Argc() > 7 ? (float)atof( Cmd_Argv( 7 ) ) : 0.0f;
 	if ( !m->handle ) {
 		Com_Printf( "viewmodel: %s did not load\n", m->name );
 		return;
+	}
+	if ( Cmd_Argc() > 6 ) {
+		// the animation: a number, an alias, or "auto" (the first with at
+		// least 10 frames, else the longest); with an alias or auto, time
+		// is a fraction of the animation, 0 to 1
+		const char *a = Cmd_Argv( 6 );
+		if ( a[0] >= '0' && a[0] <= '9' ) {
+			m->anim = atoi( a );
+		} else {
+			int i, frames, best = 0, bestFrames = 0, chosen = -1;
+			if ( !Q_stricmp( a, "auto" ) ) {
+				for ( i = 0; ( frames = re->ModelAnimNumFrames( m->handle, i ) ) >= 0; i++ ) {
+					if ( frames >= 10 ) {
+						chosen = i;
+						break;
+					}
+					if ( frames > bestFrames ) {
+						bestFrames = frames;
+						best = i;
+					}
+				}
+				m->anim = chosen >= 0 ? chosen : best;
+			} else {
+				m->anim = re->ModelAnimNumForName( m->handle, a );
+				if ( m->anim < 0 ) {
+					Com_Printf( "viewmodel: %s has no animation %s\n", m->name, a );
+					m->anim = 0;
+				}
+			}
+			frames  = re->ModelAnimNumFrames( m->handle, m->anim );
+			m->time = ( frames > 1 ? m->time * (float)( frames - 1 ) : 0.0f ) / 20.0f; // a frame, as a time at 20 fps
+			Com_DPrintf( "viewmodel %s anim %d frame %d of %d\n", m->name, m->anim, (int)( m->time * 20.0f ), frames );
+		}
 	}
 	fv.numModels++;
 }
@@ -670,6 +703,8 @@ static void Fakkview_AddModels( int time )
 		ent.oldanim        = m->anim;
 		ent.frame          = (short)( m->time * 20.0f ); // TIKI frames are indexed; the renderer reads the time
 		ent.oldframe       = ent.frame;
+		ent.crossblend_lerp       = -1.0f; // no cross-blend, as the client game says it (cg_modelanim.c)
+		ent.torso_crossblend_lerp = -1.0f;
 		ent.entityNumber   = i;
 		ent.shaderRGBA[0]  = ent.shaderRGBA[1] = ent.shaderRGBA[2] = ent.shaderRGBA[3] = 255;
 		ent.shaderTime     = 0;

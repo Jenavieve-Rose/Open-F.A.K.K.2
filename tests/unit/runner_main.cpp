@@ -23,9 +23,20 @@ void CountFailure(const char *file, int line, const std::string &message)
     std::fprintf(stderr, "%s:%d: error: %s\n", file, line, message.c_str());
 }
 
+// Names select suites or suite/test; a name starting with '-' leaves one out.
 bool Selected(const fakktest::TestCase &test, const std::set<std::string> &names)
 {
-    return names.empty() || names.count(test.suite) || names.count(test.suite + "/" + test.name);
+    bool anyIncluded = false;
+    for (const std::string &name : names) {
+        if (name[0] == '-') {
+            if (name.substr(1) == test.suite || name.substr(1) == test.suite + "/" + test.name) {
+                return false;
+            }
+        } else {
+            anyIncluded = true;
+        }
+    }
+    return !anyIncluded || names.count(test.suite) || names.count(test.suite + "/" + test.name);
 }
 
 } // namespace
@@ -87,7 +98,7 @@ int main(int argc, char **argv)
         std::fflush(stdout);
     }
     for (const std::string &name : names) {
-        if (!matchedNames.count(name)) {
+        if (name[0] != '-' && !matchedNames.count(name)) {
             std::fprintf(stderr, "fakktests: no test or suite named %s\n", name.c_str());
             return 1;
         }

@@ -335,6 +335,25 @@ void R_ModelBounds( qhandle_t handle, vec3_t mins, vec3_t maxs ) {
 
 /*
 ====================
+R_ModelAnimNumForName, R_ModelAnimNumFrames
+====================
+*/
+int R_ModelAnimNumForName( qhandle_t handle, const char *name ) {
+	const model_t *model = R_GetModelByHandle( handle );
+	return ( model->type == MOD_TIKI && model->tiki ) ? RT_AnimNumForName( model->tiki, name ) : -1;
+}
+
+int R_ModelAnimNumFrames( qhandle_t handle, int anim ) {
+	const model_t *model = R_GetModelByHandle( handle );
+	if ( model->type != MOD_TIKI || !model->tiki || anim < 0 || anim >= RT_NumAnims( model->tiki ) ) {
+		return -1;
+	}
+	return RT_AnimNumFrames( model->tiki, anim );
+}
+
+
+/*
+====================
 R_ModelRadius
 ====================
 */

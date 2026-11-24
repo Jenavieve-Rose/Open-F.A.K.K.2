@@ -1411,6 +1411,9 @@ extern	cvar_t	*r_offsetFactor;
 extern	cvar_t	*r_offsetUnits;
 
 extern	cvar_t	*r_fullbright;					// avoid lightmap pass
+void R_LoadAllShaders_f( void );
+int R_ModelAnimNumForName( qhandle_t handle, const char *name );
+int R_ModelAnimNumFrames( qhandle_t handle, int anim );
 extern	cvar_t	*r_farplane_nofog;				// FAKK2: no distance fog (debugging)
 extern	cvar_t	*r_lightmap;					// render lightmaps only
 extern	cvar_t	*r_vertexLight;					// vertex lighting mode for better performance

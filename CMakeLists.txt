@@ -241,8 +241,15 @@ if(FAKK2_BUILD_TESTS)
     fakk2_link_engine(fakktests fakknullinput)
     add_dependencies(fakktests fakkded)
     fakk2_test_warnings(fakktests)
-    add_test(NAME unit COMMAND fakktests)
+    # Suite T5 (RendererTests) opens windows and needs a GPU: CTest's
+    # "renderer" test, where fakkview is built (cmake/Renderer.cmake)
+    add_test(NAME unit COMMAND fakktests -RendererTests)
     set_tests_properties(unit PROPERTIES TIMEOUT 1800)
+    if(TARGET fakkview)
+        add_dependencies(fakktests fakkview)
+        add_test(NAME renderer COMMAND fakktests RendererTests)
+        set_tests_properties(renderer PROPERTIES TIMEOUT 14400 LABELS "window;gpu")
+    endif()
     # T2.16, headless part: fakkded boots to its console and quits. A
     # synthetic data folder (one default.cfg, no retail bytes) stands in for
     # the game data, so the test runs on every CI machine.

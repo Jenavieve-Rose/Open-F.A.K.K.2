@@ -739,6 +739,7 @@ static void R_Register( void )
 	ri.Cmd_AddCommand( "gfxinfo", GfxInfo_f );
 	ri.Cmd_AddCommand( "vkinfo", VkInfo_f );
 	ri.Cmd_AddCommand( "r_resources", R_Resources_f );
+	ri.Cmd_AddCommand( "r_loadallshaders", R_LoadAllShaders_f );
 
 	//
 	// temporary latched variables that can only change over a restart
@@ -1180,6 +1181,7 @@ static void RE_Shutdown( refShutdownCode_t code ) {
 	ri.Cmd_RemoveCommand( "shaderstate" );
 	ri.Cmd_RemoveCommand( "vkinfo" );
 	ri.Cmd_RemoveCommand( "r_resources" );
+	ri.Cmd_RemoveCommand( "r_loadallshaders" );
 
 	//if ( tr.registered ) {
 		//R_IssuePendingRenderCommands();
@@ -1322,6 +1324,8 @@ refexport_t *GetRefAPI( int apiVersion, refimport_t *rimp, rbKind_t kind ) {
 	re.MarkFragments = R_MarkFragments;
 	re.ModelBounds = R_ModelBounds;
 	re.ModelRadius = R_ModelRadius;
+	re.ModelAnimNumForName = R_ModelAnimNumForName;
+	re.ModelAnimNumFrames = R_ModelAnimNumFrames;
 	re.GetEntityToken = RE_GetEntityToken;
 	re.inPVS = R_inPVS;
 	re.RemapShader = RE_RemapShader;

@@ -2,6 +2,8 @@
 // Open-F.A.K.K.2 - tr_tikidata.h: TIKI models for the renderer (chunk 5.6).
 #include "tr_tikidata.h"
 
+#include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
@@ -261,6 +263,20 @@ const char *RT_SurfaceShader(const rtiki_t *m, int s, int skin)
 const char *RT_TagName(const rtiki_t *m, int tag)
 {
     return (tag >= 0 && size_t(tag) < m->t.tags.size()) ? m->t.tags[size_t(tag)].c_str() : "";
+}
+
+int RT_AnimNumForName(const rtiki_t *m, const char *name)
+{
+    for (size_t i = 0; i < m->t.def.anims.size(); ++i) {
+        const std::string &alias = m->t.def.anims[i].alias;
+        if (alias.size() == std::strlen(name) &&
+            std::equal(alias.begin(), alias.end(), name, [](char a, char b) {
+                return std::tolower(static_cast<unsigned char>(a)) == std::tolower(static_cast<unsigned char>(b));
+            })) {
+            return int(i);
+        }
+    }
+    return -1;
 }
 
 int RT_AnimNumFrames(const rtiki_t *m, int anim)
