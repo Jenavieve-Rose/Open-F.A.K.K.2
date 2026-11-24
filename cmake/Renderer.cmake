@@ -59,7 +59,6 @@ if(APPLE)
                 -DVARIANTS=${CMAKE_SOURCE_DIR}/engine/renderer_vk/shaders/variants.txt
                 -DSPV=${FAKK2_SPIRV_DIR}/shaders/spirv -DOUT=${FAKK2_MSL_DIR}
                 -P ${CMAKE_SOURCE_DIR}/cmake/msl.cmake
-        COMMAND "${CMAKE_COMMAND}" -E copy "${FAKK2_MSL_DIR}/fakk2.metallib" "${CMAKE_BINARY_DIR}/fakk2.metallib"
         DEPENDS "${FAKK2_SPIRV_DIR}/shaders/spirv/modules.stamp" engine/renderer_vk/shaders/variants.txt cmake/msl.cmake
         COMMENT "Converting the SPIR-V to Metal and building fakk2.metallib")
     add_custom_target(fakkmsl DEPENDS "${FAKK2_MSL_DIR}/fakk2.metallib")
@@ -78,3 +77,9 @@ target_include_directories(fakkview PRIVATE engine/client)
 target_link_libraries(fakkview PRIVATE fakkrenderer)
 fakk2_link_engine(fakkview fakksdl)
 fakk2_engine_warnings(fakkview)
+if(APPLE)
+    # the Metal shaders beside the program, wherever the generator puts it
+    add_custom_command(TARGET fakkview POST_BUILD
+        COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${FAKK2_MSL_DIR}/fakk2.metallib" "$<TARGET_FILE_DIR:fakkview>/fakk2.metallib"
+        COMMENT "Copying fakk2.metallib beside fakkview")
+endif()

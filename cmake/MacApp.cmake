@@ -92,6 +92,11 @@ else()
     message(STATUS "Vulkan headers not found: the Vulkan probe (T0.11) is left out")
 endif()
 
+# Suite T5 (RendererTests.cpp) runs fakkview from beside the bundle.
+if(TARGET fakkview)
+    add_dependencies(OpenFAKK2Tests fakkview)
+endif()
+
 # UI tests of the app shell (T0.8).
 add_library(OpenFAKK2UITests MODULE tests/ui/AppShellUITests.m)
 set_target_properties(OpenFAKK2UITests PROPERTIES
