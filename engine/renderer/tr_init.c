@@ -185,8 +185,7 @@ int		max_polyverts;
 
 // for modular renderer
 
-
-
+static rbKind_t		rbKind;		// the back end GetRefAPI chose
 
 /*
 ** InitOpenGL
@@ -211,8 +210,8 @@ static void InitOpenGL( void )
 
 	if ( glConfig.vidWidth == 0 )
 	{
-		// The SDL 3 window, with a Vulkan surface (engine/sdl).
-		if ( !ri.Window_Init( &glConfig, RB_VULKAN ) ) {
+		// The SDL 3 window, with a Vulkan surface or a Metal layer (engine/sdl).
+		if ( !ri.Window_Init( &glConfig, rbKind ) ) {
 			ri.Error( ERR_FATAL, "Could not open the game window" );
 		}
 
@@ -1207,7 +1206,6 @@ static void RE_EndRegistration( void ) {
 
 
 const rbBackEnd_t	*rb;		// the drawing back end (rb_api.h)
-static rbKind_t		rbKind;
 
 rbKind_t RE_BackEnd( void ) {
 	return rbKind;

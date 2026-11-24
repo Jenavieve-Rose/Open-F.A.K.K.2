@@ -46,6 +46,32 @@ if(WIN32)
     target_compile_definitions(fakkrenderer PRIVATE _CRT_SECURE_NO_WARNINGS)
 endif()
 
+# The Metal back end (chunks 5.12-5.15): the same SPIR-V converted to MSL by
+# SPIRV-Cross and built into fakk2.metallib (cmake/msl.cmake), placed beside
+# the programs.
+if(APPLE)
+    find_program(FAKK2_SPIRV_CROSS spirv-cross REQUIRED)
+    find_program(FAKK2_XCRUN xcrun REQUIRED)
+    set(FAKK2_MSL_DIR "${CMAKE_BINARY_DIR}/msl")
+    add_custom_command(
+        OUTPUT "${FAKK2_MSL_DIR}/mtl_bindings.c" "${FAKK2_MSL_DIR}/fakk2.metallib"
+        COMMAND "${CMAKE_COMMAND}" -DSPIRV_CROSS=${FAKK2_SPIRV_CROSS} -DXCRUN=${FAKK2_XCRUN}
+                -DVARIANTS=${CMAKE_SOURCE_DIR}/engine/renderer_vk/shaders/variants.txt
+                -DSPV=${FAKK2_SPIRV_DIR}/shaders/spirv -DOUT=${FAKK2_MSL_DIR}
+                -P ${CMAKE_SOURCE_DIR}/cmake/msl.cmake
+        COMMAND "${CMAKE_COMMAND}" -E copy "${FAKK2_MSL_DIR}/fakk2.metallib" "${CMAKE_BINARY_DIR}/fakk2.metallib"
+        DEPENDS "${FAKK2_SPIRV_DIR}/shaders/spirv/modules.stamp" engine/renderer_vk/shaders/variants.txt cmake/msl.cmake
+        COMMENT "Converting the SPIR-V to Metal and building fakk2.metallib")
+    add_custom_target(fakkmsl DEPENDS "${FAKK2_MSL_DIR}/fakk2.metallib")
+    add_dependencies(fakkmsl fakkspirv)
+    target_sources(fakkrenderer PRIVATE engine/renderer_mtl/mtl.m "${FAKK2_MSL_DIR}/mtl_bindings.c")
+    set_source_files_properties(engine/renderer_mtl/mtl.m PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+    target_include_directories(fakkrenderer PRIVATE engine/renderer_mtl)
+    target_compile_definitions(fakkrenderer PRIVATE FAKK2_METAL)
+    target_link_libraries(fakkrenderer PUBLIC "-framework Metal" "-framework QuartzCore" "-framework Foundation")
+    add_dependencies(fakkrenderer fakkmsl)
+endif()
+
 # The engine side of the interface (engine/client) and the program.
 add_executable(fakkview tools/fakkview/fakkview.c engine/client/cl_renderer.c tools/sdlsmoke/client_seam.c)
 target_include_directories(fakkview PRIVATE engine/client)

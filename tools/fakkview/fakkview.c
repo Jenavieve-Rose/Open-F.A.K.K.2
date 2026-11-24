@@ -478,7 +478,8 @@ static void Fakkview_Init( void )
 	Cmd_AddCommand( "viewsky", Fakkview_ViewSky_f );
 	Cmd_AddCommand( "viewentities", Fakkview_ViewEntities_f );
 
-	if ( !CLR_Start( Fakkview_BackEnd() ) ) {
+	// Metal where asked for and built; Vulkan otherwise (chunk 5.15)
+	if ( !CLR_Start( Fakkview_BackEnd() ) && ( Fakkview_BackEnd() == RB_VULKAN || !CLR_Start( RB_VULKAN ) ) ) {
 		Com_Error( ERR_FATAL, "fakkview: the renderer did not start" );
 	}
 	fv.started = qtrue;
