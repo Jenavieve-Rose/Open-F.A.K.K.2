@@ -31,17 +31,24 @@ std::string Lower(std::string s)
     return s;
 }
 
+// The engine's Q_stricmp: letters compared in upper case, so '_' sorts after
+// them. The order matters: it is the animations' numbering, which saves and
+// the .cik caches carry.
 int CompareNoCase(const std::string &a, const std::string &b)
 {
     const size_t n = std::min(a.size(), b.size());
     for (size_t i = 0; i < n; ++i) {
-        const int ca = std::tolower(static_cast<unsigned char>(a[i]));
-        const int cb = std::tolower(static_cast<unsigned char>(b[i]));
+        int ca = static_cast<unsigned char>(a[i]);
+        int cb = static_cast<unsigned char>(b[i]);
         if (ca != cb) {
-            return ca - cb;
+            ca = (ca >= 'a' && ca <= 'z') ? ca - ('a' - 'A') : ca;
+            cb = (cb >= 'a' && cb <= 'z') ? cb - ('a' - 'A') : cb;
+            if (ca != cb) {
+                return ca < cb ? -1 : 1;
+            }
         }
     }
-    return int(a.size()) - int(b.size());
+    return a.size() == b.size() ? 0 : (a.size() < b.size() ? -1 : 1);
 }
 
 void AddBounds(LoadedTiki &m, const float b[2][3], bool &first)
