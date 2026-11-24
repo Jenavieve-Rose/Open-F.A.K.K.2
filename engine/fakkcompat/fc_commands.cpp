@@ -174,7 +174,7 @@ void ImportExercise_f( void )
 void TraceBox_f( void )
 {
     if ( Cmd_Argc() < 11 ) {
-        Com_Printf( "usage: tracebox x y z minx miny minz maxx maxy maxz drop [passent]\n" );
+        Com_Printf( "usage: tracebox x y z minx miny minz maxx maxy maxz drop [passent [dx dy [contentmask]]]\n" );
         return;
     }
     vec3_t start, mins, maxs, end;
@@ -186,8 +186,13 @@ void TraceBox_f( void )
     VectorCopy( start, end );
     end[ 2 ] -= float( atof( Cmd_Argv( 10 ) ) );
     const int pass = Cmd_Argc() > 11 ? atoi( Cmd_Argv( 11 ) ) : ENTITYNUM_NONE;
+    if ( Cmd_Argc() > 13 ) {   // a horizontal move as well
+        end[ 0 ] += float( atof( Cmd_Argv( 12 ) ) );
+        end[ 1 ] += float( atof( Cmd_Argv( 13 ) ) );
+    }
+    const int mask = Cmd_Argc() > 14 ? atoi( Cmd_Argv( 14 ) ) : CONTENTS_SOLID;   // MASK_SOLID by default
     trace_t   tr;
-    SV_Trace( &tr, start, mins, maxs, end, pass, CONTENTS_SOLID, qfalse );   // MASK_SOLID
+    SV_Trace( &tr, start, mins, maxs, end, pass, mask, qfalse );
     const char *model = "";
     if ( tr.entityNum >= 0 && tr.entityNum < ENTITYNUM_MAX_NORMAL ) {
         model = sv.configstrings[ CS_MODELS + SV_GentityNum( tr.entityNum )->s.modelindex ];

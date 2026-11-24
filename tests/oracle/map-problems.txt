@@ -1,0 +1,28 @@
+# Open-F.A.K.K.2 map sweep (suites T4.3, T4.4): every problem the 49 retail and 32
+# example maps print while loading and running 600 idle frames (numbers as N).
+# Each is a defect of the shipped data, reviewed in docs/audit-phase4.md: missing
+# models (item_healthmush_glowing.tik, weapon_Flamethrower's), script calls to events
+# the shipped game lacks (maf208, bcl_escape), targets a map does not have, and
+# degenerate patches. An unknown classname, a script error or a missing model that
+# is not listed here fails the test.
+bcl_escape: Event 'make_static' does not exist.
+cemetery: ::SendCommandToSlaves : Could not find target $gruff_teleport in world.
+fakkhouse: monster_generic::SurfaceCommand : group materialN not found.
+fakkhouse_demo: monster_generic::SurfaceCommand : group materialN not found.
+homes1_fullvis: world was re-targeted with targetname cart_model_clip
+homes1_fullvis: StartThread::Null game script
+homes1_fullvis: trigger_once::StartThread : Null game script
+homes2good: ::SendCommandToSlaves : Could not find target $pipesguyN in world.
+homes2good: monster_generic::SurfaceCommand : group  not found.
+maf208: WARNING: CM_PatchCollideFromGrid: Degenerate patch - no facets (N N N)-(N N N)
+maf208: Event 'edgeTriggerable' does not exist.
+maf208: Event 'spot' does not exist.
+maf208: Unknown means of death - instant
+maf211: maps/mafN_precache.scr(N): 'cache' :
+maf211: Index N out of range.
+mp_cemetery: Classname weapon_Flamethrower' used, but no model was set, using Object.
+mp_cemetery: StartThread::Null game script
+zoo: TIKI: models/item_healthmush_glowing.tik: tiki: cannot read models/item_healthmush_glowing.tik
+zoo: Classname Health_MushroomGlowing used, but TIKI was not valid, using Object.
+example/zoo: TIKI: models/item_healthmush_glowing.tik: tiki: cannot read models/item_healthmush_glowing.tik
+example/zoo: Classname Health_MushroomGlowing used, but TIKI was not valid, using Object.

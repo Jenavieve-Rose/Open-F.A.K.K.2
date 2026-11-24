@@ -43,7 +43,9 @@
  *   runframes <n>         runs n server frames now, independent of the clock
  *   statehash             a hash of every entity's state and the player's
  *                         state, for determinism checks
- *   sv_seed <n>           a fixed random seed for ge->Init (0: the clock)
+ *   sv_seed <n>           a fixed random seed for ge->Init and after a
+ *                         load (0: the clock)
+ *   reseed                restarts rand() from sv_seed, as a load does
  *   sv_manualframes 1     the clock runs no game frames; only runframes
  *                         does, so a scripted session is frame-exact
  */
@@ -52,6 +54,7 @@
 #include "../fakkcompat/fakkcompat.h"
 
 #include <math.h>
+#include <stdlib.h>
 #include <stddef.h>
 #include <time.h>
 
@@ -198,12 +201,15 @@ static void SV_ConnectLocalClient( qboolean firstTime ) {
 		return;		// a network player holds slot 0
 	}
 
+	// a new engine-side client when there is none; firstTime is the game's
+	// to know: false keeps the client data a load restored ("if there is
+	// already a body waiting for us (a loadgame), just take it",
+	// G_ClientConnect), in a new process as in a running one
 	if ( firstTime || cl->state == CS_FREE ) {
 		Com_Memset( cl, 0, sizeof( *cl ) );
 		cl->netchan.remoteAddress.type = NA_BOT;
 		Q_strncpyz( cl->userinfo, "\\name\\Julie\\rate\\25000\\snaps\\20", sizeof( cl->userinfo ) );
 		Q_strncpyz( cl->name, "Julie", sizeof( cl->name ) );
-		firstTime = qtrue;
 	}
 	cl->state = CS_CONNECTED;
 	cl->gentity = SV_GentityNum( 0 );
@@ -586,6 +592,13 @@ static qboolean SV_SpawnLevel( const char *server, spawnMode_t mode, const char 
 
 	SV_ConnectLocalClient( mode == SPAWN_NEWGAME ? qtrue : qfalse );
 
+	// saves hold no random state (nor did retail's): with a fixed seed the
+	// game's rand() restarts from it once a loaded level is ready, as
+	// "reseed" does in a run that was not interrupted (suite T4.5)
+	if ( mode == SPAWN_LOADGAME && sv_seed->integer ) {
+		srand( (unsigned)sv_seed->integer );
+	}
+
 	Q_strncpyz( svs.gameName, "current", sizeof( svs.gameName ) );
 	Com_Printf( "------ Server Initialization Complete ------\n" );
 	return qtrue;
@@ -869,6 +882,10 @@ static unsigned int HashPlayerState( unsigned int h, const playerState_t *in ) {
 	int				i;
 
 	ps.groundTrace.ent = NULL;
+	// the base the client's command angles are added to: a load re-bases it
+	// on the reconnecting client's zeroed angles (G_ClientBegin), with the
+	// same view angles, which are hashed
+	Com_Memset( ps.delta_angles, 0, sizeof( ps.delta_angles ) );
 	Com_Memset( ps.inventory_name_index, 0, sizeof( ps.inventory_name_index ) );
 	Com_Memset( ps.ammo_name_index, 0, sizeof( ps.ammo_name_index ) );
 	Quantize( ps.origin, 3, 100.0f );
@@ -964,11 +981,12 @@ static void SV_StateHashVerbose( void ) {
 		hs = HashEntityState( 2166136261u, &ent->s );
 		hc = HashCollision( 2166136261u, ent );
 		Com_Printf( "stateentity %i name %s model %i state %08x collision %08x origin %.3f %.3f %.3f anim %i frame %i"
-			" linked %i contents %i svflags %i solid %i size %.2f %.2f %.2f %.2f %.2f %.2f angles %.3f %.3f %.3f\n", i,
+			" linked %i contents %i svflags %i solid %i size %.2f %.2f %.2f %.2f %.2f %.2f angles %.3f %.3f %.3f loop %i %s\n", i,
 			sv.configstrings[ CS_MODELS + ent->s.modelindex ], ent->s.modelindex, hs, hc, ent->currentOrigin[ 0 ], ent->currentOrigin[ 1 ], ent->currentOrigin[ 2 ],
 			ent->s.anim, ent->s.frame, ent->linked, ent->contents, ent->svFlags, ent->solid,
 			ent->mins[ 0 ], ent->mins[ 1 ], ent->mins[ 2 ], ent->maxs[ 0 ], ent->maxs[ 1 ], ent->maxs[ 2 ],
-			ent->currentAngles[ 0 ], ent->currentAngles[ 1 ], ent->currentAngles[ 2 ] );
+			ent->currentAngles[ 0 ], ent->currentAngles[ 1 ], ent->currentAngles[ 2 ], ent->s.loopSound,
+			ent->s.loopSound > 0 && ent->s.loopSound < MAX_SOUNDS ? sv.configstrings[ CS_SOUNDS + ent->s.loopSound ] : "" );
 	}
 	if ( Cmd_Argc() > 2 ) {
 		const gentity_t	*ent = SV_GentityNum( atoi( Cmd_Argv( 2 ) ) );
@@ -989,7 +1007,7 @@ static void SV_StateHashVerbose( void ) {
 			size_t n = sizeof( ps ) - off < 64 ? sizeof( ps ) - off : 64;
 			Com_Printf( "stateplayer %04x %08x\n", (unsigned)off, Hash( 2166136261u, p + off, n ) );
 		}
-		for ( off = 0x200; off < 0x280 && off + 4 <= sizeof( ps ); off += 4 ) {
+		for ( off = 0; off + 4 <= sizeof( ps ); off += 4 ) {
 			Com_Printf( "playerbytes %04x %02x%02x%02x%02x\n", (unsigned)off, p[ off ], p[ off + 1 ], p[ off + 2 ], p[ off + 3 ] );
 		}
 	}
@@ -1028,6 +1046,19 @@ static void SV_StateHash_f( void ) {
 
 /*
 ==================
+SV_Reseed_f
+
+The game module's rand() is the C library's, shared with the engine on every
+platform this project builds (one C runtime per process), so seeding here
+seeds the game.
+==================
+*/
+static void SV_Reseed_f( void ) {
+	srand( (unsigned)sv_seed->integer );
+}
+
+/*
+==================
 SV_AddLevelCommands
 ==================
 */
@@ -1047,6 +1078,7 @@ void SV_AddLevelCommands( void ) {
 	Cmd_AddCommand( "replay_play", SV_ReplayPlay_f );
 	Cmd_AddCommand( "runframes", SV_RunFrames_f );
 	Cmd_AddCommand( "statehash", SV_StateHash_f );
+	Cmd_AddCommand( "reseed", SV_Reseed_f );
 	FC_AddCommands();
 }
 

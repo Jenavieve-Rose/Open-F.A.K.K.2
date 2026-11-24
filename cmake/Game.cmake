@@ -165,3 +165,8 @@ if(FAKK2_BUILD_TESTS)
                          -DOBJDUMP=${CMAKE_OBJDUMP} -P ${CMAKE_SOURCE_DIR}/cmake/check-exports.cmake)
     endforeach()
 endif()
+
+# fakktests runs fakkded, which loads fgame from beside it (suite T4).
+if(TARGET fakktests)
+    add_dependencies(fakktests fgame)
+endif()
