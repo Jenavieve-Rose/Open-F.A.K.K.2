@@ -217,6 +217,13 @@ if(FAKK2_BUILD_SDL)
 endif()
 
 # ---------------------------------------------------------------------------
+# The renderer and fakkview (phase 5)
+
+if(FAKK2_BUILD_SDL)
+    include(cmake/Renderer.cmake)
+endif()
+
+# ---------------------------------------------------------------------------
 # Tests
 
 if(FAKK2_BUILD_TESTS)

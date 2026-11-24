@@ -30,6 +30,7 @@
 #include "fakk/skeletal.h"
 #include "fakk/tan.h"
 #include "fakk/tiki.h"
+#include "fakk/tikimodel.h"
 
 #include <cmath>
 #include <map>
@@ -38,29 +39,10 @@
 namespace fc {
 namespace {
 
-struct Anim {
-    std::unique_ptr<fakk::SkaAnim> ska;
-    std::unique_ptr<fakk::TanModel> tan;
-    // Server commands with special frames resolved: frame >= 0 or one of
-    // TIKI_FRAME_CMD_ENTRY / EXIT / EVERY_FRAME.
-    std::vector<fakk::TikiCommand> commands;
-};
-
-struct Model {
-    std::string        name;   // the configstring it was loaded from
-    bool               tiki = false;
-    fakk::TikiModel    def;
-    bool               skeletal = false;
-    fakk::SkbModel     skb;
-    std::vector<Anim>  anims;
-    std::vector<fakk::TikiCommand> init;
-    std::vector<std::string> surfaces;
-    std::vector<int32_t>     surfaceFlags;
-    std::vector<int32_t>     surfaceSkins;
-    std::vector<std::string> tags;
-    float              mins[3] = {0, 0, 0};
-    float              maxs[3] = {0, 0, 0};
-};
+// Loaded through engine/formats (fakk::LoadTikiModel), which the renderer
+// shares, so both number animations and size models alike.
+using Anim  = fakk::TikiAnimData;
+using Model = fakk::LoadedTiki;
 
 // A configstring slot's model and the level's alias list for it. The loaded
 // data is shared and outlives the level (g_loaded), as the original engine's
@@ -86,12 +68,6 @@ std::string Lower( std::string s )
     return s;
 }
 
-bool EndsWith( const std::string &s, const char *suffix )
-{
-    const size_t n = strlen( suffix );
-    return s.size() >= n && s.compare( s.size() - n, n, suffix ) == 0;
-}
-
 const char *ConfigName( int index )
 {
     if ( index <= 0 || index >= MAX_MODELS ) {
@@ -101,166 +77,12 @@ const char *ConfigName( int index )
     return ( name && name[ 0 ] ) ? name : nullptr;
 }
 
-void AddBounds( Model &m, const float b[ 2 ][ 3 ], bool &first )
-{
-    for ( int i = 0; i < 3; i++ ) {
-        if ( first || b[ 0 ][ i ] < m.mins[ i ] ) {
-            m.mins[ i ] = b[ 0 ][ i ];
-        }
-        if ( first || b[ 1 ][ i ] > m.maxs[ i ] ) {
-            m.maxs[ i ] = b[ 1 ][ i ];
-        }
-    }
-    first = false;
-}
-
-// The .tik server commands of one animation, with "first", "last", "end"
-// resolved against its frame count (openmohaa's TIKI_FixFrameNum).
-std::vector<fakk::TikiCommand> ResolveCommands( const std::vector<fakk::TikiCommand> &list, int numFrames,
-                                                const std::string &model, const std::string &alias )
-{
-    std::vector<fakk::TikiCommand> out;
-    for ( fakk::TikiCommand cmd : list ) {
-        if ( cmd.frame == fakk::kTikiFrameLast || cmd.frame == fakk::kTikiFrameEnd ) {
-            cmd.frame = numFrames > 0 ? numFrames - 1 : 0;
-        } else if ( cmd.frame >= numFrames && numFrames > 0 ) {
-            Com_DPrintf( "TIKI: frame %d of %s in %s is past its %d frames\n", cmd.frame, alias.c_str(),
-                         model.c_str(), numFrames );
-            cmd.frame = 0;
-        }
-        out.push_back( cmd );
-    }
-    return out;
-}
-
 void Load( Model &m )
 {
-    const std::string name = Lower( m.name );
-    if ( !EndsWith( name, ".tik" ) ) {
-        return;   // a brush model ("*3"), sprite or other non-TIKI model
-    }
-
     auto reader = []( const std::string &path, std::string &text ) { return ReadGameFile( path, text ); };
-    std::string error;
-    if ( !fakk::ParseTiki( name, reader, m.def, &error ) ) {
-        Com_DPrintf( "TIKI: %s: %s\n", name.c_str(), error.c_str() );
-        return;
-    }
-    m.tiki = true;
-
-    std::string bytes;
-    if ( !m.def.skelModel.empty() ) {
-        if ( ReadGameFile( m.def.skelModel, bytes ) &&
-             fakk::LoadSkb( reinterpret_cast<const uint8_t *>( bytes.data() ), bytes.size(), m.skb, &error ) ) {
-            m.skeletal = true;
-            for ( const fakk::SkelSurface &s : m.skb.surfaces ) {
-                m.surfaces.push_back( s.name );
-            }
-            for ( const fakk::SkelBone &b : m.skb.bones ) {
-                m.tags.push_back( b.name );
-            }
-        } else {
-            Com_DPrintf( "TIKI: %s: skeleton %s: %s\n", name.c_str(), m.def.skelModel.c_str(), error.c_str() );
-        }
-    }
-
-    // Retail numbers animations in alias order, not file order: the .cik
-    // caches Ritual's tools compiled list them sorted, and saves and
-    // entityState_t carry those numbers (a holstered weapon_flashbang saved
-    // in anim 1, "idle", would otherwise replay "fire" and its shoot command).
-    std::stable_sort( m.def.anims.begin(), m.def.anims.end(), []( const fakk::TikiAnim &a, const fakk::TikiAnim &b ) {
-        return Q_stricmp( a.alias.c_str(), b.alias.c_str() ) < 0;
-    } );
-
-    bool firstBounds = true;
-    m.anims.resize( m.def.anims.size() );
-    for ( size_t i = 0; i < m.def.anims.size(); i++ ) {
-        const fakk::TikiAnim &def  = m.def.anims[ i ];
-        Anim                 &anim = m.anims[ i ];
-        int                   numFrames = 0;
-        if ( ReadGameFile( def.file, bytes ) ) {
-            const auto *data = reinterpret_cast<const uint8_t *>( bytes.data() );
-            if ( m.skeletal ) {
-                auto ska = std::make_unique<fakk::SkaAnim>();
-                if ( fakk::LoadSka( data, bytes.size(), *ska, &error ) && !ska->frames.empty() ) {
-                    for ( const fakk::SkaFrame &f : ska->frames ) {
-                        AddBounds( m, f.bounds, firstBounds );
-                    }
-                    numFrames = int( ska->frames.size() );
-                    anim.ska  = std::move( ska );
-                }
-            } else {
-                auto tan = std::make_unique<fakk::TanModel>();
-                if ( fakk::LoadTan( data, bytes.size(), *tan, &error ) && !tan->frames.empty() ) {
-                    for ( const fakk::TanFrame &f : tan->frames ) {
-                        AddBounds( m, f.bounds, firstBounds );
-                    }
-                    if ( m.surfaces.empty() && m.tags.empty() ) {
-                        for ( const fakk::TanSurface &s : tan->surfaces ) {
-                            m.surfaces.push_back( s.name );
-                        }
-                        for ( const fakk::TanTag &t : tan->tags ) {
-                            m.tags.push_back( t.name );
-                        }
-                    }
-                    numFrames = int( tan->frames.size() );
-                    anim.tan  = std::move( tan );
-                }
-            }
-        }
-        if ( !numFrames ) {
-            Com_DPrintf( "TIKI: %s: animation %s (%s) did not load\n", name.c_str(), def.alias.c_str(),
-                         def.file.c_str() );
-        }
-        anim.commands = ResolveCommands( def.server, numFrames ? numFrames : 1, name, def.alias );
-    }
-
-    // Retail leaves out an animation whose file does not load, so the ones
-    // after it move down a number: gruff.tik's cache has no sit_gesture1,
-    // whose .ska is missing from the retail data.
-    for ( size_t i = m.anims.size(); i-- > 0; ) {
-        if ( !m.anims[ i ].ska && !m.anims[ i ].tan ) {
-            m.anims.erase( m.anims.begin() + std::ptrdiff_t( i ) );
-            m.def.anims.erase( m.def.anims.begin() + std::ptrdiff_t( i ) );
-        }
-    }
-
-    // openmohaa's sanity limit on absurd bounds
-    const float size = std::sqrt( ( m.maxs[ 0 ] - m.mins[ 0 ] ) * ( m.maxs[ 0 ] - m.mins[ 0 ] ) +
-                                  ( m.maxs[ 1 ] - m.mins[ 1 ] ) * ( m.maxs[ 1 ] - m.mins[ 1 ] ) +
-                                  ( m.maxs[ 2 ] - m.mins[ 2 ] ) * ( m.maxs[ 2 ] - m.mins[ 2 ] ) );
-    if ( firstBounds || size > 100000.0f ) {
-        for ( int i = 0; i < 3; i++ ) {
-            m.mins[ i ] = -4;
-            m.maxs[ i ] = 4;
-        }
-    } else {
-        // The .tik "origin" moves the model, so its box: the .cik caches
-        // hold the frames' union plus the origin, unscaled (obj_bowl.tik's
-        // "origin 0 0 .5" lifts its box half a unit).
-        for ( int i = 0; i < 3; i++ ) {
-            m.mins[ i ] += m.def.origin[ i ];
-            m.maxs[ i ] += m.def.origin[ i ];
-        }
-    }
-
-    // Surface flags and skin counts from the .tik "surface" lines: a line
-    // names one surface, or "all"; later lines change earlier ones.
-    m.surfaceFlags.assign( m.surfaces.size(), 0 );
-    m.surfaceSkins.assign( m.surfaces.size(), 0 );
-    for ( const fakk::TikiSurface &s : m.def.surfaces ) {
-        for ( size_t i = 0; i < m.surfaces.size(); i++ ) {
-            if ( Q_stricmp( s.name.c_str(), "all" ) && Q_stricmp( s.name.c_str(), m.surfaces[ i ].c_str() ) ) {
-                continue;
-            }
-            m.surfaceFlags[ i ] = ( m.surfaceFlags[ i ] | s.setFlags ) & ~s.clearFlags;
-            if ( !s.shaders.empty() ) {
-                m.surfaceSkins[ i ] = int32_t( s.shaders.size() );
-            }
-        }
-    }
-
-    m.init = m.def.initServer;
+    auto log    = []( const std::string &message ) { Com_DPrintf( "%s\n", message.c_str() ); };
+    const std::string asked = m.name;
+    fakk::LoadTikiModel( asked, reader, m, log );
 }
 
 // A handle past the configstring table that only DescribeModelFile uses, so a
@@ -565,7 +387,7 @@ qboolean InitCommands( int modelindex, tiki_cmd_t *tiki_cmd )
 {
     tiki_cmd->num_cmds = 0;
     Model *m           = GetTiki( modelindex );
-    return m ? FillCommands( m->init, 0, true, tiki_cmd ) : qfalse;
+    return m ? FillCommands( m->def.initServer, 0, true, tiki_cmd ) : qfalse;
 }
 
 void CalculateBounds( int modelindex, float scale, vec3_t mins, vec3_t maxs )

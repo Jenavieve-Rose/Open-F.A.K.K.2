@@ -50,6 +50,10 @@ char *Sys_BinaryPath( void );
 char *Sys_BinaryPathRelative( const char *relative );
 
 int Sys_Main( int argc, char **argv );
+// Set before Sys_Main: run after Com_Init, after each Com_Frame, and at exit.
+extern void ( *sys_initHook )( void );
+extern void ( *sys_frameHook )( void );
+extern void ( *sys_exitHook )( void );
 
 #ifdef __APPLE__
 char *Sys_StripAppBundle( char *pwd );

@@ -273,8 +273,27 @@ Sys_Exit
 Single exit point (regular exit or in case of error)
 =================
 */
+/*
+=================
+Program hooks (Open-F.A.K.K.2, phase 5)
+
+A program built on the engine with a window and a renderer (fakkview, and the
+game in phase 6) runs its own work after Com_Init, after every Com_Frame and
+before the process exits. fakkded sets none of them.
+=================
+*/
+void ( *sys_initHook )( void );
+void ( *sys_frameHook )( void );
+void ( *sys_exitHook )( void );
+
 static Q_NO_RETURN void Sys_Exit( int exitCode )
 {
+	if ( sys_exitHook ) {
+		void ( *hook )( void ) = sys_exitHook;
+		sys_exitHook = NULL; // an error inside the hook must not loop
+		hook( );
+	}
+
 	CON_Shutdown( );
 
 #ifndef DEDICATED
@@ -732,6 +751,10 @@ int Sys_Main( int argc, char **argv )
 
 	NET_Init( );
 
+	if ( sys_initHook ) {
+		sys_initHook( );
+	}
+
 	signal( SIGILL, Sys_SigHandler );
 	signal( SIGFPE, Sys_SigHandler );
 	signal( SIGSEGV, Sys_SigHandler );
@@ -741,6 +764,9 @@ int Sys_Main( int argc, char **argv )
 	while( 1 )
 	{
 		Com_Frame( );
+		if ( sys_frameHook ) {
+			sys_frameHook( );
+		}
 	}
 
 	return 0;

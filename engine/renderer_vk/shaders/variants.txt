@@ -1,0 +1,76 @@
+# Open-F.A.K.K.2 - every SPIR-V module the Vulkan back end embeds:
+# stage, source, C array name, glslangValidator defines. Generated from Quake3e's compile.bat.
+vert color.vert color_vert_spv
+vert dot.vert dot_vert_spv
+vert fog.vert fog_vert_spv
+vert gamma.vert gamma_vert_spv
+frag blend.frag blend_frag_spv
+frag bloom.frag bloom_frag_spv
+frag blur.frag blur_frag_spv
+frag color.frag color_frag_spv
+frag dot.frag dot_frag_spv
+frag fog.frag fog_frag_spv
+frag gamma.frag gamma_frag_spv
+vert light_vert.tmpl vert_light
+vert light_vert.tmpl vert_light_fog -DUSE_FOG
+frag light_frag.tmpl frag_light
+frag light_frag.tmpl frag_light_fog -DUSE_FOG
+frag light_frag.tmpl frag_light_line -DUSE_LINE
+frag light_frag.tmpl frag_light_line_fog -DUSE_LINE -DUSE_FOG
+vert gen_vert.tmpl vert_tx0
+vert gen_vert.tmpl vert_tx0_fog -DUSE_FOG
+vert gen_vert.tmpl vert_tx0_env -DUSE_ENV
+vert gen_vert.tmpl vert_tx0_env_fog -DUSE_FOG -DUSE_ENV
+vert gen_vert.tmpl vert_tx0_ident1 -DUSE_CLX_IDENT
+vert gen_vert.tmpl vert_tx0_ident1_fog -DUSE_CLX_IDENT -DUSE_FOG
+vert gen_vert.tmpl vert_tx0_ident1_env -DUSE_CLX_IDENT -DUSE_ENV
+vert gen_vert.tmpl vert_tx0_ident1_env_fog -DUSE_CLX_IDENT -DUSE_FOG -DUSE_ENV
+vert gen_vert.tmpl vert_tx0_fixed -DUSE_FIXED_COLOR
+vert gen_vert.tmpl vert_tx0_fixed_fog -DUSE_FIXED_COLOR -DUSE_FOG
+vert gen_vert.tmpl vert_tx0_fixed_env -DUSE_FIXED_COLOR -DUSE_ENV
+vert gen_vert.tmpl vert_tx0_fixed_env_fog -DUSE_FIXED_COLOR -DUSE_FOG -DUSE_ENV
+vert gen_vert.tmpl vert_tx1 -DUSE_TX1
+vert gen_vert.tmpl vert_tx1_fog -DUSE_TX1 -DUSE_FOG
+vert gen_vert.tmpl vert_tx1_env -DUSE_TX1 -DUSE_ENV
+vert gen_vert.tmpl vert_tx1_env_fog -DUSE_TX1 -DUSE_FOG -DUSE_ENV
+vert gen_vert.tmpl vert_tx1_ident1 -DUSE_CLX_IDENT -DUSE_TX1
+vert gen_vert.tmpl vert_tx1_ident1_fog -DUSE_CLX_IDENT -DUSE_TX1 -DUSE_FOG
+vert gen_vert.tmpl vert_tx1_ident1_env -DUSE_CLX_IDENT -DUSE_TX1 -DUSE_ENV
+vert gen_vert.tmpl vert_tx1_ident1_env_fog -DUSE_CLX_IDENT -DUSE_TX1 -DUSE_FOG -DUSE_ENV
+vert gen_vert.tmpl vert_tx1_fixed -DUSE_FIXED_COLOR -DUSE_TX1
+vert gen_vert.tmpl vert_tx1_fixed_fog -DUSE_FIXED_COLOR -DUSE_TX1 -DUSE_FOG
+vert gen_vert.tmpl vert_tx1_fixed_env -DUSE_FIXED_COLOR -DUSE_TX1 -DUSE_ENV
+vert gen_vert.tmpl vert_tx1_fixed_env_fog -DUSE_FIXED_COLOR -DUSE_TX1 -DUSE_FOG -DUSE_ENV
+vert gen_vert.tmpl vert_tx1_cl -DUSE_CL1 -DUSE_TX1
+vert gen_vert.tmpl vert_tx1_cl_fog -DUSE_CL1 -DUSE_TX1 -DUSE_FOG
+vert gen_vert.tmpl vert_tx1_cl_env -DUSE_CL1 -DUSE_TX1 -DUSE_ENV
+vert gen_vert.tmpl vert_tx1_cl_env_fog -DUSE_CL1 -DUSE_TX1 -DUSE_ENV -DUSE_FOG
+vert gen_vert.tmpl vert_tx2 -DUSE_TX2
+vert gen_vert.tmpl vert_tx2_fog -DUSE_TX2 -DUSE_FOG
+vert gen_vert.tmpl vert_tx2_env -DUSE_TX2 -DUSE_ENV
+vert gen_vert.tmpl vert_tx2_env_fog -DUSE_TX2 -DUSE_ENV -DUSE_FOG
+vert gen_vert.tmpl vert_tx2_cl -DUSE_CL2 -DUSE_TX2
+vert gen_vert.tmpl vert_tx2_cl_fog -DUSE_CL2 -DUSE_TX2 -DUSE_FOG
+vert gen_vert.tmpl vert_tx2_cl_env -DUSE_CL2 -DUSE_TX2 -DUSE_ENV
+vert gen_vert.tmpl vert_tx2_cl_env_fog -DUSE_CL2 -DUSE_TX2 -DUSE_ENV -DUSE_FOG
+frag gen_frag.tmpl frag_tx0 -DUSE_ATEST
+frag gen_frag.tmpl frag_tx0_fog -DUSE_ATEST -DUSE_FOG
+frag gen_frag.tmpl frag_tx0_ident1 -DUSE_CLX_IDENT -DUSE_ATEST
+frag gen_frag.tmpl frag_tx0_ident1_fog -DUSE_CLX_IDENT -DUSE_ATEST -DUSE_FOG
+frag gen_frag.tmpl frag_tx0_fixed -DUSE_FIXED_COLOR -DUSE_ATEST
+frag gen_frag.tmpl frag_tx0_fixed_fog -DUSE_FIXED_COLOR -DUSE_ATEST -DUSE_FOG
+frag gen_frag.tmpl frag_tx0_ent -DUSE_ENT_COLOR -DUSE_ATEST
+frag gen_frag.tmpl frag_tx0_ent_fog -DUSE_ENT_COLOR -DUSE_ATEST -DUSE_FOG
+frag gen_frag.tmpl frag_tx0_df -DUSE_CLX_IDENT -DUSE_ATEST -DUSE_DF
+frag gen_frag.tmpl frag_tx1 -DUSE_TX1
+frag gen_frag.tmpl frag_tx1_fog -DUSE_TX1 -DUSE_FOG
+frag gen_frag.tmpl frag_tx1_ident1 -DUSE_CLX_IDENT -DUSE_TX1
+frag gen_frag.tmpl frag_tx1_ident1_fog -DUSE_CLX_IDENT -DUSE_TX1 -DUSE_FOG
+frag gen_frag.tmpl frag_tx1_fixed -DUSE_FIXED_COLOR -DUSE_TX1
+frag gen_frag.tmpl frag_tx1_fixed_fog -DUSE_FIXED_COLOR -DUSE_TX1 -DUSE_FOG
+frag gen_frag.tmpl frag_tx1_cl -DUSE_CL1 -DUSE_TX1
+frag gen_frag.tmpl frag_tx1_cl_fog -DUSE_CL1 -DUSE_TX1 -DUSE_FOG
+frag gen_frag.tmpl frag_tx2 -DUSE_TX2
+frag gen_frag.tmpl frag_tx2_fog -DUSE_TX2 -DUSE_FOG
+frag gen_frag.tmpl frag_tx2_cl -DUSE_CL2 -DUSE_TX2
+frag gen_frag.tmpl frag_tx2_cl_fog -DUSE_CL2 -DUSE_TX2 -DUSE_FOG
