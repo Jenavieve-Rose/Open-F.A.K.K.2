@@ -12,8 +12,8 @@ This file is part of Open-F.A.K.K.2, under the GNU General Public License,
 version 2 or later.
 ===========================================================================
 */
-#define VK_NO_PROTOTYPES
-#include <vulkan/vulkan.h>
+// No Vulkan or Metal header here (audit A5.1): SDL_vulkan.h declares the
+// two Vulkan handles its calls take, and the renderer passes them as void *.
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_vulkan.h>
 #if defined( __APPLE__ )
@@ -373,7 +373,10 @@ static const char *const *CLR_VKInstanceExtensions( uint32_t *count )
 
 static void *CLR_VKGetInstanceProcAddr( void *instance, const char *name )
 {
-	PFN_vkGetInstanceProcAddr gipa = (PFN_vkGetInstanceProcAddr)SDL_Vulkan_GetVkGetInstanceProcAddr();
+	// vkGetInstanceProcAddr's signature, without the Vulkan headers
+	typedef void ( *clrVkFunction_t )( void );
+	typedef clrVkFunction_t ( *clrGetInstanceProcAddr_t )( VkInstance instance, const char *name );
+	clrGetInstanceProcAddr_t gipa = (clrGetInstanceProcAddr_t)SDL_Vulkan_GetVkGetInstanceProcAddr();
 
 	if ( !gipa ) {
 		return NULL;

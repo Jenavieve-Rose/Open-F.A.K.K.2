@@ -95,6 +95,7 @@ static PFN_vkCreateImage								qvkCreateImage;
 static PFN_vkCreateImageView							qvkCreateImageView;
 static PFN_vkCreatePipelineLayout						qvkCreatePipelineLayout;
 static PFN_vkCreatePipelineCache						qvkCreatePipelineCache;
+static PFN_vkGetPipelineCacheData						qvkGetPipelineCacheData;
 static PFN_vkCreateRenderPass							qvkCreateRenderPass;
 static PFN_vkCreateSampler								qvkCreateSampler;
 static PFN_vkCreateSemaphore							qvkCreateSemaphore;
@@ -2094,6 +2095,7 @@ static void init_vulkan_library( void )
 	INIT_DEVICE_FUNCTION(vkCreateImage)
 	INIT_DEVICE_FUNCTION(vkCreateImageView)
 	INIT_DEVICE_FUNCTION(vkCreatePipelineCache)
+	INIT_DEVICE_FUNCTION(vkGetPipelineCacheData)
 	INIT_DEVICE_FUNCTION(vkCreatePipelineLayout)
 	INIT_DEVICE_FUNCTION(vkCreateRenderPass)
 	INIT_DEVICE_FUNCTION(vkCreateSampler)
@@ -2224,6 +2226,7 @@ static void deinit_device_functions( void )
 	qvkCreateImage								= NULL;
 	qvkCreateImageView							= NULL;
 	qvkCreatePipelineCache						= NULL;
+	qvkGetPipelineCacheData						= NULL;
 	qvkCreatePipelineLayout						= NULL;
 	qvkCreateRenderPass							= NULL;
 	qvkCreateSampler							= NULL;
@@ -3665,6 +3668,8 @@ static void vk_destroy_attachments( void );
 static void vk_destroy_render_passes( void );
 static void vk_destroy_pipelines( qboolean resetCount );
 
+static void vk_set_render_scale( void );
+
 static void vk_restart_swapchain( const char *funcname, VkResult res )
 {
 	uint32_t i;
@@ -3691,6 +3696,22 @@ static void vk_restart_swapchain( const char *funcname, VkResult res )
 	vk_destroy_attachments();
 	vk_destroy_swapchain();
 	vk_destroy_sync_primitives();
+
+	// Open-F.A.K.K.2: the window may have been resized (chunk 5.9): the
+	// presentation targets follow its drawable size, and the offscreen render
+	// is scaled into them again
+	{
+		int w = 0, h = 0;
+		ri.Window_DrawableSize( &w, &h );
+		if ( w > 0 && h > 0 ) {
+			gls.windowWidth = w;
+			gls.windowHeight = h;
+		}
+		vk.blitX0 = vk.blitY0 = 0;
+		vk.blitFilter = GL_NEAREST;
+		vk.windowAdjusted = qfalse;
+		vk_set_render_scale();
+	}
 
 	vk_select_surface_format( vk.physical_device, vk_surface );
 	setup_surface_formats( vk.physical_device );
@@ -3746,6 +3767,75 @@ static void vk_set_render_scale( void )
 	{
 		vk.blitFilter = GL_LINEAR;
 	}
+}
+
+
+/*
+=================
+Pipeline cache (chunk 5.5)
+
+Open-F.A.K.K.2: the driver's compiled pipelines are kept between runs in
+vkpipelines.bin in the home folder (r_pipelineCache). A file is used only
+when its header names this driver's device (vendor, device and cache UUID);
+otherwise it is ignored and replaced when the next level has loaded.
+=================
+*/
+#define VK_PIPELINE_CACHE_FILE "vkpipelines.bin"
+
+static void vk_create_pipeline_cache( void )
+{
+	VkPipelineCacheCreateInfo ci;
+	VkPhysicalDeviceProperties props;
+	void *data = NULL;
+	int len = 0;
+
+	Com_Memset( &ci, 0, sizeof( ci ) );
+	ci.sType = VK_STRUCTURE_TYPE_PIPELINE_CACHE_CREATE_INFO;
+
+	if ( ri.Cvar_VariableIntegerValue( "r_pipelineCache" ) ) {
+		len = ri.FS_ReadFile( VK_PIPELINE_CACHE_FILE, &data );
+	}
+	if ( data && len >= 32 ) {
+		const byte *h = (const byte *)data;
+		uint32_t headerSize, headerVersion, vendor, device;
+		qvkGetPhysicalDeviceProperties( vk.physical_device, &props );
+		Com_Memcpy( &headerSize, h + 0, 4 );
+		Com_Memcpy( &headerVersion, h + 4, 4 );
+		Com_Memcpy( &vendor, h + 8, 4 );
+		Com_Memcpy( &device, h + 12, 4 );
+		if ( headerSize >= 32 && (uint32_t)len >= headerSize && headerVersion == VK_PIPELINE_CACHE_HEADER_VERSION_ONE
+			&& vendor == props.vendorID && device == props.deviceID
+			&& memcmp( h + 16, props.pipelineCacheUUID, VK_UUID_SIZE ) == 0 ) {
+			ci.initialDataSize = (size_t)len;
+			ci.pInitialData = data;
+			ri.Printf( PRINT_ALL, "...pipeline cache: %d bytes from %s\n", len, VK_PIPELINE_CACHE_FILE );
+		} else {
+			ri.Printf( PRINT_ALL, "...pipeline cache: %s is for another device or driver, not used\n", VK_PIPELINE_CACHE_FILE );
+		}
+	}
+	VK_CHECK( qvkCreatePipelineCache( vk.device, &ci, NULL, &vk.pipelineCache ) );
+	if ( data ) {
+		ri.FS_FreeFile( data );
+	}
+}
+
+static void vk_save_pipeline_cache( void )
+{
+	size_t size = 0;
+	void *data;
+
+	if ( !ri.Cvar_VariableIntegerValue( "r_pipelineCache" ) || !qvkGetPipelineCacheData ) {
+		return;
+	}
+	if ( qvkGetPipelineCacheData( vk.device, vk.pipelineCache, &size, NULL ) != VK_SUCCESS || size == 0 || size > 0x7fffffff ) {
+		return;
+	}
+	data = ri.Hunk_AllocateTempMemory( (int)size );
+	if ( qvkGetPipelineCacheData( vk.device, vk.pipelineCache, &size, data ) == VK_SUCCESS ) {
+		ri.FS_WriteFile( VK_PIPELINE_CACHE_FILE, data, (int)size );
+		ri.Printf( PRINT_DEVELOPER, "...pipeline cache: %d bytes to %s\n", (int)size, VK_PIPELINE_CACHE_FILE );
+	}
+	ri.Hunk_FreeTempMemory( data );
 }
 
 
@@ -4137,12 +4227,7 @@ void vk_initialize( void )
 
 	vk_create_shader_modules();
 
-	{
-		VkPipelineCacheCreateInfo ci;
-		Com_Memset( &ci, 0, sizeof( ci ) );
-		ci.sType = VK_STRUCTURE_TYPE_PIPELINE_CACHE_CREATE_INFO;
-		VK_CHECK( qvkCreatePipelineCache( vk.device, &ci, NULL, &vk.pipelineCache ) );
-	}
+	vk_create_pipeline_cache();
 
 	rbs.renderPassIndex = RENDER_PASS_MAIN; // default render pass
 
@@ -7949,6 +8034,7 @@ static const rbBackEnd_t vk_backEnd = {
 	vk_storage_alignment,
 	vk_read_storage,
 	vk_resources,
+	vk_save_pipeline_cache,
 };
 
 const rbBackEnd_t *VK_BackEnd( void )

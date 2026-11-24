@@ -2,8 +2,9 @@
 # Mechanical checks for the per-phase code audit (design doc, section 6).
 # Covers the scriptable parts of standard audit items S4, S6, S7 and S8, the
 # phase 0 items A0.1, A0.2 and A0.4, the phase 1 items T1.1 and A1.1 to A1.5,
-# and the phase 2 items A2.1 to A2.8 (A2.2 is checked by review; see
-# docs/audit-phase2.md).
+# the phase 2 items A2.1 to A2.8 (A2.2 is checked by review; see
+# docs/audit-phase2.md), A4.4, and the phase 5 items A5.1, A5.6, A5.7 and
+# A5.9.
 # Exit status is the number of failed checks.
 set -u
 cd "$(dirname "$0")/.."
@@ -189,7 +190,10 @@ section "A2.6 platform #if only in the platform layer"
 # (net_ip.c) and C runtime differences (docs/audit-phase2.md).
 # engine/fakkcompat/fc_engine.h names compilers, not platforms: its warning
 # pragmas around the forked engine headers (phase 4).
-ALLOWED='^engine/fakkcompat/fc_engine\.h$|^engine/sys/|^engine/sdl/|^engine/qcommon/(q_platform\.h|q_shared\.h|q_shared\.c|qcommon\.h|common\.c|files\.cpp|net_ip\.c|ioapi\.h)$|^tests/unit/(TestSupport\.cpp|EngineFilesystemTests\.cpp|fakktest\.h)$'
+# Phase 5: engine/client/cl_renderer.c (the window for a back end: the
+# Metal view, and Homebrew's Vulkan loader and validation layer, on macOS)
+# and the Metal tests in tests/unit/RendererTests.cpp.
+ALLOWED='^engine/fakkcompat/fc_engine\.h$|^engine/client/cl_renderer\.c$|^tests/unit/RendererTests\.cpp$|^engine/sys/|^engine/sdl/|^engine/qcommon/(q_platform\.h|q_shared\.h|q_shared\.c|qcommon\.h|common\.c|files\.cpp|net_ip\.c|ioapi\.h)$|^tests/unit/(TestSupport\.cpp|EngineFilesystemTests\.cpp|fakktest\.h)$'
 HITS=$(grep -rlE '^\s*#\s*(if|ifdef|ifndef|elif).*(_WIN32|_WIN64|_MSC_VER|__APPLE__|__linux__|MACOS_X|__MINGW32__|__FreeBSD__|\bWIN32\b)' engine tools tests app game 2>/dev/null | grep -vE "$ALLOWED" || true)
 if [ -n "$HITS" ]; then printf '%s\n' "$HITS"; fail "platform #if outside the platform layer"; else pass "platform #if only in sys, sdl and the reviewed donor files"; fi
 
@@ -227,7 +231,25 @@ for bin in "$PRODUCTS/fakkded" build/p4/fakkded; do
 done
 pass "no openmohaa animation code compiled or linked"
 
-section "A1.5 docs/UPSTREAM.md lists every forked file"
+section "A5.1 graphics API headers only in their back ends"
+HITS=$(grep -rlE '#\s*include\s*[<"](vulkan/|vk_platform|vulkan_core)' engine tools app game 2>/dev/null | grep -v '^engine/renderer_vk/' || true)
+[ -n "$HITS" ] && { printf '%s\n' "$HITS"; fail "a Vulkan header outside engine/renderer_vk"; }
+HITS=$(grep -rlE '#\s*(include|import)\s*[<"](Metal/|QuartzCore/|MetalKit/)' engine tools app game 2>/dev/null | grep -v '^engine/renderer_mtl/' || true)
+[ -n "$HITS" ] && { printf '%s\n' "$HITS"; fail "a Metal header outside engine/renderer_mtl"; }
+pass "Vulkan headers only in engine/renderer_vk, Metal headers only in engine/renderer_mtl"
+
+section "A5.7 no OpenGL"
+HITS=$(grep -rnE '#\s*include\s*[<"](GL/|OpenGL/|SDL3/SDL_opengl)|\bqgl[A-Z]|SDL_GL_|SDL_WINDOW_OPENGL|framework OpenGL|OpenGL\.framework' engine tools app game cmake CMakeLists.txt 2>/dev/null || true)
+if [ -n "$HITS" ]; then printf '%s\n' "$HITS"; fail "OpenGL header, call or framework"; else pass "no OpenGL header, call or framework"; fi
+
+section "A5.9 generated Metal shaders are not in the tree; one front end for both back ends"
+HITS=$(git ls-files 2>/dev/null | grep -E '\.(metal|metallib|air)$|mtl_bindings\.c$' || true)
+[ -n "$HITS" ] && { printf '%s\n' "$HITS"; fail "generated Metal sources are tracked"; }
+HITS=$(grep -nE 'RB_METAL|RB_VULKAN|RE_BackEnd\(|FAKK2_METAL' engine/renderer/*.c engine/renderer/*.cpp 2>/dev/null | grep -vE '^engine/renderer/tr_init\.c:' || true)
+[ -n "$HITS" ] && { printf '%s\n' "$HITS"; fail "back-end-specific branch in the front end"; }
+pass "MSL generated at build time only; the front end branches on the back end only where tr_init.c picks it"
+
+section "A1.5, A5.6 docs/UPSTREAM.md lists every forked file (engine core and renderer)"
 if ./scripts/list-forks.py --check; then pass "forked-file list is current"; else fail "forked-file list is stale"; fi
 
 printf '\n%d check(s) failed\n' "$FAILED"

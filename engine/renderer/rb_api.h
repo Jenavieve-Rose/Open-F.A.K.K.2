@@ -345,6 +345,10 @@ typedef struct rbBackEnd_s {
 
 	/* live back-end objects, for the leak checks (T5.8, T5.17) */
 	void		(*resources)( int *pipelines, int *buffers );
+
+	/* a level's registration has ended and its pipelines exist: the
+	   moment to keep the driver's pipeline cache (chunk 5.5) */
+	void		(*registration_done)( void );
 } rbBackEnd_t;
 
 extern const rbBackEnd_t *rb;

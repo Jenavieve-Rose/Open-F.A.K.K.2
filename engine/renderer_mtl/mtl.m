@@ -1881,6 +1881,12 @@ static uint32_t mtl_read_storage( uint32_t offset )
 	return 1; // flares always visible
 }
 
+// Metal keeps its own system cache of compiled pipeline states, and the
+// shaders were compiled at build time: nothing to save.
+static void mtl_registration_done( void )
+{
+}
+
 static void mtl_resources( int *pipelines, int *buffers )
 {
 	*pipelines = mtl.pipelineCount;
@@ -1933,6 +1939,7 @@ static const rbBackEnd_t mtl_backEnd = {
 	mtl_storage_alignment,
 	mtl_read_storage,
 	mtl_resources,
+	mtl_registration_done,
 };
 
 const rbBackEnd_t *MTL_BackEnd( void )

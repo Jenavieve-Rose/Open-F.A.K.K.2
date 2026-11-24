@@ -18,10 +18,13 @@ Commands (see Fakkview_Init):
   viewfov <fov_x>                 horizontal field of view in degrees (90)
   viewtime <ms>                   the scene time shaders animate from
   viewmodel <tik> <x> <y> <z> <yaw> [anim] [time]   add a model; viewmodel clear
-  viewquad <shader> <x> <y> <w> <h>   a 2D test quad; viewquad clear
+  viewquad <shader> <x> <y> <w> <h>   a test quad over that part of the screen (render pixels;
+                                  with a map, a polygon in front of the camera); viewquad clear
   viewspawn [n]                   the camera at the map's nth player start, at eye height
   viewflythrough <seconds> [warmup]   move the camera through the map's spawn points and
                                   path nodes in real time, then print frame statistics
+  viewpoint <n> [count]           the camera at the nth point of that path (or the nth of
+                                  count points spread along it), facing the next
   viewbench <seconds> [warmup]    draw from the current camera as fast as possible, then
                                   print frame statistics
   viewwindow <w> <h> [fullscreen] resize the window (points), or switch to fullscreen
@@ -462,6 +465,7 @@ static void Fakkview_ViewEntities_f( void )
 		added++;
 	}
 	fv.entitiesShown = qtrue;
+	re->EndRegistration(); // their pipelines too, as a level load's registration ends
 	Com_Printf( "viewentities: %d models\n", added );
 }
 
@@ -477,19 +481,23 @@ static void Fakkview_ViewSpawn_f( void )
 	if ( !re || !fv.worldLoaded ) {
 		return;
 	}
+	qboolean    found = qfalse;
+
+	// read to the end of the entity string, so the next reader starts at its top
 	while ( Fakkview_NextEntity( &e ) ) {
-		if ( e.hasOrigin && !Q_stricmpn( e.classname, "info_player", 11 ) ) {
-			if ( n++ == want ) {
-				VectorCopy( e.origin, fv.origin );
-				fv.origin[2] += FAKKVIEW_EYE_HEIGHT;
-				VectorSet( fv.angles, 0, e.angles[1], 0 );
-				Com_Printf( "viewspawn %g %g %g %g\n", (double)fv.origin[0], (double)fv.origin[1],
-					(double)fv.origin[2], (double)fv.angles[1] );
-				return;
-			}
+		if ( e.hasOrigin && !Q_stricmpn( e.classname, "info_player", 11 ) && n++ == want ) {
+			VectorCopy( e.origin, fv.origin );
+			fv.origin[2] += FAKKVIEW_EYE_HEIGHT;
+			VectorSet( fv.angles, 0, e.angles[1], 0 );
+			found = qtrue;
 		}
 	}
-	Com_Printf( "viewspawn: the map has %d player starts\n", n );
+	if ( found ) {
+		Com_Printf( "viewspawn %g %g %g %g\n", (double)fv.origin[0], (double)fv.origin[1], (double)fv.origin[2],
+			(double)fv.angles[1] );
+	} else {
+		Com_Printf( "viewspawn: the map has %d player starts\n", n );
+	}
 }
 
 static int64_t Fakkview_Now( void )
@@ -516,16 +524,17 @@ static void Fakkview_StartRun( int kind, const char *usage )
 // viewflythrough <seconds> [warmup]: the camera visits the player starts and
 // the path nodes in the order the map lists them (its spawn points alone
 // when it has no path nodes), at eye height, facing where it goes.
-static void Fakkview_ViewFlythrough_f( void )
+// The camera path: the player starts and the path nodes, in map order, at
+// eye height (the spawn points alone when there are no path nodes).
+static void Fakkview_BuildPath( void )
 {
 	mapEntity_t e;
 
-	if ( !re || !fv.worldLoaded ) {
-		return;
-	}
 	fv.numPath = 0;
-	while ( Fakkview_NextEntity( &e ) && fv.numPath < (int)ARRAY_LEN( fv.path ) ) {
-		if ( e.hasOrigin && ( !Q_stricmpn( e.classname, "info_player", 11 ) || !Q_stricmpn( e.classname, "info_pathnode", 13 ) ) ) {
+	// read to the end of the entity string, so the next reader starts at its top
+	while ( Fakkview_NextEntity( &e ) ) {
+		if ( fv.numPath < (int)ARRAY_LEN( fv.path ) && e.hasOrigin
+			&& ( !Q_stricmpn( e.classname, "info_player", 11 ) || !Q_stricmpn( e.classname, "info_pathnode", 13 ) ) ) {
 			VectorCopy( e.origin, fv.path[fv.numPath] );
 			fv.path[fv.numPath][2] += FAKKVIEW_EYE_HEIGHT;
 			fv.numPath++;
@@ -535,7 +544,43 @@ static void Fakkview_ViewFlythrough_f( void )
 		VectorCopy( fv.origin, fv.path[0] );
 		fv.numPath = 1;
 	}
+}
+
+static void Fakkview_ViewFlythrough_f( void )
+{
+	if ( !re || !fv.worldLoaded ) {
+		return;
+	}
+	Fakkview_BuildPath();
 	Fakkview_StartRun( 1, "viewflythrough <seconds> [warmup]" );
+}
+
+// viewpoint <n> [count]: the camera at a point of the camera path, facing
+// the next one. With count, the nth of count points spread evenly along the
+// path (suite T5.5 views a level from count places).
+static void Fakkview_ViewPoint_f( void )
+{
+	int    n, count, i, next;
+	vec3_t dir;
+
+	if ( !re || !fv.worldLoaded || Cmd_Argc() < 2 ) {
+		return;
+	}
+	Fakkview_BuildPath();
+	n     = atoi( Cmd_Argv( 1 ) );
+	count = Cmd_Argc() > 2 ? atoi( Cmd_Argv( 2 ) ) : 0;
+	i     = count > 0 ? (int)( (long long)n * fv.numPath / count ) : n;
+	i     = i % fv.numPath;
+	next  = ( i + 1 ) % fv.numPath;
+	VectorCopy( fv.path[i], fv.origin );
+	VectorSubtract( fv.path[next], fv.path[i], dir );
+	if ( VectorLength( dir ) > 1.0f ) {
+		vectoangles( dir, fv.angles );
+		fv.angles[0] = 0;
+		fv.angles[2] = 0;
+	}
+	Com_Printf( "viewpoint %d of %d: %g %g %g %g\n", i, fv.numPath, (double)fv.origin[0], (double)fv.origin[1],
+		(double)fv.origin[2], (double)fv.angles[1] );
 }
 
 static void Fakkview_ViewBench_f( void )
@@ -720,6 +765,40 @@ static void Fakkview_AddModels( int time )
 	}
 }
 
+// With a world loaded, viewquad's quads are polygons just in front of the
+// camera, covering the same part of the screen: they are drawn at the
+// scene's time (viewtime), where 2D pictures use the wall clock.
+static void Fakkview_AddQuads( int width, int height )
+{
+	const float dist = 8.0f;
+	const float tx   = (float)tan( (double)fv.fov / 360.0 * M_PI );
+	const float ty   = tx * (float)height / (float)width;
+	vec3_t      axis[3];
+	int         i, k;
+
+	AnglesToAxis( fv.angles, axis );
+	for ( i = 0; i < fv.numQuads; i++ ) {
+		const viewQuad_t *q = &fv.quads[i];
+		const float       sx[4] = { q->x, q->x + q->w, q->x + q->w, q->x };
+		const float       sy[4] = { q->y, q->y, q->y + q->h, q->y + q->h };
+		const float       st[4][2] = { { 0, 0 }, { 1, 0 }, { 1, 1 }, { 0, 1 } };
+		polyVert_t        verts[4];
+
+		for ( k = 0; k < 4; k++ ) {
+			// screen x to the left axis (axis[1] points left), screen y down
+			const float right = ( 2.0f * sx[k] / (float)width - 1.0f ) * tx * dist;
+			const float down  = ( 2.0f * sy[k] / (float)height - 1.0f ) * ty * dist;
+			VectorMA( fv.origin, dist, axis[0], verts[k].xyz );
+			VectorMA( verts[k].xyz, -right, axis[1], verts[k].xyz );
+			VectorMA( verts[k].xyz, -down, axis[2], verts[k].xyz );
+			verts[k].st[0]       = st[k][0];
+			verts[k].st[1]       = st[k][1];
+			verts[k].modulate[0] = verts[k].modulate[1] = verts[k].modulate[2] = verts[k].modulate[3] = 255;
+		}
+		re->AddPolyToScene( q->shader, 4, verts, 0 );
+	}
+}
+
 static void Fakkview_Draw( void )
 {
 	refdef_t rd;
@@ -737,6 +816,7 @@ static void Fakkview_Draw( void )
 	if ( fv.worldLoaded ) {
 		re->ClearScene();
 		Fakkview_AddModels( fv.time );
+		Fakkview_AddQuads( width, height );
 		Com_Memset( &rd, 0, sizeof( rd ) );
 		rd.x      = 0;
 		rd.y      = 0;
@@ -759,10 +839,12 @@ static void Fakkview_Draw( void )
 		}
 		re->RenderScene( &rd );
 	}
-	for ( i = 0; i < fv.numQuads; i++ ) {
-		const viewQuad_t *q = &fv.quads[i];
-		re->SetColor( NULL );
-		re->DrawStretchPic( q->x, q->y, q->w, q->h, 0, 0, 1, 1, q->shader );
+	if ( !fv.worldLoaded ) {
+		for ( i = 0; i < fv.numQuads; i++ ) {
+			const viewQuad_t *q = &fv.quads[i];
+			re->SetColor( NULL );
+			re->DrawStretchPic( q->x, q->y, q->w, q->h, 0, 0, 1, 1, q->shader );
+		}
 	}
 	re->EndFrame( NULL, NULL );
 	fv.frameCount++;
@@ -835,6 +917,7 @@ static void Fakkview_Init( void )
 	Cmd_AddCommand( "viewentities", Fakkview_ViewEntities_f );
 	Cmd_AddCommand( "viewspawn", Fakkview_ViewSpawn_f );
 	Cmd_AddCommand( "viewflythrough", Fakkview_ViewFlythrough_f );
+	Cmd_AddCommand( "viewpoint", Fakkview_ViewPoint_f );
 	Cmd_AddCommand( "viewbench", Fakkview_ViewBench_f );
 	Cmd_AddCommand( "viewwindow", Fakkview_ViewWindow_f );
 	Cmd_AddCommand( "vid_restart", Fakkview_VidRestart_f );

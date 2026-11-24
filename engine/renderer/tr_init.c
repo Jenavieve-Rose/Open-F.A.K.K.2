@@ -746,9 +746,12 @@ static void R_Register( void )
 	//
 	r_fullbright = ri.Cvar_Get( "r_fullbright", "0", CVAR_LATCH );
 	r_farplane_nofog = ri.Cvar_Get( "r_farplane_nofog", "0", CVAR_CHEAT );
+	ri.Cvar_SetDescription( ri.Cvar_Get( "r_pipelineCache", "1", CVAR_ARCHIVE_ND ), "Keep the Vulkan driver's compiled pipelines between runs (vkpipelines.bin in the home folder)." );
 	ri.Cvar_SetDescription( r_farplane_nofog, "Debugging tool: draw without the map's distance fog (worldspawn farplane)." );
 	ri.Cvar_SetDescription( r_fullbright, "Debugging tool to render the entire level without lighting." );
-	r_overBrightBits = ri.Cvar_Get( "r_overBrightBits", "1", CVAR_ARCHIVE_ND | CVAR_LATCH );
+	// Open-F.A.K.K.2: FAKK2's defaults, read from fakk2.exe's Cvar_Get calls
+	// (Quake3e's are r_overBrightBits 1 and r_ambientScale 0.6)
+	r_overBrightBits = ri.Cvar_Get( "r_overBrightBits", "0", CVAR_ARCHIVE_ND | CVAR_LATCH );
 	ri.Cvar_SetDescription( r_overBrightBits, "Sets the intensity of overall brightness of texture pixels." );
 	r_mapOverBrightBits = ri.Cvar_Get( "r_mapOverBrightBits", "2", CVAR_ARCHIVE_ND | CVAR_LATCH );
 	ri.Cvar_SetDescription( r_mapOverBrightBits, "Sets the number of overbright bits baked into all lightmaps and map data." );
@@ -870,7 +873,7 @@ static void R_Register( void )
 	r_railSegmentLength = ri.Cvar_Get( "r_railSegmentLength", "32", CVAR_ARCHIVE_ND );
 	ri.Cvar_SetDescription( r_railSegmentLength, "Length of segments in railgun trails." );
 
-	r_ambientScale = ri.Cvar_Get( "r_ambientScale", "0.6", CVAR_CHEAT );
+	r_ambientScale = ri.Cvar_Get( "r_ambientScale", "0.5", CVAR_CHEAT ); // FAKK2's default
 	ri.Cvar_SetDescription( r_ambientScale, "Light grid ambient light scaling on entity models." );
 	r_directedScale = ri.Cvar_Get( "r_directedScale", "1", CVAR_CHEAT );
 	ri.Cvar_SetDescription( r_directedScale, "Light grid direct light scaling on entity models." );
@@ -1197,7 +1200,7 @@ static void RE_Shutdown( refShutdownCode_t code ) {
 		code = REF_UNLOAD_DLL;
 	}
 
-	// shut down platform specific OpenGL/Vulkan stuff
+	// shut down the back end and its window surface
 	if ( code != REF_KEEP_CONTEXT ) {
 		rb->shutdown( code );
 
@@ -1226,6 +1229,14 @@ Touch all images to make sure they are resident
 =============
 */
 static void RE_EndRegistration( void ) {
+	uint32_t i;
+
+	// Open-F.A.K.K.2: every pipeline the level's shaders need is created
+	// now, not when first drawn, where it stalled a frame (suite T5.7)
+	for ( i = 0; i < rbs.pipelines_count; i++ ) {
+		rb->compile_pipeline( i );
+	}
+	rb->registration_done();
 	rb->wait_idle();
 	// command buffer is not in recording state at this stage
 	// so we can't issue RB_ShowImages() there

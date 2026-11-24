@@ -75,7 +75,6 @@ endif()
 # The engine side of the interface (engine/client) and the program.
 add_executable(fakkview tools/fakkview/fakkview.c engine/client/cl_renderer.c tools/sdlsmoke/client_seam.c)
 target_include_directories(fakkview PRIVATE engine/client)
-target_include_directories(fakkview SYSTEM PRIVATE vendor/vulkan-headers/include)
 target_link_libraries(fakkview PRIVATE fakkrenderer)
 fakk2_link_engine(fakkview fakksdl)
 fakk2_engine_warnings(fakkview)

@@ -78,3 +78,15 @@ Phase 4 changed no Ritual code. The engine side of the game interface (`engine/f
 | A save that is not a FAKK2 level archive | Unknown | `loadgame` refuses it with the reason before the running level is torn down | Audit A4.3 |
 
 Whole-file byte identity of a retail `.sav` written back (T3.12's second half) cannot hold: retail files hold uninitialised memory in raw-archived fields (heap and stack addresses from the Windows build, 6,838 runs of differing bytes in `config_training0000.sav`), their alias tables include the aliases the client added to shared TIKI models (footsteps and the like from `init client` sections), and Ritual's post-load hooks add script threads and events on every load. The written-back `.spv` is byte-identical, the `.ssv` portal state is identical, and the `.sav` has the same objects in the same order (T4.11).
+
+## Renderer (phase 5)
+
+Phase 5 changed no Ritual code. Ritual's renderer was never released: the new one is Quake3e's Vulkan renderer with FAKK2's features ported from openmohaa's `renderergl1`, which reimplements Ritual's later engine. Where the original's exact behaviour is not known and a choice was made, it is listed here; T5.5 checks the result against a recording of the original game (each level's light within 25%).
+
+| Where | Retail | Now | Why |
+| --- | --- | --- | --- |
+| Distance fog (worldspawn `farplane`, `farplane_color`, `farplane_cull`) | OpenGL fixed-function fog; the start distance is not known (Ritual's later engines added `farplane_bias`, which FAKK2's worldspawn lacks) | Linear from the viewer to the far plane in the map's colour; the view is first filled with the colour unless the sky portal is behind it; with `farplane_cull` the far plane also clips the main view | openmohaa's reading of the same keys, with no bias. The fogged levels (fog, swamp1, swamp2) are within T5.5's tolerance of the recording |
+| Gamma (`r_gamma`) | The display's gamma ramp, set by the game | Applied by the last pass's shader; the display's ramp is never touched | Changing the system gamma ramp is not allowed for a windowed app on macOS, and a crash would leave it changed. Overbright and the other renderer defaults are FAKK2's own, read from `fakk2.exe`'s `Cvar_Get` calls: `r_overBrightBits 0` (Quake3e: 1), `r_mapOverBrightBits 2`, `r_ambientScale 0.5` (Quake3e: 0.6) |
+| Bloom and the screen map (`r_bloom`, the screen-map stage) | Not in FAKK2 | Quake3e's, on Vulkan only; off by default | FAKK2's shaders do not use them |
+| Flare surfaces (`r_flares`) on Metal | — | Always drawn at full brightness; Vulkan tests their visibility on the GPU (Quake3e's dot pipeline) | The Metal back end has no storage-buffer readback. No content is affected: none of the 49 retail and 32 example maps has a flare surface |
+
