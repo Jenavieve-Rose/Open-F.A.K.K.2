@@ -187,7 +187,9 @@ section "A2.6 platform #if only in the platform layer"
 # engine/sys and engine/sdl are the platform layer. The listed donor files
 # keep reviewed platform branches: the platform header, the socket back end
 # (net_ip.c) and C runtime differences (docs/audit-phase2.md).
-ALLOWED='^engine/sys/|^engine/sdl/|^engine/qcommon/(q_platform\.h|q_shared\.h|q_shared\.c|qcommon\.h|common\.c|files\.cpp|net_ip\.c|ioapi\.h)$|^tests/unit/(TestSupport\.cpp|EngineFilesystemTests\.cpp|fakktest\.h)$'
+# engine/fakkcompat/fc_engine.h names compilers, not platforms: its warning
+# pragmas around the forked engine headers (phase 4).
+ALLOWED='^engine/fakkcompat/fc_engine\.h$|^engine/sys/|^engine/sdl/|^engine/qcommon/(q_platform\.h|q_shared\.h|q_shared\.c|qcommon\.h|common\.c|files\.cpp|net_ip\.c|ioapi\.h)$|^tests/unit/(TestSupport\.cpp|EngineFilesystemTests\.cpp|fakktest\.h)$'
 HITS=$(grep -rlE '^\s*#\s*(if|ifdef|ifndef|elif).*(_WIN32|_WIN64|_MSC_VER|__APPLE__|__linux__|MACOS_X|__MINGW32__|__FreeBSD__|\bWIN32\b)' engine tools tests app game 2>/dev/null | grep -vE "$ALLOWED" || true)
 if [ -n "$HITS" ]; then printf '%s\n' "$HITS"; fail "platform #if outside the platform layer"; else pass "platform #if only in sys, sdl and the reviewed donor files"; fi
 
@@ -210,6 +212,20 @@ for bin in "$PRODUCTS/fakksdlsmoke"; do
     nm "$bin" 2>/dev/null | grep -q '_SDL_GetPlatform' || fail "$bin does not contain SDL 3"
 done
 pass "no SDL2 file, API or library (the donor's SDL2 sources left vendor/openmohaa in chunk 2.12)"
+
+section "A4.4 no openmohaa animation code in the server"
+# The game's TIKI queries are answered by engine/fakkcompat from FAKK2's
+# frame-indexed data; openmohaa's TIKI and skeletor (whose animation calls
+# take times, not frames) is not compiled. engine/null keeps four empty
+# TIKI_* entry points common.c calls.
+HITS=$(find engine -type f \( -name '*.c' -o -name '*.cpp' \) | xargs grep -lE 'skeletor_c|TIKI_Anim_|TIKI_Frame_|SkeletorGet|ChannelNameTable' 2>/dev/null || true)
+if [ -n "$HITS" ]; then printf '%s\n' "$HITS"; fail "openmohaa animation code in the engine"; fi
+for bin in "$PRODUCTS/fakkded" build/p4/fakkded; do
+    [ -f "$bin" ] || continue
+    SYMS=$(nm "$bin" 2>/dev/null | grep -E ' [TtDd] _?(TIKI_|skeletor|Skeletor)' | grep -vE '_?TIKI_(Begin|End|FinishLoad|FreeAll)$' || true)
+    if [ -n "$SYMS" ]; then printf '%s\n' "$SYMS"; fail "$bin contains openmohaa TIKI or skeletor symbols"; fi
+done
+pass "no openmohaa animation code compiled or linked"
 
 section "A1.5 docs/UPSTREAM.md lists every forked file"
 if ./scripts/list-forks.py --check; then pass "forked-file list is current"; else fail "forked-file list is stale"; fi

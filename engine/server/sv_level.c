@@ -213,6 +213,7 @@ static void SV_ConnectLocalClient( qboolean firstTime ) {
 	}
 	cl->state = CS_CONNECTED;
 	cl->gentity = SV_GentityNum( 0 );
+	SV_UserinfoChanged( cl );	// rate, snaps and name, as for any client
 
 	denied = ge->ClientConnect( 0, firstTime );
 	SV_CheckGameError();
@@ -700,6 +701,16 @@ static void SV_Loadgame_f( void ) {
 		Com_Printf( "loadgame %s: no level archive %s\n", slot, ArchivePath( slot, "sav" ) );
 		return;
 	}
+	// refuse what the game could not read before the running level is gone
+	// (audit A4.3): the archive's magic, versions and every object frame
+	{
+		char why[ 256 ];
+
+		if ( !FC_CheckLevelArchive( ArchivePath( slot, "sav" ), why, sizeof( why ) ) ) {
+			Com_Printf( "loadgame %s: refused: %s\n", slot, why );
+			return;
+		}
+	}
 	if ( SV_SpawnLevel( mapname, SPAWN_LOADGAME, slot ) ) {
 		Com_Printf( "Loaded %s (%s)\n", slot, mapname );
 	}
@@ -803,8 +814,20 @@ static void SV_RunFrames_f( void ) {
 		return;
 	}
 	n = atoi( Cmd_Argv( 1 ) );
-	for ( i = 0; i < n; i++ ) {
-		SV_RunGameFrame();
+	{
+		int start = Sys_Milliseconds();
+		int longest = 0;
+
+		for ( i = 0; i < n; i++ ) {
+			int before = Sys_Milliseconds();
+
+			SV_RunGameFrame();
+			if ( Sys_Milliseconds() - before > longest ) {
+				longest = Sys_Milliseconds() - before;
+			}
+		}
+		// frame times for audit A4.5 (a developer line: timings differ per run)
+		Com_DPrintf( "runframes %i frames in %i ms, longest %i ms\n", n, Sys_Milliseconds() - start, longest );
 	}
 	sv.timeResidual = 0;
 }

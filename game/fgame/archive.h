@@ -306,7 +306,7 @@ template<> inline void Container<float>::Archive
    {                                \
    int tempInt;                     \
                                     \
-   tempInt = ( int )( thing );      \
+   tempInt = arc.Saving() ? ( int )( thing ) : 0; /* Open-F.A.K.K.2: a load overwrites it unread */ \
    arc.ArchiveInteger( &tempInt );  \
    ( thing ) = ( type )tempInt;     \
    }           

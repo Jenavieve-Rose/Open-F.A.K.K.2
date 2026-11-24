@@ -56,4 +56,24 @@ The on-disk format is otherwise Ritual's, byte for byte: 32-bit size records, 4-
 | `Class::operator new` in Release builds (`class.cpp`) | Kept the size in a 4-byte header, so objects were 4-byte aligned (fine on 32-bit x86) | The header is one `max_align_t` wide | Misaligned 8-byte members are undefined on 64-bit systems |
 | `Entity::SurfaceCommand` with an empty surface name (`entity.cpp`) | Tested the byte before the string for `*` | An empty name is never a wildcard | Reading before an array is undefined; the byte was almost never `*` |
 | `Entity::setModel` called with the entity's own model name, as loading a save does (`entity.cpp`) | Read the name again after assigning `model`, which had freed it | Reads the new copy, which ends with the same name | Use after free; the freed block usually still held the old text |
+| `ArchiveEnum` when loading (`archive.h`; 17 enum fields, such as `Weapon::weaponstate`) | Read the field, then overwrote it with the saved value | Reads it only when saving | The field is uninitialised while an object loads, and reading an out-of-range enum is undefined (UBSan, suite T4.11); the loaded value is the same |
 | Event deallocation (`listener.cpp`) | `delete[]` through `void *` | `delete[]` through `char *`, matching the `new char[]` | Undefined |
+
+## Engine (phase 4)
+
+Phase 4 changed no Ritual code. The engine side of the game interface (`engine/fakkcompat`, `engine/server/sv_level.c`) is new code standing in for `fakk2.exe`; where its behaviour is a choice rather than a match with retail evidence, it is listed here.
+
+| Where | Retail | Now | Why |
+| --- | --- | --- | --- |
+| Animation numbers (`gi.Anim_*`, `entityState_t.anim`, saves) | Ordered by alias name; an animation whose file did not load was left out (the `.cik` caches show both) | The same, from the `.tik` text | Matches retail: saved animation numbers and the game's `anim` commands depend on it. File order made a restored flashbang replay its `fire` animation and kill the player |
+| Model bounds (`gi.CalculateBounds`, `Frame_Bounds`) | The union of every frame's box, moved by the `.tik` `origin`, unscaled until queried (the `.cik` caches) | The same | Matches 769 of the 771 caches; the other two caches predate their sources |
+| Tag positions of a model with a `.tik` `origin` | Unknown: no retail data records a tag | Not moved by the origin | No evidence either way. 89 retail models set an origin; 8 of them have tags, among them `weapon_cbow.tik` and `weapon_shotgun.tik`, whose barrel tags place projectiles. To check against the original game in chunk 6.5, when tags are drawn |
+| Models whose files are missing (`lochnar.tik`'s two animations) | Unknown: retail may have read its `.cik` cache, compiled when the files existed | No animations; the model's box is the ±4 default | The engine reads `.tik` text, as retail did for every model without a cache |
+| Lip-sync amplitudes (`gi.SoundAmplitudes`) | Bytes from the `.lip` file | The file's levels, clamped to 255 | A level above 255 in a `.lip` file would wrap in a byte |
+| `gi.SetBrushModel` | Unknown | Sets the inline model's bounds; leaves `contents` to the game, and keeps an archived entity's bounds while a level is being read | The game sets contents itself; overwriting them, or the archived size of a resized `PushObject`, changed loaded saves |
+| Loaded TIKI data | A TIKI cache that outlived a level | Kept by name for the process; alias lists are per level | A level that sets a large model on its first frame (every map's player) loaded it again on each level |
+| A load in a new process | The client connected afresh | The local client connects with `firstTime` false, so `G_ClientConnect` keeps the client data the save restored, as in a running server | A fresh connect zeroed `playerState`, and the first move after a load ran with `commandTime` 0 |
+| Random numbers after a load | Not saved; the sequence went on from wherever the process was | With `sv_seed` set (tests only), `rand()` restarts from the seed once a loaded level is ready | Save and load tests need the same sequence as an uninterrupted run that reseeds at the same frame |
+| A save that is not a FAKK2 level archive | Unknown | `loadgame` refuses it with the reason before the running level is torn down | Audit A4.3 |
+
+Whole-file byte identity of a retail `.sav` written back (T3.12's second half) cannot hold: retail files hold uninitialised memory in raw-archived fields (heap and stack addresses from the Windows build, 6,838 runs of differing bytes in `config_training0000.sav`), their alias tables include the aliases the client added to shared TIKI models (footsteps and the like from `init client` sections), and Ritual's post-load hooks add script threads and events on every load. The written-back `.spv` is byte-identical, the `.ssv` portal state is identical, and the `.sav` has the same objects in the same order (T4.11).

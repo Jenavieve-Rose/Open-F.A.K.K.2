@@ -60,10 +60,18 @@ struct Model {
     std::vector<std::string> tags;
     float              mins[3] = {0, 0, 0};
     float              maxs[3] = {0, 0, 0};
-    AliasList_t       *aliases = nullptr;
 };
 
-std::map<int, std::unique_ptr<Model>> g_models;
+// A configstring slot's model and the level's alias list for it. The loaded
+// data is shared and outlives the level (g_loaded), as the original engine's
+// TIKI cache did; alias lists belong to the level and its saves.
+struct Handle {
+    std::shared_ptr<Model> model;
+    AliasList_t           *aliases = nullptr;
+};
+
+std::map<int, Handle>                         g_models;
+std::map<std::string, std::shared_ptr<Model>> g_loaded;   // by lower-case name
 int                                   g_badHandles = 0;
 
 std::string Lower( std::string s )
@@ -275,20 +283,25 @@ Model *Get( int index, bool countBad = true )
         return nullptr;
     }
     auto it = g_models.find( index );
-    if ( it != g_models.end() && Q_stricmp( it->second->name.c_str(), name ) ) {
-        if ( it->second->aliases ) {
-            Alias_ListDelete( it->second->aliases );
+    if ( it != g_models.end() && Q_stricmp( it->second.model->name.c_str(), name ) ) {
+        if ( it->second.aliases ) {
+            Alias_ListDelete( it->second.aliases );
         }
         g_models.erase( it );
         it = g_models.end();
     }
     if ( it == g_models.end() ) {
-        auto model  = std::make_unique<Model>();
-        model->name = name;
-        Load( *model );
-        it = g_models.emplace( index, std::move( model ) ).first;
+        std::shared_ptr<Model> &cached = g_loaded[ Lower( name ) ];
+        if ( !cached ) {
+            cached       = std::make_shared<Model>();
+            cached->name = name;
+            Load( *cached );
+        }
+        Handle handle;
+        handle.model = cached;
+        it           = g_models.emplace( index, handle ).first;
     }
-    return it->second.get();
+    return it->second.model.get();
 }
 
 Model *GetTiki( int index )
@@ -465,13 +478,14 @@ orientation_t TanTag( const Model &m, int anim, int frame, int tag, float scale 
 AliasList_t *Aliases( int modelindex, bool create )
 {
     Model *m = Get( modelindex );
-    if ( !m ) {
+    if ( !m || modelindex == kProbeIndex ) {
         return nullptr;
     }
-    if ( !m->aliases && create ) {
-        m->aliases = AliasList_New( m->name.c_str() );
+    Handle &h = g_models[ modelindex ];
+    if ( !h.aliases && create ) {
+        h.aliases = AliasList_New( m->name.c_str() );
     }
-    return m->aliases;
+    return h.aliases;
 }
 
 // Sound lengths, by name: decoded once.
@@ -918,7 +932,7 @@ void *Alias_GetList( int modelindex )
         return nullptr;
     }
     auto it = g_models.find( modelindex );
-    return it == g_models.end() ? nullptr : it->second->aliases;
+    return it == g_models.end() ? nullptr : it->second.aliases;
 }
 
 void Alias_UpdateDialog( int model_index, const char *alias, int number_of_times_played, byte been_played_this_loop,
@@ -1034,19 +1048,19 @@ extern "C" {
 void FC_ClearModels( void )
 {
     for ( auto &entry : fc::g_models ) {
-        if ( entry.second->aliases ) {
-            Alias_ListDelete( entry.second->aliases );
+        if ( entry.second.aliases ) {
+            Alias_ListDelete( entry.second.aliases );
         }
     }
-    fc::g_models.clear();
+    fc::g_models.clear();   // the loaded data stays in g_loaded for later levels
 }
 
 void FC_ModelChanged( int modelindex )
 {
     auto it = fc::g_models.find( modelindex );
     if ( it != fc::g_models.end() ) {
-        if ( it->second->aliases ) {
-            Alias_ListDelete( it->second->aliases );
+        if ( it->second.aliases ) {
+            Alias_ListDelete( it->second.aliases );
         }
         fc::g_models.erase( it );
     }

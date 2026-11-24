@@ -24,5 +24,4 @@ mp_cemetery: Classname weapon_Flamethrower' used, but no model was set, using Ob
 mp_cemetery: StartThread::Null game script
 zoo: TIKI: models/item_healthmush_glowing.tik: tiki: cannot read models/item_healthmush_glowing.tik
 zoo: Classname Health_MushroomGlowing used, but TIKI was not valid, using Object.
-example/zoo: TIKI: models/item_healthmush_glowing.tik: tiki: cannot read models/item_healthmush_glowing.tik
 example/zoo: Classname Health_MushroomGlowing used, but TIKI was not valid, using Object.

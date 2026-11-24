@@ -50,6 +50,8 @@ if(FAKK2_SANITIZE AND NOT MSVC)
     # fakkgametests with it; the XCTest bundle uses Xcode's own switches).
     add_compile_options(-fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=undefined)
     add_link_options(-fsanitize=address,undefined)
+    # fakkded keeps fgame mapped between games (engine/sys/new/sys_main_new.c)
+    add_compile_definitions(FAKK2_KEEP_GAME_LIBRARY)
 endif()
 
 # ---------------------------------------------------------------------------

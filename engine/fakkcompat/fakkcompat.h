@@ -50,6 +50,11 @@ int FC_LevelTimeMsec( void );
  * load resumes the server clock there. */
 int FC_SavedLevelTime( const char *qpath );
 
+// Whether a .sav is a level archive this game reads: the "FAKK" magic,
+// archive version 4, game API 4, savegame version 8, and every object frame
+// in bounds (engine/formats ParseLevelSave). Otherwise false, with the reason.
+qboolean FC_CheckLevelArchive( const char *qpath, char *why, int whySize );
+
 /* Validation the model table does on every handle the game passes (A4.2):
  * the number of stale or out-of-range handles seen so far. */
 int FC_BadHandleCount( void );

@@ -211,6 +211,60 @@ void Sys_CloseMutex(void)
 {
 }
 
+#ifdef FAKK2_KEEP_GAME_LIBRARY
+#include <dlfcn.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
+
+/*
+=================
+Sys_FreshGameCopy
+
+Sanitized builds (Open-F.A.K.K.2, phase 4). AddressSanitizer does not clear
+an unloaded module's shadow memory, so a game module loaded again at the same
+address reads as overflowing its own globals, and Ritual's game code cannot
+be initialised twice without its statics starting over. So no game module is
+ever unloaded, and each new game after the first runs a fresh copy of the
+file, which maps at a new address with fresh statics.
+=================
+*/
+static void *Sys_FreshGameCopy(void *first)
+{
+    static int  loads;
+    Dl_info     info;
+    char        copy[1024];
+    FILE        *in, *out;
+    char        buf[65536];
+    size_t      n;
+    void        *fresh;
+
+    if (!first || loads++ == 0) {
+        return first;
+    }
+    if (!dladdr(dlsym(first, "GetGameAPI"), &info) || !info.dli_fname) {
+        return first;
+    }
+    snprintf(copy, sizeof(copy), "%s/fgame-%d-%d%s", getenv("TMPDIR") ? getenv("TMPDIR") : "/tmp", (int)getpid(),
+             loads, DLL_EXT);
+    in = fopen(info.dli_fname, "rb");
+    out = fopen(copy, "wb");
+    if (!in || !out) {
+        if (in) fclose(in);
+        if (out) fclose(out);
+        return first;
+    }
+    while ((n = fread(buf, 1, sizeof(buf), in)) > 0) {
+        fwrite(buf, 1, n, out);
+    }
+    fclose(in);
+    fclose(out);
+    fresh = dlopen(copy, RTLD_NOW | RTLD_LOCAL);
+    unlink(copy);
+    return fresh ? fresh : first;
+}
+#endif
+
 /*
 =================
 Sys_UnloadGame
@@ -221,7 +275,9 @@ void Sys_UnloadGame(void)
     Com_Printf("------ Unloading Game ------\n");
 
     if (game_library) {
+#ifndef FAKK2_KEEP_GAME_LIBRARY
         Sys_UnloadLibrary(game_library);
+#endif
     }
 
     game_library = NULL;
@@ -241,6 +297,9 @@ void* Sys_GetGameAPI(void* parms)
         Com_Error(ERR_FATAL, "Sys_GetGameAPI without calling Sys_UnloadGame");
 
     game_library = Sys_LoadDll(gamename, qfalse);
+#ifdef FAKK2_KEEP_GAME_LIBRARY
+    game_library = Sys_FreshGameCopy(game_library);
+#endif
 
     //Still couldn't find it.
     if (!game_library) {

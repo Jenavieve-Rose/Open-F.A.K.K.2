@@ -96,6 +96,32 @@ void ImportExercise_f( void )
         return;
     }
     const game_import_t *gi = static_cast<const game_import_t *>( FC_GameImports() );
+    if ( Cmd_Argc() > 1 && !Q_stricmp( Cmd_Argv( 1 ), "handles" ) ) {
+        // audit A4.2: out-of-range, empty and stale handles give empty
+        // answers and are counted, without a crash
+        const int before = FC_BadHandleCount();
+        const int stale  = SV_ModelIndex( "models/weapon_axe.tik" );
+        const int handles[] = { -1, 0, MAX_MODELS, MAX_MODELS + 100, 0x7fffffff, MAX_MODELS - 1 };
+        int       answers   = 0;
+        for ( int h : handles ) {
+            vec3_t mins, maxs;
+            gi->CalculateBounds( h, 1.0f, mins, maxs );
+            answers += gi->NumAnims( h ) + gi->NumSurfaces( h ) + gi->NumTags( h );
+            answers += gi->Anim_NameForNum( h, 0 ) != nullptr;
+            answers += gi->Tag_NumForName( h, "tag_weapon" ) >= 0;
+            answers += int( gi->Anim_Time( h, 0 ) != 0 );
+            answers += gi->Alias_GetList( h ) != nullptr;
+        }
+        // a handle whose configstring now names another model answers for
+        // the new one (a stale cache entry is reloaded)
+        const int axeAnims = gi->NumAnims( stale );
+        SV_SetConfigstring( CS_MODELS + stale, "models/weapon_flashbang.tik" );
+        const int nowAnims = gi->NumAnims( stale );
+        SV_SetConfigstring( CS_MODELS + stale, "models/weapon_axe.tik" );
+        Com_Printf( "importexercise handles answers %d bad %d stale %d -> %d -> %d\n", answers,
+                    FC_BadHandleCount() - before, axeAnims, nowAnims, gi->NumAnims( stale ) );
+        return;
+    }
     if ( Cmd_Argc() > 1 && !Q_stricmp( Cmd_Argv( 1 ), "error" ) ) {
         gi->Error( ERR_DROP, "importexercise: gi.Error %d", 7 );
         return;
@@ -243,6 +269,27 @@ void FC_AddCommands( void )
     Cmd_AddCommand( "importcalls", FC_PrintImportCalls );
     Cmd_AddCommand( "tracebox", TraceBox_f );
     Cmd_AddCommand( "areaents", AreaEnts_f );
+}
+
+qboolean FC_CheckLevelArchive( const char *qpath, char *why, int whySize )
+{
+    std::string bytes;
+    if ( !fc::ReadGameFile( qpath, bytes ) ) {
+        Q_strncpyz( why, "cannot read the file", whySize );
+        return qfalse;
+    }
+    fakk::LevelSave level;
+    std::string     error;
+    if ( !fakk::ParseLevelSave( reinterpret_cast<const uint8_t *>( bytes.data() ), bytes.size(), level, &error ) ) {
+        Q_strncpyz( why, error.c_str(), whySize );
+        return qfalse;
+    }
+    if ( level.gameApiVersion != GAME_API_VERSION || level.savegameVersion != 8 ) {
+        Com_sprintf( why, whySize, "written by game API %d, savegame version %d (this game: %d, 8)",
+                     level.gameApiVersion, level.savegameVersion, GAME_API_VERSION );
+        return qfalse;
+    }
+    return qtrue;
 }
 
 // The level time a .sav recorded: its Level object's second field (after

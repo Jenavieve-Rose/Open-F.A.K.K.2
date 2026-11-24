@@ -1,0 +1,69 @@
+# Open-F.A.K.K.2 audit A4.5: fakkded on maps/cemetery.bsp (largest shipped game map, 8.6 MB),
+# 40,000 server frames with an idle player after the first, macOS 'sample' for 4 s (1 ms interval).
+# Debug build (build/p4), Apple M4 Pro. Result:
+#   runframes 1 frames in 65 ms, longest 65 ms
+#   runframes 40000 frames in 2972 ms, longest 2 ms
+# maps/maf208.bsp (largest BSP, a 2004 test map):
+#   runframes 1 frames in 63 ms, longest 63 ms
+#   runframes 40000 frames in 2832 ms, longest 1 ms
+
+Sort by top of stack, same collapsed (when >= 5):
+        __workq_kernreturn  (in libsystem_kernel.dylib)        1558
+        SV_AreaEntities_r  (in fakkded)        173
+        CM_TraceThroughTree  (in fakkded)        67
+        SV_AddEntitiesVisibleFromPoint  (in fakkded)        40
+        findradius(Entity*, Vector, float)  (in fgame.dylib)        34
+        CM_TraceThroughBrush  (in fakkded)        28
+        CM_TraceToLeaf  (in fakkded)        25
+        SV_GEntityForSvEntity  (in fakkded)        25
+        operator-(Vector, Vector)  (in fgame.dylib)        25
+        G_RunEntity(Entity*)  (in fgame.dylib)        18
+        SV_GentityNum  (in fakkded)        15
+        Vector::Vector(float, float, float)  (in fgame.dylib)        13
+        CM_AreasConnected  (in fakkded)        12
+        SV_QsortEntityNumbers  (in fakkded)        11
+        _platform_memmove  (in libsystem_platform.dylib)        11
+        G_RunFrame  (in fgame.dylib)        10
+        Vector::operator=(Vector)  (in fgame.dylib)        10
+        operator*(Vector, Vector)  (in fgame.dylib)        10
+        SV_SvEntityForGentity  (in fakkded)        9
+        BoxOnPlaneSide  (in fakkded)        7
+        SafePtr<Listener>::operator Listener*() const  (in fgame.dylib)        7
+        _qsort  (in libsystem_c.dylib)        7
+        Container<Conditional*>::ObjectAt(int)  (in fgame.dylib)        6
+        Listener::PostEvent(Event*, float, int)  (in fgame.dylib)        6
+        Port_Lower  (in fgame.dylib)        6
+        _xzm_xzone_malloc_tiny  (in libsystem_malloc.dylib)        6
+        G_Physics_Pusher(Entity*)  (in fgame.dylib)        5
+        SV_LinkEntity  (in fakkded)        5
+        operator!=(Vector, Vector)  (in fgame.dylib)        5
+        str::EnsureAlloced(int, bool)  (in fgame.dylib)        5
+
+Binary Images:
+       0x104518000 -        0x104625377 +fakkded (0) <E0106A18-4424-333C-8AF3-CDABE1BA13DC> /Users/*/fakkded
+       0x110aa8000 -        0x110c3620f +fgame.dylib (0) <A7D657F3-C9A9-3FAA-9935-AAA784CDFA5B> /Users/*/fgame.dylib
+       0x194274000 -        0x1942c3657  libobjc.A.dylib (973.1) <1FF743DE-675D-30F9-82EC-A3B6801513D7> /usr/lib/libobjc.A.dylib
+       0x1942c4000 -        0x1942ce23f  libsharedcache.dylib (0) <CC10ABDC-ED8D-3926-B9DE-AC253B79A2CD> /usr/lib/libsharedcache.dylib
+       0x1942cf000 -        0x1942f6d23  libdyld.dylib (27104) <7ADDD814-2C61-3D07-B047-E6FDD97BA360> /usr/lib/system/libdyld.dylib
+       0x1942f7000 -        0x1943b6c83  dyld (1.0.0 - 27104) <D8104ED6-185E-3A2F-AD71-B91EDDBE2598> /usr/lib/dyld
+       0x1943b7000 -        0x1943f5a5b  libsystem_kernel.dylib (13432.41.4) <F2BCEB9A-0FEC-3C92-B6EA-8E37157050A8> /usr/lib/system/libsystem_kernel.dylib
+       0x1943f6000 -        0x1944028ab  libsystem_pthread.dylib (553.40.2) <D5E656B3-84B5-368D-A6E7-CCC1A736FB75> /usr/lib/system/libsystem_pthread.dylib
+       0x194403000 -        0x194414b8b  libsystem_notify.dylib (368.40.2) <266B92EF-8350-347C-9086-B53BA04523CF> /usr/lib/system/libsystem_notify.dylib
+       0x194415000 -        0x194497cd3  libsystem_c.dylib (1786.40.6) <4BF47EBB-4CD0-3F4A-995A-717B8550CB12> /usr/lib/system/libsystem_c.dylib
+       0x194498000 -        0x194a3154f  libswiftCore.dylib (6.4.2 - 6.4.2.1.9) <EC0C27EC-C327-3027-80FA-2F2FF76C4D52> /usr/lib/swift/libswiftCore.dylib
+       0x194a32000 -        0x195ce8177  com.apple.Foundation (6.9 - 5027.1.8) <3F6D1ACE-7756-3B52-A297-8E7ADA36194F> /System/Library/Frameworks/Foundation.framework/Versions/C/Foundation
+       0x195ce9000 -        0x195d3f0ff  libsystem_malloc.dylib (886.41.1) <22C6E10E-C6CC-3475-BDE0-270D72950E6A> /usr/lib/system/libsystem_malloc.dylib
+       0x195d40000 -        0x195d49b13  libsystem_darwin.dylib (1786.40.6) <4EE808C0-2386-3971-804B-BB42288EE0C9> /usr/lib/system/libsystem_darwin.dylib
+       0x195d4a000 -        0x196502c57  com.apple.CoreGraphics (2.0 - 2050.1.6) <72E77A2C-C0E6-3871-B1EF-EC3D728C74DE> /System/Library/Frameworks/CoreGraphics.framework/Versions/A/CoreGraphics
+       0x196503000 -        0x196b5f6cf  com.apple.SkyLight (1.600.0 - 957.8.8) <1AD26AFB-B313-3086-95F0-43FC18B8FBCA> /System/Library/PrivateFrameworks/SkyLight.framework/Versions/A/SkyLight
+       0x196b60000 -        0x1983654ef  com.apple.Network (1.0 - 6681.41.1) <CBBC8712-32E8-3581-B565-D4B11037C680> /System/Library/Frameworks/Network.framework/Versions/A/Network
+       0x198366000 -        0x19847dafb  com.apple.CoreDisplay (291.4 - 291.4) <D513002D-AD2F-3CC1-A371-81B9162D9939> /System/Library/Frameworks/CoreDisplay.framework/Versions/A/CoreDisplay
+       0x19847e000 -        0x19849e6a7  com.apple.DebugSymbols (219 - 219) <97D4D9DE-BB98-3F8B-8950-C3F7DEC867E8> /System/Library/PrivateFrameworks/DebugSymbols.framework/Versions/A/DebugSymbols
+       0x19849f000 -        0x1984b220b  com.apple.UniformTypeIdentifiers (709 - 709) <14C84928-B369-3755-83D2-795784BE6330> /System/Library/Frameworks/UniformTypeIdentifiers.framework/Versions/A/UniformTypeIdentifiers
+       0x1984b3000 -        0x19853f9f7  libswift_Concurrency.dylib (6.4.2 - 6.4.2.1.9) <2249664D-2D56-3C9B-A6C9-CD03B6B6A793> /usr/lib/swift/libswift_Concurrency.dylib
+       0x198540000 -        0x1989d332f  com.apple.CoreFoundation (6.9 - 5027.1.8) <0E72BE04-5C19-3F5D-9809-94553E6A31F0> /System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation
+       0x1989d4000 -        0x198a29127  libxpc.dylib (3298.40.28) <F6D8FB8F-6BA0-3857-B356-21C448C954A1> /usr/lib/system/libxpc.dylib
+       0x198a2a000 -        0x198adf6b7  libcorecrypto.dylib (2109.40.22) <25AD16F2-2D5A-3301-A3FB-E77F118E4FE6> /usr/lib/system/libcorecrypto.dylib
+       0x198ae0000 -        0x198b0e9d3  libsystem_info.dylib (603.40.2) <840F592C-740F-3965-B23A-A11A234C6ABA> /usr/lib/system/libsystem_info.dylib
+       0x198b0f000 -        0x198b28eff  libc++abi.dylib (2200.32) <E7646A85-5F12-349C-B17F-5DF0797F24A0> /usr/lib/libc++abi.dylib
+       0x198b29000 -        0x198cddc6f  com.apple.ColorSync (4.13.0 - 3929.1.5) <81DC556B-D4FD-35C4-80AA-9CD18B20A3E2> /System/Library/Frameworks/ColorSync.framework/Versions/A/ColorSync

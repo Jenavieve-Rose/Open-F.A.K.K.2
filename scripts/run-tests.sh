@@ -3,7 +3,8 @@
 #
 #   scripts/run-tests.sh              plain Debug run: XCTest (unit and UI tests) and CTest
 #   scripts/run-tests.sh --sanitize   AddressSanitizer + UndefinedBehaviorSanitizer (audit item S3),
-#                                     XCTest unit tests and the game-module tests (fakkgametests)
+#                                     XCTest unit tests, the game-module tests (fakkgametests) and
+#                                     suite T4 against a sanitized fakkded and fgame
 #   scripts/run-tests.sh --analyze    Clang static analyzer (audit item S2), app and game modules
 #   scripts/run-tests.sh --unit       the unit tests only (no UI tests: they need an unlocked screen)
 #
@@ -46,8 +47,10 @@ case "$MODE" in
         # sanitized Ninja build of it.
         cmake -S . -B build/sanitize -G Ninja -DCMAKE_BUILD_TYPE=Debug -DFAKK2_SANITIZE=ON \
             -DFAKK2_BUILD_SDL=OFF >/dev/null
-        cmake --build build/sanitize --target fakkgametests
-        exec env ASAN_OPTIONS=detect_leaks=0 build/sanitize/fakkgametests
+        cmake --build build/sanitize --target fakkgametests fakktests
+        env ASAN_OPTIONS=detect_leaks=0 build/sanitize/fakkgametests
+        # Suite T4 runs the sanitized fakkded and fgame it builds beside it.
+        exec env ASAN_OPTIONS=detect_leaks=0 build/sanitize/fakktests ServerGameTests
         ;;
     --analyze)
         xcodebuild analyze -project "$PROJECT" -scheme "$SCHEME" -destination "$DEST" \

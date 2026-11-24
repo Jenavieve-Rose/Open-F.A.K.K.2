@@ -826,3 +826,72 @@ FAKK_TEST(ServerGameTests, testEveryRetailSaveLoadsRunsAndWritesBack)
         XCTAssertEqual(ours.level.globals.size(), retail.level.globals.size());
     }
 }
+
+// A4.2: model handles out of range, empty, or naming a configstring that
+// changed give empty or current answers, are counted, and crash nothing.
+FAKK_TEST(ServerGameTests, testBadModelHandlesAreRefused)
+{
+    FAKK_REQUIRE_RETAIL_DATA(dataDir);
+    const Run run = RunServer(dataDir, MakeHome("a42"), "map training\nimportexercise handles\nstatehash\n");
+    const auto lines = LinesStartingWith(run.log, "importexercise handles ");
+    XCTAssertEqual(lines.size(), 1u, "%s", run.log.c_str());
+    if (lines.size() == 1) {
+        int answers = -1, bad = 0, axe = 0, flashbang = 0, back = 0;
+        XCTAssertEqual(std::sscanf(lines[0].c_str(), "importexercise handles answers %d bad %d stale %d -> %d -> %d",
+                                   &answers, &bad, &axe, &flashbang, &back),
+                       5);
+        XCTAssertEqual(answers, 0);
+        XCTAssertGreaterThan(bad, 0);
+        XCTAssertEqual(axe, 5);         // weapon_axe.tik's animations
+        XCTAssertEqual(flashbang, 2);   // the slot now names weapon_flashbang.tik
+        XCTAssertEqual(back, 5);
+    }
+    XCTAssertEqual(StateHashes(run.log).size(), 1u);
+}
+
+// A4.3: a save is the retail format: "FAKK", archive version 4, game API 4,
+// savegame version 8, sizes fixed at 32 bits whatever the build (so 32-bit
+// retail saves load, T4.11). A file that is not that is refused with a
+// message before the running level is torn down.
+FAKK_TEST(ServerGameTests, testForeignSavesAreRefusedWithAMessage)
+{
+    FAKK_REQUIRE_RETAIL_DATA(dataDir);
+    const std::string home = MakeHome("a43");
+    RunServer(dataDir, home, "map training\nrunframes 5\nsavegame good\n");
+    const std::string saves = home + "/fakk/save/";
+    const std::string good  = ReadText(saves + "good.sav");
+    XCTAssertGreaterThan(good.size(), 64u);
+    if (good.size() <= 64) {
+        return;
+    }
+    auto forge = [&](const std::string &name, std::string bytes) {
+        WriteText(saves + name + ".sav", bytes);
+        fakktest::CopyDiskFile(saves + "good.ssv", saves + name + ".ssv");
+        fakktest::CopyDiskFile(saves + "good.spv", saves + name + ".spv");
+    };
+    std::string magic = good;
+    magic[0]          = 'X';
+    forge("magic", magic);
+    std::string version = good;
+    version[42]         = 9;   // savegame version 9
+    forge("version", version);
+    std::string api = good;
+    api[38]         = 3;       // game API 3
+    forge("api", api);
+    forge("truncated", good.substr(0, good.size() / 2));
+
+    const Run run = RunServer(dataDir, home,
+                              "map training\nrunframes 5\nloadgame magic\nloadgame version\nloadgame api\n"
+                              "loadgame truncated\nstatehash\nloadgame good\nstatehash\n");
+    for (const char *name : {"magic", "version", "api", "truncated"}) {
+        XCTAssertTrue(run.log.find(std::string("loadgame ") + name + ": refused: ") != std::string::npos, "%s: %s",
+                      name, run.log.c_str());
+    }
+    const auto hashes = StateHashes(run.log);
+    XCTAssertEqual(hashes.size(), 2u);
+    if (hashes.size() == 2) {
+        XCTAssertEqual(hashes[0].map, std::string("training"));   // the running level carried on
+        XCTAssertEqual(hashes[0].time, 400);
+        XCTAssertTrue(run.log.find("Loaded good (training)") != std::string::npos);
+    }
+}
