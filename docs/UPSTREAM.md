@@ -204,7 +204,7 @@ Chunk 5.2 copied Quake3e's Vulkan renderer (`code/renderervk` at the commit abov
 | `renderer_vk/shaders/light_frag.tmpl` | `quake3e/code/renderervk/shaders/light_frag.tmpl` | unchanged |  |
 | `renderer_vk/shaders/light_vert.tmpl` | `quake3e/code/renderervk/shaders/light_vert.tmpl` | unchanged |  |
 | `renderer_vk/shaders/variants.txt` | — | new |  |
-| `renderer_vk/vk.c` | `quake3e/code/renderervk/vk.c` | modified | +397 −378 |
+| `renderer_vk/vk.c` | `quake3e/code/renderervk/vk.c` | modified | +400 −381 |
 | `renderer_vk/vk.h` | `quake3e/code/renderervk/vk.h` | modified | +36 −247 |
 | `renderer_mtl/mtl.m` | — | new | |
 | `renderer_mtl/mtl_bindings.h` | — | new | |

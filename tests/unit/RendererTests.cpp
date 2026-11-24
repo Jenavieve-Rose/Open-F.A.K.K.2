@@ -120,7 +120,8 @@ View RunView(const std::string &home, const std::string &script, const ViewOptio
         return view;
     }
     fakktest::WriteBytes(home + "/fakk/t5.cfg", fakktest::Bytes(script + "\nframes 2\nquit\n"));
-    std::vector<std::string> args = {"+set", "developer", "1", "+set", "fs_homepath", home,
+    // net_enabled 0: no UDP socket, which would collide with suite T4's servers
+    std::vector<std::string> args = {"+set", "net_enabled", "0", "+set", "developer", "1", "+set", "fs_homepath", home,
                                      "+set", "r_renderer", options.backEnd, "+set", "r_validation",
                                      options.validation ? "1" : "0"};
     if (options.width > 0) {
