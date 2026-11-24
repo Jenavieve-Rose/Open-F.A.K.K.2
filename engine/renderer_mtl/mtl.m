@@ -1860,6 +1860,12 @@ static uint32_t mtl_read_storage( uint32_t offset )
 	return 1; // flares always visible
 }
 
+static void mtl_resources( int *pipelines, int *buffers )
+{
+	*pipelines = mtl.pipelineCount;
+	*buffers = mtl.vbo ? 1 : 0;
+}
+
 static const rbBackEnd_t mtl_backEnd = {
 	"Metal",
 	mtl_initialize,
@@ -1905,6 +1911,7 @@ static const rbBackEnd_t mtl_backEnd = {
 	mtl_draw_dot,
 	mtl_storage_alignment,
 	mtl_read_storage,
+	mtl_resources,
 };
 
 const rbBackEnd_t *MTL_BackEnd( void )

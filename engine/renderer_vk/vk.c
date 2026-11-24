@@ -601,6 +601,10 @@ static void vk_create_swapchain( VkPhysicalDevice physical_device, VkDevice devi
 	desc.imageFormat = surface_format.format;
 	desc.imageColorSpace = surface_format.colorSpace;
 	desc.imageExtent = image_extent;
+	vk.swapchainExtent = image_extent;
+	if ( verbose ) {
+		ri.Printf( PRINT_ALL, "...swapchain extent %ux%u\n", image_extent.width, image_extent.height );
+	}
 	desc.imageArrayLayers = 1;
 	desc.imageUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;
 	if ( !rbs.fboActive ) {
@@ -1682,6 +1686,7 @@ static qboolean vk_create_device( VkPhysicalDevice physical_device, int device_i
 		qboolean dedicatedAllocation = qfalse;
 		qboolean memoryRequirements2 = qfalse;
 		qboolean debugMarker = qfalse;
+		qboolean portabilitySubset = qfalse;
 #ifdef _DEBUG
 		qboolean timelineSemaphore = qfalse;
 		qboolean memoryModel = qfalse;
@@ -1709,6 +1714,8 @@ static qboolean vk_create_device( VkPhysicalDevice physical_device, int device_i
 				memoryRequirements2 = qtrue;
 			} else if ( strcmp( ext, VK_EXT_DEBUG_MARKER_EXTENSION_NAME ) == 0 ) {
 				debugMarker = qtrue;
+			} else if ( strcmp( ext, "VK_KHR_portability_subset" ) == 0 ) {
+				portabilitySubset = qtrue;
 #ifdef _DEBUG
 			} else if ( strcmp( ext, VK_KHR_TIMELINE_SEMAPHORE_EXTENSION_NAME ) == 0 ) {
 				timelineSemaphore = qtrue;
@@ -1757,10 +1764,24 @@ static qboolean vk_create_device( VkPhysicalDevice physical_device, int device_i
 			device_extension_list[ device_extension_count++ ] = VK_KHR_GET_MEMORY_REQUIREMENTS_2_EXTENSION_NAME;
 		}
 
+		// Open-F.A.K.K.2: a portability implementation (MoltenVK) must have
+		// its subset enabled (VUID-VkDeviceCreateInfo-pProperties-04451)
+		if ( portabilitySubset ) {
+			device_extension_list[ device_extension_count++ ] = "VK_KHR_portability_subset";
+			vk.portabilitySubset = qtrue;
+		}
+
+		// Open-F.A.K.K.2: debug markers need the instance's debug report
+		// extension, enabled only with USE_VK_VALIDATION
+		// (VUID-vkCreateDevice-ppEnabledExtensionNames-01387)
+#ifdef USE_VK_VALIDATION
 		if ( debugMarker ) {
 			device_extension_list[ device_extension_count++ ] = VK_EXT_DEBUG_MARKER_EXTENSION_NAME;
 			vk.debugMarkers = qtrue;
 		}
+#else
+		(void)debugMarker;
+#endif
 #ifdef _DEBUG
 		if ( timelineSemaphore ) {
 			device_extension_list[ device_extension_count++ ] = VK_KHR_TIMELINE_SEMAPHORE_EXTENSION_NAME;
@@ -6114,11 +6135,10 @@ VkPipeline create_pipeline( const Vk_Pipeline_Def *def, renderPass_t renderPassI
 	rasterization_state.flags = 0;
 	rasterization_state.depthClampEnable = VK_FALSE;
 	rasterization_state.rasterizerDiscardEnable = VK_FALSE;
-	if ( def->shader_type == TYPE_DOT ) {
-		rasterization_state.polygonMode = VK_POLYGON_MODE_POINT;
-	} else {
-		rasterization_state.polygonMode = (state_bits & GLS_POLYMODE_LINE) ? VK_POLYGON_MODE_LINE : VK_POLYGON_MODE_FILL;
-	}
+	// Open-F.A.K.K.2: the dot pipeline draws a point list, which the polygon
+	// mode does not affect; MoltenVK has no point polygons (A5.5,
+	// VUID-VkPipelineRasterizationStateCreateInfo-pointPolygons-04458)
+	rasterization_state.polygonMode = (state_bits & GLS_POLYMODE_LINE) ? VK_POLYGON_MODE_LINE : VK_POLYGON_MODE_FILL;
 
 	switch ( def->face_culling ) {
 		case CT_TWO_SIDED:
@@ -7848,6 +7868,12 @@ static void vk_compile_pipeline( uint32_t pipeline )
 	vk_gen_pipeline( pipeline );
 }
 
+static void vk_resources( int *pipelines, int *buffers )
+{
+	*pipelines = (int)vk.pipeline_create_count;
+	*buffers = vk.vbo.vertex_buffer != VK_NULL_HANDLE ? 1 : 0;
+}
+
 static void vk_info( void )
 {
 	ri.Printf( PRINT_ALL, " presentation: %s\n", vk_format_string( vk.present_format.format ) );
@@ -7858,6 +7884,8 @@ static void vk_info( void )
 		ri.Printf( PRINT_ALL, " capture: %s\n", vk_format_string( vk.capture_format ) );
 	}
 	ri.Printf( PRINT_ALL, " depth: %s\n", vk_format_string( vk.depth_format ) );
+	ri.Printf( PRINT_ALL, " portability subset: %s\n", vk.portabilitySubset ? "enabled" : "not offered" );
+	ri.Printf( PRINT_ALL, " swapchain: %ux%u\n", vk.swapchainExtent.width, vk.swapchainExtent.height );
 	ri.Printf( PRINT_ALL, "max_vertex_usage: %iKb\n", (int)( ( vk.stats.vertex_buffer_max + 1023 ) / 1024 ) );
 	ri.Printf( PRINT_ALL, "max_push_size: %ib\n", vk.stats.push_size_max );
 	ri.Printf( PRINT_ALL, "pipeline handles: %i\n", vk.pipeline_create_count );
@@ -7913,6 +7941,7 @@ static const rbBackEnd_t vk_backEnd = {
 	vk_draw_dot,
 	vk_storage_alignment,
 	vk_read_storage,
+	vk_resources,
 };
 
 const rbBackEnd_t *VK_BackEnd( void )

@@ -19,7 +19,13 @@ Commands (see Fakkview_Init):
   viewtime <ms>                   the scene time shaders animate from
   viewmodel <tik> <x> <y> <z> <yaw> [anim] [time]   add a model; viewmodel clear
   viewquad <shader> <x> <y> <w> <h>   a 2D test quad; viewquad clear
-  viewflythrough <seconds>        move the camera through the map's spawn points
+  viewspawn [n]                   the camera at the map's nth player start, at eye height
+  viewflythrough <seconds> [warmup]   move the camera through the map's spawn points and
+                                  path nodes in real time, then print frame statistics
+  viewbench <seconds> [warmup]    draw from the current camera as fast as possible, then
+                                  print frame statistics
+  viewwindow <w> <h> [fullscreen] resize the window (points), or switch to fullscreen
+  vid_restart                     restart the renderer on r_renderer, keeping the scene
   viewsky [auto|off|x y z [p y r]] the sky portal camera (auto: the map's sky origin)
   viewentities                    add the map's TIKI models (first frame, no game)
   frames <n>                      draw n frames, then carry on with the script
@@ -34,6 +40,7 @@ version 2 or later.
 #include "../../engine/qcommon/qcommon.h"
 #include "../../engine/sys/sys_local.h"
 #include "../../engine/client/cl_renderer.h"
+#include "../../engine/sdl/sdl_window.h"
 
 #include <SDL3/SDL.h>
 
@@ -74,9 +81,20 @@ static struct {
 	qboolean    skyPortal;		// a sky camera is set (viewsky)
 	vec3_t      skyOrigin;
 	vec3_t      skyAngles;
+	qboolean    skyAuto;		// viewsky auto was asked for (redone after vid_restart)
+	qboolean    entitiesShown;	// viewentities was asked for (redone after vid_restart)
+
+	// viewflythrough and viewbench: a timed run with frame statistics
+	int         runKind;		// 0 none, 1 fly-through, 2 bench
+	int64_t     runStart, runLast, runLength, runWarmup;	// nanoseconds
+	int         runFrames;
+	double      runMaxMs;
+	int         numPath;
+	vec3_t      path[256];
 } fv;
 
 static cvar_t *r_renderer;
+extern int     cmd_wait; // engine/qcommon/cmd.c: holds the command buffer
 
 void SmokeClient_Init( void ); // tools/sdlsmoke/client_seam.c: the client cvars the SDL input code reads
 
@@ -86,6 +104,19 @@ static rbKind_t Fakkview_BackEnd( void )
 		return RB_METAL;
 	}
 	return RB_VULKAN;
+}
+
+// Metal where asked for and built; Vulkan otherwise (chunk 5.15)
+static qboolean Fakkview_StartRenderer( void )
+{
+	if ( CLR_Start( Fakkview_BackEnd() ) ) {
+		return qtrue;
+	}
+	if ( Fakkview_BackEnd() == RB_METAL ) {
+		Com_Printf( "r_renderer metal: Metal did not start, falling back to Vulkan\n" );
+		return CLR_Start( RB_VULKAN );
+	}
+	return qfalse;
 }
 
 // --- commands ---------------------------------------------------------------------
@@ -301,8 +332,10 @@ static void Fakkview_ViewSky_f( void )
 	}
 	if ( Cmd_Argc() == 2 && !Q_stricmp( Cmd_Argv( 1 ), "off" ) ) {
 		fv.skyPortal = qfalse;
+		fv.skyAuto   = qfalse;
 		return;
 	}
+	fv.skyAuto = qtrue;
 	if ( !re || !fv.worldLoaded ) {
 		return;
 	}
@@ -357,13 +390,215 @@ static void Fakkview_ViewEntities_f( void )
 		fv.numModels++;
 		added++;
 	}
+	fv.entitiesShown = qtrue;
 	Com_Printf( "viewentities: %d models\n", added );
+}
+
+#define FAKKVIEW_EYE_HEIGHT 64.0f
+
+// viewspawn [n]: the camera where the player would start, looking the way
+// the start faces.
+static void Fakkview_ViewSpawn_f( void )
+{
+	mapEntity_t e;
+	int         want = Cmd_Argc() > 1 ? atoi( Cmd_Argv( 1 ) ) : 0, n = 0;
+
+	if ( !re || !fv.worldLoaded ) {
+		return;
+	}
+	while ( Fakkview_NextEntity( &e ) ) {
+		if ( e.hasOrigin && !Q_stricmpn( e.classname, "info_player", 11 ) ) {
+			if ( n++ == want ) {
+				VectorCopy( e.origin, fv.origin );
+				fv.origin[2] += FAKKVIEW_EYE_HEIGHT;
+				VectorSet( fv.angles, 0, e.angles[1], 0 );
+				Com_Printf( "viewspawn %g %g %g %g\n", (double)fv.origin[0], (double)fv.origin[1],
+					(double)fv.origin[2], (double)fv.angles[1] );
+				return;
+			}
+		}
+	}
+	Com_Printf( "viewspawn: the map has %d player starts\n", n );
+}
+
+static int64_t Fakkview_Now( void )
+{
+	return (int64_t)SDL_GetTicksNS();
+}
+
+static void Fakkview_StartRun( int kind, const char *usage )
+{
+	if ( Cmd_Argc() < 2 ) {
+		Com_Printf( "usage: %s\n", usage );
+		return;
+	}
+	fv.runKind   = kind;
+	fv.runLength = (int64_t)( atof( Cmd_Argv( 1 ) ) * 1e9 );
+	fv.runWarmup = Cmd_Argc() > 2 ? (int64_t)( atof( Cmd_Argv( 2 ) ) * 1e9 ) : 0;
+	fv.runStart  = Fakkview_Now();
+	fv.runLast   = fv.runStart;
+	fv.runFrames = 0;
+	fv.runMaxMs  = 0;
+	cmd_wait     = 0x7fffffff; // hold the script until the run ends
+}
+
+// viewflythrough <seconds> [warmup]: the camera visits the player starts and
+// the path nodes in the order the map lists them (its spawn points alone
+// when it has no path nodes), at eye height, facing where it goes.
+static void Fakkview_ViewFlythrough_f( void )
+{
+	mapEntity_t e;
+
+	if ( !re || !fv.worldLoaded ) {
+		return;
+	}
+	fv.numPath = 0;
+	while ( Fakkview_NextEntity( &e ) && fv.numPath < (int)ARRAY_LEN( fv.path ) ) {
+		if ( e.hasOrigin && ( !Q_stricmpn( e.classname, "info_player", 11 ) || !Q_stricmpn( e.classname, "info_pathnode", 13 ) ) ) {
+			VectorCopy( e.origin, fv.path[fv.numPath] );
+			fv.path[fv.numPath][2] += FAKKVIEW_EYE_HEIGHT;
+			fv.numPath++;
+		}
+	}
+	if ( fv.numPath == 0 ) {
+		VectorCopy( fv.origin, fv.path[0] );
+		fv.numPath = 1;
+	}
+	Fakkview_StartRun( 1, "viewflythrough <seconds> [warmup]" );
+}
+
+static void Fakkview_ViewBench_f( void )
+{
+	Fakkview_StartRun( 2, "viewbench <seconds> [warmup]" );
+}
+
+// Places the fly-through camera at time t in [0, 1].
+static void Fakkview_FlyCamera( double t )
+{
+	double    at;
+	int       i;
+	vec3_t    dir;
+	const int last = fv.numPath - 1;
+
+	if ( last <= 0 ) {
+		VectorCopy( fv.path[0], fv.origin );
+		return;
+	}
+	at = t * last;
+	i  = (int)at;
+	if ( i >= last ) {
+		i = last - 1;
+	}
+	at -= i;
+	fv.origin[0] = fv.path[i][0] + ( fv.path[i + 1][0] - fv.path[i][0] ) * (float)at;
+	fv.origin[1] = fv.path[i][1] + ( fv.path[i + 1][1] - fv.path[i][1] ) * (float)at;
+	fv.origin[2] = fv.path[i][2] + ( fv.path[i + 1][2] - fv.path[i][2] ) * (float)at;
+	VectorSubtract( fv.path[i + 1], fv.path[i], dir );
+	if ( VectorLength( dir ) > 1.0f ) {
+		vectoangles( dir, fv.angles );
+		fv.angles[0] = 0;
+		fv.angles[2] = 0;
+	}
+}
+
+// After each drawn frame of a run: the frame time, and the end of the run.
+static void Fakkview_RunFrame( void )
+{
+	const int64_t now     = Fakkview_Now();
+	const int64_t elapsed = now - fv.runStart;
+	const double  ms      = (double)( now - fv.runLast ) / 1e6;
+
+	fv.runLast = now;
+	if ( elapsed > fv.runWarmup ) {
+		fv.runFrames++;
+		if ( ms > fv.runMaxMs ) {
+			fv.runMaxMs = ms;
+		}
+	}
+	if ( elapsed >= fv.runLength + fv.runWarmup ) {
+		const double seconds = (double)( elapsed - fv.runWarmup ) / 1e9;
+		Com_Printf( "%s frames %d seconds %.2f avg_fps %.1f max_ms %.2f\n",
+			fv.runKind == 1 ? "viewflythrough" : "viewbench", fv.runFrames, seconds,
+			seconds > 0 ? fv.runFrames / seconds : 0.0, fv.runMaxMs );
+		fv.runKind = 0;
+		cmd_wait   = 0;
+		return;
+	}
+	if ( fv.runKind == 1 ) {
+		double t = (double)( elapsed - fv.runWarmup ) / (double)fv.runLength;
+		Fakkview_FlyCamera( t < 0 ? 0 : t );
+	}
+}
+
+// viewwindow <w> <h> [fullscreen]: what a player does to the window
+// (suite T5.12). The renderer follows the drawable size by itself.
+static void Fakkview_ViewWindow_f( void )
+{
+	SDL_Window *window = SDLW_Window();
+	int         w, h, pw, ph;
+
+	if ( !window || Cmd_Argc() < 3 ) {
+		Com_Printf( "usage: viewwindow <w> <h> [fullscreen]\n" );
+		return;
+	}
+	if ( Cmd_Argc() > 3 && atoi( Cmd_Argv( 3 ) ) ) {
+		SDL_SetWindowFullscreen( window, true );
+	} else {
+		SDL_SetWindowFullscreen( window, false );
+		SDL_SyncWindow( window );
+		SDL_SetWindowSize( window, atoi( Cmd_Argv( 1 ) ), atoi( Cmd_Argv( 2 ) ) );
+	}
+	SDL_SyncWindow( window );
+	SDL_GetWindowSize( window, &w, &h );
+	SDL_GetWindowSizeInPixels( window, &pw, &ph );
+	Com_Printf( "viewwindow %dx%d points, %dx%d pixels\n", w, h, pw, ph );
+}
+
+// vid_restart: the renderer again, on r_renderer's back end, with the same
+// map, camera and scene (the back-end switch, chunk 5.15).
+static void Fakkview_VidRestart_f( void )
+{
+	char      map[MAX_QPATH];
+	const int hadWorld = fv.worldLoaded;
+	const int hadSky = fv.skyAuto, hadEntities = fv.entitiesShown;
+	vec3_t    sky, skyAngles;
+	const int skyPortal = fv.skyPortal;
+
+	Q_strncpyz( map, fv.mapName, sizeof( map ) );
+	VectorCopy( fv.skyOrigin, sky );
+	VectorCopy( fv.skyAngles, skyAngles );
+	Cvar_Get( "r_renderer", "vulkan", CVAR_ARCHIVE | CVAR_LATCH );
+	Cvar_Set( "r_renderer", Cvar_VariableString( "r_renderer" ) ); // apply a latched value
+
+	CLR_Shutdown( REF_DESTROY_WINDOW );
+	Hunk_Clear();
+	fv.worldLoaded = qfalse;
+	fv.numModels   = 0;
+	fv.numQuads    = 0;
+	fv.skyPortal   = qfalse;
+	if ( !Fakkview_StartRenderer() ) {
+		Com_Error( ERR_FATAL, "vid_restart: the renderer did not start" );
+	}
+	if ( hadWorld ) {
+		Cmd_TokenizeString( va( "viewmap %s", map ) );
+		Fakkview_ViewMap_f();
+		if ( hadEntities ) {
+			Fakkview_ViewEntities_f();
+		}
+		if ( hadSky ) {
+			Cmd_TokenizeString( "viewsky auto" );
+			Fakkview_ViewSky_f();
+		} else if ( skyPortal ) {
+			VectorCopy( sky, fv.skyOrigin );
+			VectorCopy( skyAngles, fv.skyAngles );
+			fv.skyPortal = qtrue;
+		}
+	}
 }
 
 // Holds the rest of the command buffer until n frames have been drawn.
 // (The engine's own "wait" counts milliseconds, and the command buffer runs
 // several times inside one Com_Frame, so it cannot count drawn frames.)
-extern int cmd_wait; // engine/qcommon/cmd.c
 
 static void Fakkview_Frames_f( void )
 {
@@ -460,11 +695,57 @@ static void Fakkview_Draw( void )
 
 // --- engine hooks -------------------------------------------------------------------
 
+// Runs a config file's commands now, one by one: Cbuf_Execute would also run
+// what the command line queued (the test script) before the renderer starts.
+static void Fakkview_RunConfig( const char *name )
+{
+	char       *text, *p, *line;
+	long        len;
+	qboolean    inQuote;
+
+	len = FS_ReadFile( name, (void **)&text );
+	if ( len <= 0 || !text ) {
+		return;
+	}
+	for ( p = line = text, inQuote = qfalse;; p++ ) {
+		if ( *p == '"' ) {
+			inQuote = !inQuote;
+		}
+		if ( *p == '\0' || *p == '\n' || *p == '\r' || ( *p == ';' && !inQuote ) ) {
+			const char end = *p;
+			*p = '\0';
+			Cmd_ExecuteString( line );
+			if ( end == '\0' ) {
+				break;
+			}
+			if ( end != ';' ) {
+				inQuote = qfalse;
+			}
+			line = p + 1;
+		}
+	}
+	FS_FreeFile( text );
+}
+
 static void Fakkview_Init( void )
 {
+	// The game as first installed plus this command line: not the player's
+	// config.cfg or autoexec.cfg, which the engine runs from the data folder
+	// (and which set the window, LOD and frame rate). Suite T5's images must
+	// not depend on them.
+	Cvar_Restart( qfalse );
+	Fakkview_RunConfig( "default.cfg" );
+	Com_StartupVariable( NULL );
+
 	SmokeClient_Init();
 	r_renderer = Cvar_Get( "r_renderer", "vulkan", CVAR_ARCHIVE | CVAR_LATCH );
 	fv.fov     = 90.0f;
+	// Com_Frame sleeps to pace frames (at the server's 20 Hz in a dedicated
+	// build, else at com_maxfps). No server runs in fakkview: frames are
+	// paced by the swapchain (r_swapInterval) instead.
+	Cvar_Set( "sv_fps", "1000" );
+	Cvar_Set( "com_maxfps", "0" );
+	Com_StartupVariable( "com_maxfps" ); // unless the command line says otherwise
 
 	Cmd_AddCommand( "viewmap", Fakkview_ViewMap_f );
 	Cmd_AddCommand( "viewunmap", Fakkview_ViewUnmap_f );
@@ -477,9 +758,13 @@ static void Fakkview_Init( void )
 	Cmd_AddCommand( "viewstats", Fakkview_ViewStats_f );
 	Cmd_AddCommand( "viewsky", Fakkview_ViewSky_f );
 	Cmd_AddCommand( "viewentities", Fakkview_ViewEntities_f );
+	Cmd_AddCommand( "viewspawn", Fakkview_ViewSpawn_f );
+	Cmd_AddCommand( "viewflythrough", Fakkview_ViewFlythrough_f );
+	Cmd_AddCommand( "viewbench", Fakkview_ViewBench_f );
+	Cmd_AddCommand( "viewwindow", Fakkview_ViewWindow_f );
+	Cmd_AddCommand( "vid_restart", Fakkview_VidRestart_f );
 
-	// Metal where asked for and built; Vulkan otherwise (chunk 5.15)
-	if ( !CLR_Start( Fakkview_BackEnd() ) && ( Fakkview_BackEnd() == RB_VULKAN || !CLR_Start( RB_VULKAN ) ) ) {
+	if ( !Fakkview_StartRenderer() ) {
 		Com_Error( ERR_FATAL, "fakkview: the renderer did not start" );
 	}
 	fv.started = qtrue;
@@ -498,6 +783,9 @@ static void Fakkview_Frame( void )
 		fv.time = Sys_Milliseconds();
 	}
 	Fakkview_Draw();
+	if ( fv.runKind ) {
+		Fakkview_RunFrame();
+	}
 	if ( fv.framesLeft > 0 && --fv.framesLeft == 0 ) {
 		cmd_wait = 0; // release the script
 	}

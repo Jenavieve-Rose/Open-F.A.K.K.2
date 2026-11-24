@@ -35,6 +35,7 @@ glstate_t	glState;
 glstatic_t	gls;
 
 static void VkInfo_f( void );
+static void R_Resources_f( void );
 static void GfxInfo( void );
 static void VarInfo( void );
 static void GL_SetDefaultState( void );
@@ -689,6 +690,25 @@ static void VkInfo_f( void )
 	rb->info();
 }
 
+// r_resources: what the renderer holds, one line for the leak checks
+// (suite T5.8 and T5.17): images with back-end storage, pipeline
+// definitions, back-end pipeline objects and static vertex buffers.
+static void R_Resources_f( void )
+{
+	int i, images = 0, pipelines = 0, buffers = 0;
+
+	for ( i = 0; i < tr.numImages; i++ ) {
+		if ( tr.images[i] && tr.images[i]->handle ) {
+			images++;
+		}
+	}
+	if ( rbs.active ) {
+		rb->resources( &pipelines, &buffers );
+	}
+	ri.Printf( PRINT_ALL, "r_resources images %d definitions %d pipelines %d buffers %d models %d shaders %d\n",
+		images, (int)rbs.pipelines_count, pipelines, buffers, tr.numModels, tr.numShaders );
+}
+
 
 /*
 ===============
@@ -717,6 +737,7 @@ static void R_Register( void )
 	ri.Cmd_AddCommand( "screenshot", R_ScreenShot_f );
 	ri.Cmd_AddCommand( "gfxinfo", GfxInfo_f );
 	ri.Cmd_AddCommand( "vkinfo", VkInfo_f );
+	ri.Cmd_AddCommand( "r_resources", R_Resources_f );
 
 	//
 	// temporary latched variables that can only change over a restart
@@ -1155,6 +1176,7 @@ static void RE_Shutdown( refShutdownCode_t code ) {
 	ri.Cmd_RemoveCommand( "gfxinfo" );
 	ri.Cmd_RemoveCommand( "shaderstate" );
 	ri.Cmd_RemoveCommand( "vkinfo" );
+	ri.Cmd_RemoveCommand( "r_resources" );
 
 	//if ( tr.registered ) {
 		//R_IssuePendingRenderCommands();

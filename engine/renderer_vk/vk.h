@@ -367,6 +367,8 @@ typedef struct {
 	qboolean samplerAnisotropy;
 	qboolean dedicatedAllocation;
 	qboolean debugMarkers;
+	qboolean portabilitySubset;	// VK_KHR_portability_subset enabled (MoltenVK)
+	VkExtent2D swapchainExtent;
 
 	float maxAnisotropy;
 	float maxLod;

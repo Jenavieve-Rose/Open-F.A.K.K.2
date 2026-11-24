@@ -342,6 +342,9 @@ typedef struct rbBackEnd_s {
 	void		(*draw_dot)( uint32_t storage_offset );
 	uint32_t	(*storage_alignment)( void );
 	uint32_t	(*read_storage)( uint32_t offset );
+
+	/* live back-end objects, for the leak checks (T5.8, T5.17) */
+	void		(*resources)( int *pipelines, int *buffers );
 } rbBackEnd_t;
 
 extern const rbBackEnd_t *rb;

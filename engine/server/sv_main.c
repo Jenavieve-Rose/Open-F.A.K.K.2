@@ -915,8 +915,13 @@ void SV_Frame( int msec ) {
 	{
 		// Running as a server, but no map loaded
 #ifdef DEDICATED
-		// Block until something interesting happens
-		Sys_Sleep(-1);
+		// Block until something interesting happens. Open-F.A.K.K.2: not
+		// when a host program draws its own frames (sys_frameHook, e.g.
+		// fakkview): the wait would cap it near 75 frames per second.
+		extern void ( *sys_frameHook )( void );
+		if ( !sys_frameHook ) {
+			Sys_Sleep(-1);
+		}
 #endif
 
 		return;

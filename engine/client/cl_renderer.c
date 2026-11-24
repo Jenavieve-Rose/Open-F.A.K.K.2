@@ -225,12 +225,77 @@ static void CLR_ChooseVulkanLibrary( void )
 #endif
 }
 
+// r_validation (chunk 5.10): the Khronos validation layer through the Vulkan
+// loader, or Metal's API validation. On by default in Debug builds. Both are
+// switched on through the environment, before the loader or Metal starts;
+// their messages go to standard output.
+static void CLR_EnableValidation( rbKind_t kind )
+{
+	if ( !Cvar_VariableIntegerValue( "r_validation" ) ) {
+		return;
+	}
+	if ( kind == RB_METAL ) {
+		SDL_setenv_unsafe( "MTL_DEBUG_LAYER", "1", 0 );
+		return;
+	}
+	SDL_setenv_unsafe( "VK_INSTANCE_LAYERS", "VK_LAYER_KHRONOS_validation", 0 );
+#if defined( __APPLE__ )
+	if ( !SDL_getenv( "VK_LAYER_PATH" ) ) {
+		// Homebrew's vulkan-validationlayers. Its manifest names the library
+		// without a path, which dyld finds only through variables read at
+		// launch, so a copy of the manifest naming it in full is written to
+		// the temporary folder, and the loader is pointed there.
+		static const char *const prefixes[] = { "/opt/homebrew", "/usr/local" };
+		size_t i;
+		for ( i = 0; i < ARRAY_LEN( prefixes ); i++ ) {
+			char  manifest[MAX_OSPATH], library[MAX_OSPATH], dir[MAX_OSPATH], *text;
+			FILE *f;
+			long  len;
+			Com_sprintf( manifest, sizeof( manifest ), "%s/opt/vulkan-validationlayers/share/vulkan/explicit_layer.d/VkLayer_khronos_validation.json", prefixes[i] );
+			Com_sprintf( library, sizeof( library ), "%s/opt/vulkan-validationlayers/lib/libVkLayer_khronos_validation.dylib", prefixes[i] );
+			f = fopen( manifest, "rb" );
+			if ( !f ) {
+				continue;
+			}
+			fseek( f, 0, SEEK_END );
+			len = ftell( f );
+			fseek( f, 0, SEEK_SET );
+			text = Z_Malloc( (int)len + 1 );
+			len = (long)fread( text, 1, (size_t)len, f );
+			text[len] = 0;
+			fclose( f );
+			Com_sprintf( dir, sizeof( dir ), "%s/open-fakk2-vk-layer", SDL_getenv( "TMPDIR" ) ? SDL_getenv( "TMPDIR" ) : "/tmp" );
+			Sys_Mkdir( dir );
+			Com_sprintf( manifest, sizeof( manifest ), "%s/VkLayer_khronos_validation.json", dir );
+			f = fopen( manifest, "wb" );
+			if ( f ) {
+				const char *name = "\"libVkLayer_khronos_validation.dylib\"";
+				char       *at   = strstr( text, name );
+				if ( at ) {
+					fwrite( text, 1, (size_t)( at - text ), f );
+					fprintf( f, "\"%s\"", library );
+					fputs( at + strlen( name ), f );
+				} else {
+					fputs( text, f );
+				}
+				fclose( f );
+				SDL_setenv_unsafe( "VK_LAYER_PATH", dir, 0 );
+			}
+			Z_Free( text );
+			break;
+		}
+	}
+#endif
+	Com_Printf( "r_validation: the Vulkan validation layer is requested\n" );
+}
+
 static qboolean CLR_WindowInit( glconfig_t *config, rbKind_t kind )
 {
 	SDL_Window *window;
 	int         width, height;
 	float       density;
 
+	CLR_EnableValidation( kind );
 	if ( kind == RB_VULKAN ) {
 		CLR_ChooseVulkanLibrary();
 	}
@@ -407,6 +472,11 @@ qboolean CLR_Start( rbKind_t kind )
 	r_height     = Cvar_Get( "r_height", "720", CVAR_ARCHIVE | CVAR_LATCH );
 	r_fullscreen = Cvar_Get( "r_fullscreen", "0", CVAR_ARCHIVE | CVAR_LATCH );
 	Cvar_Get( "r_vulkanLibrary", "", CVAR_ARCHIVE | CVAR_LATCH );
+#ifdef NDEBUG
+	Cvar_Get( "r_validation", "0", CVAR_LATCH );
+#else
+	Cvar_Get( "r_validation", "1", CVAR_LATCH );
+#endif
 
 	CLR_FillImports( &ri_host );
 	re = GetRefAPI( REF_API_VERSION, &ri_host, kind );
