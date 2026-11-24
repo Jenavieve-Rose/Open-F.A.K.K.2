@@ -970,7 +970,9 @@ void SV_SendClientMessages(void)
 
 		rate = SV_RateMsec(c);
 
-		if(!(c->netchan.remoteAddress.type == NA_LOOPBACK ||
+		// the server's own local client (NA_BOT, sv_level.c) sends nothing:
+		// rate control would make its snapshots depend on the wall clock
+		if(!(c->netchan.remoteAddress.type == NA_LOOPBACK || c->netchan.remoteAddress.type == NA_BOT ||
 		     (sv_lanForceRate->integer && Sys_IsLANAddress(c->netchan.remoteAddress))))
 		{
 			// rate control for clients not on LAN 

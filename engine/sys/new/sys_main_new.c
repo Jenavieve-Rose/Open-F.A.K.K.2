@@ -211,6 +211,16 @@ void Sys_CloseMutex(void)
 {
 }
 
+/* Sanitized builds, from CMake (FAKK2_SANITIZE) or Xcode's own switch. */
+#if defined(__SANITIZE_ADDRESS__) && !defined(FAKK2_KEEP_GAME_LIBRARY)
+#define FAKK2_KEEP_GAME_LIBRARY
+#endif
+#if defined(__has_feature)
+#if __has_feature(address_sanitizer) && !defined(FAKK2_KEEP_GAME_LIBRARY)
+#define FAKK2_KEEP_GAME_LIBRARY
+#endif
+#endif
+
 #ifdef FAKK2_KEEP_GAME_LIBRARY
 #include <dlfcn.h>
 #include <stdio.h>

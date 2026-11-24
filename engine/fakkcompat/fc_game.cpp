@@ -100,7 +100,14 @@ int G_Milliseconds( void )
 
 void *G_Malloc( int size )
 {
-    return Z_TagMalloc( size, TAG_GAME );
+    // zeroed: Ritual's game reads fields it never set (a new Actor's first
+    // move direction), so memory reused from a freed block made two runs of
+    // the same input differ (suite T4.7)
+    void *p = Z_TagMalloc( size, TAG_GAME );
+    if ( p ) {
+        Com_Memset( p, 0, size_t( size ) );
+    }
+    return p;
 }
 
 void G_Free( void *block )

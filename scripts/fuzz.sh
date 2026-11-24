@@ -24,14 +24,14 @@ clang++ -std=c++17 -O1 -g -fno-omit-frame-pointer -arch arm64 \
     "$OUT/minimp3_impl.o" -o "$OUT/fuzz_formats"
 
 # The engine core: the same sources as the fakkengine target, without main().
-ENGINE_SOURCES=$(find engine/qcommon engine/server engine/null engine/sys \
+ENGINE_SOURCES=$(find engine/qcommon engine/server engine/null engine/sys engine/fakkcompat \
     \( -name '*.c' -o -name '*.cpp' -o -name '*.m' \) \
     ! -name fakkded_main.c ! -name con_passive.c ! -name '*win32*' ! -name null_cm.c ! -name null_server.c ! -name null_sys.c | sort)
 ENGINE_OBJ="$OUT/engine-obj"
 mkdir -p "$ENGINE_OBJ"
 ENGINE_FLAGS="-O1 -g -fno-omit-frame-pointer -arch arm64 -fsanitize=address,undefined -fno-sanitize-recover=all \
     -ffp-contract=off -fno-common -DDEDICATED -DAPP_MODULE -DFUZZING_BUILD_MODE_UNSAFE_FOR_PRODUCTION \
-    -Iengine/qcommon -Iengine/server -Iengine/sys"
+    -Iengine/qcommon -Iengine/server -Iengine/sys -Iengine/fakkcompat -Iengine/formats/include -Ivendor/minimp3"
 OBJS=""
 for src in $ENGINE_SOURCES; do
     obj="$ENGINE_OBJ/$(echo "$src" | tr / _).o"
@@ -44,7 +44,8 @@ for src in $ENGINE_SOURCES; do
     OBJS="$OBJS $obj"
 done
 clang++ -std=c++17 $ENGINE_FLAGS -Wall -Wextra -Werror -Wno-macro-redefined \
-    tests/fuzz/fuzz_engine.cpp $OBJS -lz -framework Cocoa -o "$OUT/fuzz_engine"
+    tests/fuzz/fuzz_engine.cpp $OBJS engine/formats/src/*.cpp "$OUT/minimp3_impl.o" -lz -framework Cocoa \
+    -o "$OUT/fuzz_engine"   # engine/fakkcompat (phase 4) uses engine/formats
 
 SECONDS_PER_TARGET="${1:-600}"
 [ $# -gt 0 ] && shift
