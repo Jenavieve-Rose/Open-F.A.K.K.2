@@ -338,3 +338,19 @@ FAKK_TEST(EngineCoreTests, testHuffmanCompressThatDoesNotFitIsRefused)
     XCTAssertTrue(buffer == original, "a refused compression leaves the message untouched");
 }
 
+
+// file names
+
+// The old backward scan read before the string for "" and one-character
+// names (UBSan, found by suite T5 under --sanitize).
+FAKK_TEST(EngineCoreTests, testGetExtensionStaysInsideTheName)
+{
+    const char *cases[][2] = {
+        {"", ""},           {"a", ""},          {".", ""},           {".b", ""},
+        {"map.bsp", "bsp"}, {"a/b.c/d", ""},    {"a/.b", "b"},       {"maps/x.y.bsp", "bsp"},
+        {"name.", ""},      {"dir/file", ""},
+    };
+    for (const auto &c : cases) {
+        XCTAssertEqual(std::strcmp(COM_GetExtension(c[0]), c[1]), 0, "COM_GetExtension(\"%s\")", c[0]);
+    }
+}

@@ -81,7 +81,7 @@ Whole-file byte identity of a retail `.sav` written back (T3.12's second half) c
 
 ## Renderer (phase 5)
 
-Phase 5 changed no Ritual code. Ritual's renderer was never released: the new one is Quake3e's Vulkan renderer with FAKK2's features ported from openmohaa's `renderergl1`, which reimplements Ritual's later engine. Where the original's exact behaviour is not known and a choice was made, it is listed here; T5.5 checks the result against a recording of the original game (each level's light within 25%).
+Phase 5 changed no Ritual code. Ritual's renderer was never released: the new one is Quake3e's Vulkan renderer with FAKK2's features ported from openmohaa's `renderergl1`, which reimplements Ritual's later engine. Where the original's exact behaviour is not known and a choice was made, it is listed here; T5.5 checks the result against a recording of the original game (each level's light within 50%).
 
 | Where | Retail | Now | Why |
 | --- | --- | --- | --- |

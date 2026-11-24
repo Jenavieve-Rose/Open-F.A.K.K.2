@@ -76,7 +76,7 @@ Chunk 1.1 copied `code/qcommon`, `code/server`, `code/sys`, `code/sdl` and `code
 | `qcommon/net_ip.c` | `code/qcommon/net_ip.c` | modified | +12 −12 |
 | `qcommon/q_math.c` | `code/qcommon/q_math.c` | modified | +9 −79 |
 | `qcommon/q_platform.h` | `code/qcommon/q_platform.h` | modified | +4 −49 |
-| `qcommon/q_shared.c` | `code/qcommon/q_shared.c` | modified | +4 −58 |
+| `qcommon/q_shared.c` | `code/qcommon/q_shared.c` | modified | +10 −69 |
 | `qcommon/q_shared.h` | `code/qcommon/q_shared.h` | modified | +124 −285 |
 | `qcommon/q_version.h` | `code/qcommon/q_version.h` | modified | +5 −3 |
 | `qcommon/qcommon.h` | `code/qcommon/qcommon.h` | modified | +53 −174 |

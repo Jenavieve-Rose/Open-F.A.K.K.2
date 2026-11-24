@@ -203,19 +203,14 @@ COM_GetExtension
 ============
 */
 const char *COM_GetExtension( const char *name ) {
-	size_t length, i;
+	// the last '.' after the last '/', not the first character; the old
+	// backward scan read before the string when it was empty (UBSan)
+	const char *dot = strrchr( name, '.' );
 
-	length = strlen(name)-1;
-	i = length;
+	if ( !dot || dot == name || strchr( dot, '/' ) )
+		return ""; // no extension
 
-	while (name[i] != '.')
-	{
-		i--;
-		if (name[i] == '/' || i == 0)
-			return ""; // no extension
-	}
-
-	return &name[i+1];
+	return dot + 1;
 }
 
 
