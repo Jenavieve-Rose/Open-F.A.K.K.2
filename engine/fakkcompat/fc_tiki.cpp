@@ -22,6 +22,8 @@
 // Handles are checked on every call: an index outside 1..MAX_MODELS-1, or one
 // whose configstring is empty, is counted and answered as "no model" (A4.2).
 
+#include <algorithm>
+
 #include "fc_local.h"
 
 #include "fakk/audio.h"
@@ -154,6 +156,14 @@ void Load( Model &m )
         }
     }
 
+    // Retail numbers animations in alias order, not file order: the .cik
+    // caches Ritual's tools compiled list them sorted, and saves and
+    // entityState_t carry those numbers (a holstered weapon_flashbang saved
+    // in anim 1, "idle", would otherwise replay "fire" and its shoot command).
+    std::stable_sort( m.def.anims.begin(), m.def.anims.end(), []( const fakk::TikiAnim &a, const fakk::TikiAnim &b ) {
+        return Q_stricmp( a.alias.c_str(), b.alias.c_str() ) < 0;
+    } );
+
     bool firstBounds = true;
     m.anims.resize( m.def.anims.size() );
     for ( size_t i = 0; i < m.def.anims.size(); i++ ) {
@@ -197,6 +207,16 @@ void Load( Model &m )
         anim.commands = ResolveCommands( def.server, numFrames ? numFrames : 1, name, def.alias );
     }
 
+    // Retail leaves out an animation whose file does not load, so the ones
+    // after it move down a number: gruff.tik's cache has no sit_gesture1,
+    // whose .ska is missing from the retail data.
+    for ( size_t i = m.anims.size(); i-- > 0; ) {
+        if ( !m.anims[ i ].ska && !m.anims[ i ].tan ) {
+            m.anims.erase( m.anims.begin() + std::ptrdiff_t( i ) );
+            m.def.anims.erase( m.def.anims.begin() + std::ptrdiff_t( i ) );
+        }
+    }
+
     // openmohaa's sanity limit on absurd bounds
     const float size = std::sqrt( ( m.maxs[ 0 ] - m.mins[ 0 ] ) * ( m.maxs[ 0 ] - m.mins[ 0 ] ) +
                                   ( m.maxs[ 1 ] - m.mins[ 1 ] ) * ( m.maxs[ 1 ] - m.mins[ 1 ] ) +
@@ -205,6 +225,14 @@ void Load( Model &m )
         for ( int i = 0; i < 3; i++ ) {
             m.mins[ i ] = -4;
             m.maxs[ i ] = 4;
+        }
+    } else {
+        // The .tik "origin" moves the model, so its box: the .cik caches
+        // hold the frames' union plus the origin, unscaled (obj_bowl.tik's
+        // "origin 0 0 .5" lifts its box half a unit).
+        for ( int i = 0; i < 3; i++ ) {
+            m.mins[ i ] += m.def.origin[ i ];
+            m.maxs[ i ] += m.def.origin[ i ];
         }
     }
 
@@ -227,10 +255,18 @@ void Load( Model &m )
     m.init = m.def.initServer;
 }
 
+// A handle past the configstring table that only DescribeModelFile uses, so a
+// dump can describe any model without taking a slot.
+constexpr int          kProbeIndex = MAX_MODELS;
+std::unique_ptr<Model> g_probe;
+
 // The model behind a handle, loading it on first use; nullptr (and a count)
 // for a bad handle.
 Model *Get( int index, bool countBad = true )
 {
+    if ( index == kProbeIndex && g_probe ) {
+        return g_probe.get();
+    }
     const char *name = ConfigName( index );
     if ( !name ) {
         if ( countBad ) {
@@ -728,8 +764,8 @@ void Frame_Bounds( int modelindex, int animnum, int framenum, float scale, vec3_
         a->ska ? a->ska->frames[ size_t( framenum ) ].bounds : a->tan->frames[ size_t( framenum ) ].bounds;
     const float s = scale * ModelScale( *m );
     for ( int i = 0; i < 3; i++ ) {
-        mins[ i ] = b[ 0 ][ i ] * s;
-        maxs[ i ] = b[ 1 ][ i ] * s;
+        mins[ i ] = ( b[ 0 ][ i ] + m->def.origin[ i ] ) * s;
+        maxs[ i ] = ( b[ 1 ][ i ] + m->def.origin[ i ] ) * s;
     }
 }
 
@@ -957,6 +993,16 @@ byte *SoundAmplitudes( const char *name, int *number_of_amplitudes )
     return it->second.empty() ? nullptr : it->second.data();
 }
 
+std::string DescribeModelFile( const char *name )
+{
+    g_probe       = std::make_unique<Model>();
+    g_probe->name = name;
+    Load( *g_probe );
+    std::string text = DescribeModel( kProbeIndex );
+    g_probe.reset();
+    return text;
+}
+
 std::string DescribeModel( int modelindex )
 {
     Model *m = GetTiki( modelindex );
@@ -972,8 +1018,8 @@ std::string DescribeModel( int modelindex )
     for ( size_t i = 0; i < m->anims.size(); i++ ) {
         vec3_t delta;
         Anim_Delta( modelindex, int( i ), delta );
-        Com_sprintf( line, sizeof( line ), "  %s frames %d time %.4f frametime %.4f delta %.3f %.3f %.3f flags %d\n",
-                     m->def.anims[ i ].alias.c_str(), Anim_NumFrames( modelindex, int( i ) ),
+        Com_sprintf( line, sizeof( line ), "  %d %s frames %d time %.4f frametime %.4f delta %.3f %.3f %.3f flags %d\n",
+                     int( i ), m->def.anims[ i ].alias.c_str(), Anim_NumFrames( modelindex, int( i ) ),
                      Anim_Time( modelindex, int( i ) ), Frame_Time( modelindex, int( i ), 0 ), delta[ 0 ], delta[ 1 ],
                      delta[ 2 ], Anim_Flags( modelindex, int( i ) ) );
         text += line;

@@ -77,5 +77,7 @@ bool ReadGameFile( const std::string &path, std::string &out );
 
 // A line for each loaded model with its counts: the TIKI parity dump (T4.2).
 std::string DescribeModel( int modelindex );
+// The same for a model named directly, without a configstring slot.
+std::string DescribeModelFile( const char *name );
 
 } // namespace fc

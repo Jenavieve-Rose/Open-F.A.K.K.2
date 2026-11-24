@@ -12,6 +12,8 @@
 
 #include "fakk/save.h"
 
+#include <algorithm>
+
 namespace {
 
 void TikiQuery_f( void )
@@ -42,6 +44,46 @@ void TikiQuery_f( void )
             start = end + 1;
         }
     }
+}
+
+// tikidump [model.tik ...]: tikiquery for models named directly, or for
+// every .tik in the search path, without taking configstring slots (T4.2).
+void TikiDump_f( void )
+{
+    std::vector<std::string> names;
+    for ( int i = 1; i < Cmd_Argc(); i++ ) {
+        names.push_back( Cmd_Argv( i ) );
+    }
+    if ( names.empty() ) {
+        int    count = 0;
+        char **list  = FS_ListFilteredFiles( "models", ".tik", nullptr, qtrue, &count, qfalse );
+        for ( int i = 0; i < count; i++ ) {
+            names.push_back( std::string( "models/" ) + list[ i ] );
+        }
+        FS_FreeFileList( list );
+        std::sort( names.begin(), names.end(), []( const std::string &a, const std::string &b ) {
+            return Q_stricmp( a.c_str(), b.c_str() ) < 0;
+        } );
+    }
+    int described = 0;
+    for ( const std::string &name : names ) {
+        const std::string text = fc::DescribeModelFile( name.c_str() );
+        if ( text.empty() ) {
+            Com_Printf( "tikidump: %s is not a TIKI model\n", name.c_str() );
+            continue;
+        }
+        size_t start = 0;
+        while ( start < text.size() ) {
+            size_t end = text.find( '\n', start );
+            if ( end == std::string::npos ) {
+                end = text.size();
+            }
+            Com_Printf( "tiki %s\n", text.substr( start, end - start ).c_str() );
+            start = end + 1;
+        }
+        described++;
+    }
+    Com_Printf( "tikidump %d models\n", described );
 }
 
 // tracebox <x y z> <minx miny minz maxx maxy maxz> <drop> [passent]: a
@@ -108,6 +150,7 @@ void FC_AddCommands( void )
 {
     Cmd_AddCommand( "tikiquery", TikiQuery_f );
     Cmd_AddCommand( "tikistats", TikiStats_f );
+    Cmd_AddCommand( "tikidump", TikiDump_f );
     Cmd_AddCommand( "importcalls", FC_PrintImportCalls );
     Cmd_AddCommand( "tracebox", TraceBox_f );
     Cmd_AddCommand( "areaents", AreaEnts_f );
