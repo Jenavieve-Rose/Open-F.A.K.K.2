@@ -1,12 +1,16 @@
+/*
+===========================================================================
+Quake3e's Vulkan back end (code/renderervk, docs/UPSTREAM.md), under the
+GNU General Public License, version 2 or later (vendor/quake3e/COPYING.txt).
+Open-F.A.K.K.2's changes are under the same licence.
+===========================================================================
+*/
 #include "../renderer/tr_local.h"
 #include "vk.h"
 
-#if defined (_DEBUG)
-#if defined (_WIN32)
-#define USE_VK_VALIDATION
-#include <windows.h> // for win32 debug callback
-#endif
-#endif
+// Open-F.A.K.K.2: Quake3e's Windows debug-report callback (a message box per
+// validation message) is gone; r_validation loads the Khronos layer on every
+// system, and the layer prints its own messages (chunk 5.10).
 
 // Open-F.A.K.K.2: the front end names formats with rbFormat_t (rb_api.h)
 static VkFormat vk_image_format( int format )
@@ -1266,12 +1270,6 @@ static void vk_alloc_staging_buffer( VkDeviceSize size )
 #ifdef USE_VK_VALIDATION
 static VKAPI_ATTR VkBool32 VKAPI_CALL debug_callback(VkDebugReportFlagsEXT flags, VkDebugReportObjectTypeEXT object_type, uint64_t object, size_t location,
 	int32_t message_code, const char* layer_prefix, const char* message, void* user_data) {
-#ifdef _WIN32
-	MessageBoxA( 0, message, layer_prefix, MB_ICONWARNING );
-	OutputDebugString(message);
-	OutputDebugString("\n");
-	DebugBreak();
-#endif
 	return VK_FALSE;
 }
 #endif

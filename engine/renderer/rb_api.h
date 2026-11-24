@@ -151,7 +151,7 @@ typedef enum {
 
 typedef struct {
 	rbShaderType_t shader_type;
-	unsigned int state_bits; // GLS_XXX flags
+	unsigned int state_bits; // GLS_* flags
 	cullType_t face_culling;
 	qboolean polygon_offset;
 	qboolean mirror;

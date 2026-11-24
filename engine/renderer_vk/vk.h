@@ -1,3 +1,10 @@
+/*
+===========================================================================
+Quake3e's Vulkan back end (code/renderervk, docs/UPSTREAM.md), under the
+GNU General Public License, version 2 or later (vendor/quake3e/COPYING.txt).
+Open-F.A.K.K.2's changes are under the same licence.
+===========================================================================
+*/
 #pragma once
 
 #include <vulkan/vulkan.h>

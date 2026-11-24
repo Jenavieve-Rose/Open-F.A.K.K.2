@@ -20,13 +20,13 @@ find_sources() {
     find $SOURCE_DIRS -type f \( -name '*.c' -o -name '*.cpp' -o -name '*.h' -o -name '*.m' -o -name '*.mm' \) 2>/dev/null
 }
 
-# Files forked from openmohaa keep their upstream licence notice instead of an
-# SPDX line (docs/UPSTREAM.md lists them). A file in a forked folder that
-# carries an SPDX line is new code and follows every rule.
+# Files forked from openmohaa and Quake3e keep their upstream licence notice
+# instead of an SPDX line (docs/UPSTREAM.md lists them). A file in a forked
+# folder that carries an SPDX line is new code and follows every rule.
 FORKED_DIRS="engine/client engine/qcommon engine/server engine/sys engine/null engine/sdl"
 is_upstream_file() {
     case "$1" in
-        engine/client/*|engine/qcommon/*|engine/server/*|engine/sys/*|engine/null/*|engine/sdl/*)
+        engine/client/*|engine/qcommon/*|engine/server/*|engine/sys/*|engine/null/*|engine/sdl/*|engine/renderer/*|engine/renderer_vk/*)
             head -n 3 "$1" | grep -q 'SPDX-License-Identifier' && return 1
             return 0 ;;
         game/fgame/*|game/cgame/*|game/shared/*)   # Ritual's game code (phase 3)
@@ -191,9 +191,10 @@ section "A2.6 platform #if only in the platform layer"
 # engine/fakkcompat/fc_engine.h names compilers, not platforms: its warning
 # pragmas around the forked engine headers (phase 4).
 # Phase 5: engine/client/cl_renderer.c (the window for a back end: the
-# Metal view, and Homebrew's Vulkan loader and validation layer, on macOS)
-# and the Metal tests in tests/unit/RendererTests.cpp.
-ALLOWED='^engine/fakkcompat/fc_engine\.h$|^engine/client/cl_renderer\.c$|^tests/unit/RendererTests\.cpp$|^engine/sys/|^engine/sdl/|^engine/qcommon/(q_platform\.h|q_shared\.h|q_shared\.c|qcommon\.h|common\.c|files\.cpp|net_ip\.c|ioapi\.h)$|^tests/unit/(TestSupport\.cpp|EngineFilesystemTests\.cpp|fakktest\.h)$'
+# Metal view, and Homebrew's Vulkan loader and validation layer, on macOS),
+# the Metal tests in tests/unit/RendererTests.cpp, and Quake3e's vk.c (the
+# Windows Intel driver's version numbering and a known bug in it).
+ALLOWED='^engine/fakkcompat/fc_engine\.h$|^engine/client/cl_renderer\.c$|^tests/unit/RendererTests\.cpp$|^engine/renderer_vk/vk\.c$|^engine/sys/|^engine/sdl/|^engine/qcommon/(q_platform\.h|q_shared\.h|q_shared\.c|qcommon\.h|common\.c|files\.cpp|net_ip\.c|ioapi\.h)$|^tests/unit/(TestSupport\.cpp|EngineFilesystemTests\.cpp|fakktest\.h)$'
 HITS=$(grep -rlE '^\s*#\s*(if|ifdef|ifndef|elif).*(_WIN32|_WIN64|_MSC_VER|__APPLE__|__linux__|MACOS_X|__MINGW32__|__FreeBSD__|\bWIN32\b)' engine tools tests app game 2>/dev/null | grep -vE "$ALLOWED" || true)
 if [ -n "$HITS" ]; then printf '%s\n' "$HITS"; fail "platform #if outside the platform layer"; else pass "platform #if only in sys, sdl and the reviewed donor files"; fi
 
@@ -243,7 +244,7 @@ HITS=$(grep -rnE '#\s*include\s*[<"](GL/|OpenGL/|SDL3/SDL_opengl)|\bqgl[A-Z]|SDL
 if [ -n "$HITS" ]; then printf '%s\n' "$HITS"; fail "OpenGL header, call or framework"; else pass "no OpenGL header, call or framework"; fi
 
 section "A5.9 generated Metal shaders are not in the tree; one front end for both back ends"
-HITS=$(git ls-files 2>/dev/null | grep -E '\.(metal|metallib|air)$|mtl_bindings\.c$' || true)
+HITS=$(git ls-files 2>/dev/null | grep -v '^vendor/' | grep -E '\.(metal|metallib|air)$|mtl_bindings\.c$' || true)
 [ -n "$HITS" ] && { printf '%s\n' "$HITS"; fail "generated Metal sources are tracked"; }
 HITS=$(grep -nE 'RB_METAL|RB_VULKAN|RE_BackEnd\(|FAKK2_METAL' engine/renderer/*.c engine/renderer/*.cpp 2>/dev/null | grep -vE '^engine/renderer/tr_init\.c:' || true)
 [ -n "$HITS" ] && { printf '%s\n' "$HITS"; fail "back-end-specific branch in the front end"; }
