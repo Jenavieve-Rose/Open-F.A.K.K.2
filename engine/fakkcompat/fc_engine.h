@@ -13,6 +13,7 @@
 #elif defined(__GNUC__)
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wconversion"
+#pragma GCC diagnostic ignored "-Wfloat-conversion"
 #elif defined(_MSC_VER)
 #pragma warning(push)
 #pragma warning(disable : 4244 4267)

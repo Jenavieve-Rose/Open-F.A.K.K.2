@@ -489,7 +489,7 @@ CM_ReadPortalState
 */
 void	CM_ReadPortalState( fileHandle_t f )
 {
-	int numareaportals;
+	int numareaportals = -1;	// a short read leaves it unequal to cm.numAreas
 	FS_Read(&numareaportals, sizeof(int), f);
 	if (numareaportals != cm.numAreas) {
 		Com_Error(ERR_DROP, "numareaportals differs from save game");
