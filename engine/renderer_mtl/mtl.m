@@ -141,7 +141,7 @@ static struct {
 	MTLScissorRect				scissor;
 
 	// the gamma pass's sampler (the images carry their own)
-	id<MTLSamplerState>			clampSampler;
+	id<MTLSamplerState>			clampSampler, linearSampler;
 
 	id<MTLTexture>				white;
 	qboolean					captureRequested;
@@ -946,7 +946,6 @@ static void mtl_create_targets( int width, int height )
 	mtl.color = mtl_target( MTLPixelFormatRGBA8Unorm, width, height, MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead );
 	mtl.depth = mtl_target( MTLPixelFormatDepth32Float_Stencil8, width, height, MTLTextureUsageRenderTarget );
 	mtl.capture = mtl_target( MTLPixelFormatRGBA8Unorm, width, height, MTLTextureUsageRenderTarget );
-	mtl.layer.drawableSize = CGSizeMake( width, height );
 	rbs.captureActive = qtrue;
 }
 
@@ -997,6 +996,7 @@ static void mtl_reset_state( void )
 	mtl.color = mtl.depth = mtl.capture = mtl.white = nil;
 	mtl.gammaPipeline = mtl.capturePipeline = nil;
 	mtl.clampSampler = nil;
+	mtl.linearSampler = nil;
 	Com_Memset( mtl.images, 0, sizeof( mtl.images ) );
 	mtl.frameIndex = 0;
 	mtl.streamOffset = 0;
@@ -1058,8 +1058,12 @@ static void mtl_initialize( void )
 		mtl.stream[i] = [mtl.device newBufferWithLength:MTL_STREAM_SIZE options:MTLResourceStorageModeShared];
 	}
 
+	// the offscreen targets at the render size InitOpenGL chose (the
+	// drawable's, or r_renderWidth by r_renderHeight with r_renderScale);
+	// the gamma pass scales them to the drawable, as vk.c's does
 	ri.Window_DrawableSize( &width, &height );
-	mtl_create_targets( width, height );
+	mtl.layer.drawableSize = CGSizeMake( width, height );
+	mtl_create_targets( glConfig.vidWidth > 0 ? glConfig.vidWidth : width, glConfig.vidHeight > 0 ? glConfig.vidHeight : height );
 
 	// state the front end reads
 	rbs.active = qtrue;
@@ -1078,8 +1082,6 @@ static void mtl_initialize( void )
 	Q_strncpyz( glConfig.renderer_string, mtl.device.name.UTF8String, sizeof( glConfig.renderer_string ) );
 	Q_strncpyz( glConfig.version_string, "Metal", sizeof( glConfig.version_string ) );
 	glConfig.extensions_string[0] = '\0';
-	glConfig.vidWidth = width;
-	glConfig.vidHeight = height;
 
 	mtl_create_post_pipelines();
 	mtl.frameIndex = 0;
@@ -1142,6 +1144,7 @@ static void mtl_shutdown( refShutdownCode_t code )
 		mtl.stream[i] = nil;
 	}
 	mtl.clampSampler = nil;
+	mtl.linearSampler = nil;
 	mtl.gammaPipeline = mtl.capturePipeline = nil;
 	mtl.library = nil;
 	mtl.queue = nil;
@@ -1211,10 +1214,11 @@ static void mtl_begin_frame( void )
 	mtl.streamOverflow = qfalse;
 	mtl.frameSubmitted = qfalse;
 
-	// a resized or moved window: targets at the new drawable size
+	// a resized or moved window: the drawable follows it; the offscreen
+	// targets keep the render size until vid_restart, as with Vulkan
 	ri.Window_DrawableSize( &width, &height );
-	if ( width > 0 && height > 0 && ( width != mtl.width || height != mtl.height ) ) {
-		mtl_create_targets( width, height );
+	if ( width > 0 && height > 0 && ( width != (int)mtl.layer.drawableSize.width || height != (int)mtl.layer.drawableSize.height ) ) {
+		mtl.layer.drawableSize = CGSizeMake( width, height );
 	}
 
 	mtl.cmd = [mtl.queue commandBuffer];
@@ -1241,8 +1245,23 @@ static void mtl_post_pass( id<MTLTexture> target, id<MTLRenderPipelineState> pip
 	rp.colorAttachments[0].storeAction = MTLStoreActionStore;
 	enc = [mtl.cmd renderCommandEncoderWithDescriptor:rp];
 	[enc setRenderPipelineState:pipeline];
+	{
+		// r_renderScale 3 and 4 keep the render's aspect in the drawable
+		const int scaleMode = ( target == mtl.capture ) ? 0 : r_renderScale->integer;
+		const double tw = (double)target.width, th = (double)target.height;
+		MTLViewport vp = { 0, 0, tw, th, 0, 1 };
+		if ( ( scaleMode == 3 || scaleMode == 4 ) && mtl.width > 0 && mtl.height > 0 ) {
+			const double s = MIN( tw / mtl.width, th / mtl.height );
+			vp.width = mtl.width * s;
+			vp.height = mtl.height * s;
+			vp.originX = ( tw - vp.width ) * 0.5;
+			vp.originY = ( th - vp.height ) * 0.5;
+		}
+		[enc setViewport:vp];
+	}
 	[enc setFragmentTexture:mtl.color atIndex:(NSUInteger)mtl_bindings( mtl_modules.gamma_fs )->texture[0]];
-	[enc setFragmentSamplerState:mtl.clampSampler atIndex:(NSUInteger)mtl_bindings( mtl_modules.gamma_fs )->sampler[0]];
+	[enc setFragmentSamplerState:( target != mtl.capture && ( r_renderScale->integer == 2 || r_renderScale->integer == 4 ) ) ? mtl.linearSampler : mtl.clampSampler
+		atIndex:(NSUInteger)mtl_bindings( mtl_modules.gamma_fs )->sampler[0]];
 	[enc drawPrimitives:MTLPrimitiveTypeTriangleStrip vertexStart:0 vertexCount:4];
 	[enc endEncoding];
 }
@@ -1263,6 +1282,8 @@ static void mtl_end_frame( void )
 		sd.minFilter = sd.magFilter = MTLSamplerMinMagFilterNearest;
 		sd.sAddressMode = sd.tAddressMode = MTLSamplerAddressModeClampToEdge;
 		mtl.clampSampler = [mtl.device newSamplerStateWithDescriptor:sd];
+		sd.minFilter = sd.magFilter = MTLSamplerMinMagFilterLinear;
+		mtl.linearSampler = [mtl.device newSamplerStateWithDescriptor:sd];
 	}
 
 	// screenshots: the gamma pass into the capture target too

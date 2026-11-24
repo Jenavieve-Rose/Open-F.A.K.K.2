@@ -82,6 +82,9 @@ static struct {
 	vec3_t      skyOrigin;
 	vec3_t      skyAngles;
 	qboolean    skyAuto;		// viewsky auto was asked for (redone after vid_restart)
+	float       farplane;		// the map's distance fog (worldspawn farplane), 0 for none
+	vec3_t      farplaneColor;
+	qboolean    farplaneCull;
 	qboolean    entitiesShown;	// viewentities was asked for (redone after vid_restart)
 
 	// viewflythrough and viewbench: a timed run with frame statistics
@@ -121,6 +124,8 @@ static qboolean Fakkview_StartRenderer( void )
 
 // --- commands ---------------------------------------------------------------------
 
+static void Fakkview_ReadWorldspawn( void );
+
 static void Fakkview_ViewMap_f( void )
 {
 	char name[MAX_QPATH];
@@ -149,6 +154,7 @@ static void Fakkview_ViewMap_f( void )
 	Com_sprintf( name, sizeof( name ), "maps/%s.bsp", Cmd_Argv( 1 ) );
 	re->LoadWorld( name );
 	re->EndRegistration();
+	Fakkview_ReadWorldspawn();
 	Q_strncpyz( fv.mapName, Cmd_Argv( 1 ), sizeof( fv.mapName ) );
 	fv.worldLoaded = qtrue;
 	Com_Printf( "viewmap: %s loaded\n", name );
@@ -273,6 +279,9 @@ typedef struct {
 	vec3_t origin, angles;
 	float scale;
 	qboolean hasOrigin;
+	float farplane;
+	vec3_t farplaneColor;
+	qboolean farplaneCull;
 } mapEntity_t;
 
 // Reads the next { } block of the entity string; qfalse at the end.
@@ -282,6 +291,7 @@ static qboolean Fakkview_NextEntity( mapEntity_t *e )
 
 	Com_Memset( e, 0, sizeof( *e ) );
 	e->scale = 1.0f;
+	e->farplaneCull = qtrue; // worldspawn: "whether or not the far plane should cull, default is yes"
 	if ( !re->GetEntityToken( key, sizeof( key ) ) || key[0] != '{' ) {
 		return qfalse;
 	}
@@ -306,7 +316,35 @@ static qboolean Fakkview_NextEntity( mapEntity_t *e )
 			sscanf( value, "%f %f %f", &e->angles[0], &e->angles[1], &e->angles[2] );
 		} else if ( !Q_stricmp( key, "scale" ) ) {
 			e->scale = (float)atof( value );
+		} else if ( !Q_stricmp( key, "farplane" ) ) {
+			e->farplane = (float)atof( value );
+		} else if ( !Q_stricmp( key, "farplane_color" ) ) {
+			sscanf( value, "%f %f %f", &e->farplaneColor[0], &e->farplaneColor[1], &e->farplaneColor[2] );
+		} else if ( !Q_stricmp( key, "farplane_cull" ) ) {
+			e->farplaneCull = atoi( value ) ? qtrue : qfalse;
 		}
+	}
+}
+
+// The map's distance fog, from its worldspawn, as the game sends it to the
+// client game (worldspawn.cpp, cg_view.c).
+static void Fakkview_ReadWorldspawn( void )
+{
+	mapEntity_t e;
+
+	fv.farplane = 0;
+	VectorClear( fv.farplaneColor );
+	fv.farplaneCull = qtrue;
+	while ( Fakkview_NextEntity( &e ) ) {
+		if ( !Q_stricmp( e.classname, "worldspawn" ) ) {
+			fv.farplane     = e.farplane;
+			VectorCopy( e.farplaneColor, fv.farplaneColor );
+			fv.farplaneCull = e.farplaneCull;
+		}
+	}
+	if ( fv.farplane > 0 ) {
+		Com_Printf( "farplane %g color %g %g %g cull %d\n", (double)fv.farplane, (double)fv.farplaneColor[0],
+			(double)fv.farplaneColor[1], (double)fv.farplaneColor[2], fv.farplaneCull );
 	}
 }
 
@@ -675,7 +713,9 @@ static void Fakkview_Draw( void )
 		AnglesToAxis( fv.angles, rd.viewaxis );
 		rd.time = fv.time;
 		Com_Memset( rd.areamask, 0, sizeof( rd.areamask ) );
-		rd.farplane_distance = 0;
+		rd.farplane_distance = fv.farplane;
+		VectorCopy( fv.farplaneColor, rd.farplane_color );
+		rd.farplane_cull = fv.farplaneCull;
 		if ( fv.skyPortal ) {
 			rd.sky_portal = qtrue;
 			rd.sky_alpha  = 1.0f;

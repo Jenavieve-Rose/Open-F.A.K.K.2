@@ -4473,6 +4473,13 @@ __cleanup:
 
 	Com_Memset( &vk, 0, sizeof( vk ) );
 	Com_Memset( &vk_world, 0, sizeof( vk_world ) );
+
+	// the shared state this back end set (rb_api.h): a later InitOpenGL
+	// must initialize again (REF_KEEP_WINDOW, a map change in fakkview)
+	rbs.active = qfalse;
+	rbs.fboActive = qfalse;
+	rbs.captureActive = qfalse;
+	rbs.offscreenRender = qfalse;
 	
 	if ( code != REF_KEEP_CONTEXT ) {
 		vk_destroy_instance();

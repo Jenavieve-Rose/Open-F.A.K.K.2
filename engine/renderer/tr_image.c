@@ -1127,6 +1127,18 @@ static void R_CreateFogImage( void ) {
 		}
 	}
 	tr.fogImage = R_CreateImage( "*fog", NULL, data, FOG_S, FOG_T, IMGFLAG_CLAMPTOEDGE );
+
+	// FAKK2's distance fog (refdef farplane) is OpenGL's linear fog from the
+	// viewer to the far plane: alpha is s itself, s = distance / farplane
+	for (x=0 ; x<FOG_S ; x++) {
+		for (y=0 ; y<FOG_T ; y++) {
+			data[(y*FOG_S+x)*4+0] =
+			data[(y*FOG_S+x)*4+1] =
+			data[(y*FOG_S+x)*4+2] = 255;
+			data[(y*FOG_S+x)*4+3] = (byte)( 255.0f * (float)x / (float)( FOG_S - 1 ) + 0.5f );
+		}
+	}
+	tr.linearFogImage = R_CreateImage( "*linearfog", NULL, data, FOG_S, FOG_T, IMGFLAG_CLAMPTOEDGE );
 	ri.Hunk_FreeTempMemory( data );
 }
 

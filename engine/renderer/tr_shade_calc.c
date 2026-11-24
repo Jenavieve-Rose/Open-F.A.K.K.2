@@ -815,6 +815,22 @@ void RB_CalcWaveAlpha( const waveForm_t *wf, unsigned char *dstColors )
 
 
 /*
+** RB_FogDensity
+**
+** Open-F.A.K.K.2: the fog density at fog texture coordinates s, t: the
+** fog image's, or for FAKK2's distance fog the linear ramp of
+** tr.linearFogImage.
+*/
+static float RB_FogDensity( float s, float t ) {
+	if ( tr.farplaneFogNum && tess.fogNum == tr.farplaneFogNum ) {
+		s -= 1.0f / 512;
+		return s < 0 ? 0 : ( s > 1 ? 1 : s );
+	}
+	return R_FogFactor( s, t );
+}
+
+
+/*
 ** RB_CalcModulateColorsByFog
 */
 void RB_CalcModulateColorsByFog( unsigned char *colors ) {
@@ -827,7 +843,7 @@ void RB_CalcModulateColorsByFog( unsigned char *colors ) {
 	RB_CalcFogTexCoords( texCoords[0] );
 
 	for ( i = 0; i < tess.numVertexes; i++, colors += 4 ) {
-		float f = 1.0 - R_FogFactor( texCoords[i][0], texCoords[i][1] );
+		float f = 1.0 - RB_FogDensity( texCoords[i][0], texCoords[i][1] );
 		colors[0] *= f;
 		colors[1] *= f;
 		colors[2] *= f;
@@ -848,7 +864,7 @@ void RB_CalcModulateAlphasByFog( unsigned char *colors ) {
 	RB_CalcFogTexCoords( texCoords[0] );
 
 	for ( i = 0; i < tess.numVertexes; i++, colors += 4 ) {
-		float f = 1.0 - R_FogFactor( texCoords[i][0], texCoords[i][1] );
+		float f = 1.0 - RB_FogDensity( texCoords[i][0], texCoords[i][1] );
 		colors[3] *= f;
 	}
 }
@@ -867,7 +883,7 @@ void RB_CalcModulateRGBAsByFog( unsigned char *colors ) {
 	RB_CalcFogTexCoords( texCoords[0] );
 
 	for ( i = 0; i < tess.numVertexes; i++, colors += 4 ) {
-		float f = 1.0 - R_FogFactor( texCoords[i][0], texCoords[i][1] );
+		float f = 1.0 - RB_FogDensity( texCoords[i][0], texCoords[i][1] );
 		colors[0] *= f;
 		colors[1] *= f;
 		colors[2] *= f;

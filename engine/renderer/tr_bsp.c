@@ -2013,7 +2013,16 @@ static void R_LoadFogs( void ) {
 
 	// create fog structures for them
 	s_worldData.numfogs = count + 1;
-	s_worldData.fogs = ri.Hunk_Alloc( s_worldData.numfogs*sizeof(*out), h_low);
+	// FAKK2: one more slot, after the map's fogs, for the distance fog
+	// (refdef farplane), when the fog number still fits the sort key
+	s_worldData.fogs = ri.Hunk_Alloc( ( s_worldData.numfogs + 1 ) * sizeof( *out ), h_low );
+	s_worldData.farplaneFog = ( s_worldData.numfogs <= FOGNUM_MASK ) ? s_worldData.numfogs : 0;
+	if ( s_worldData.farplaneFog ) {
+		fog_t *fp = &s_worldData.fogs[s_worldData.farplaneFog];
+		fp->hasSurface = qfalse;
+		fp->image = tr.linearFogImage;
+		ClearBounds( fp->bounds[0], fp->bounds[1] );
+	}
 	out = s_worldData.fogs + 1;
 
 	if ( !count ) {
@@ -2079,6 +2088,7 @@ static void R_LoadFogs( void ) {
 
 		d = shader->fogParms.depthForOpaque < 1 ? 1 : shader->fogParms.depthForOpaque;
 		out->tcScale = 1.0f / ( d * 8 );
+		out->image = tr.fogImage;
 
 		// set the gradient vector
 		sideNum = fogs->visibleSide;

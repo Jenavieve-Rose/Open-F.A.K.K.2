@@ -480,6 +480,13 @@ static void R_SetFarClip( void )
 	}
 
 	tr.viewParms.zFar = sqrt( farthestCornerDistance );
+
+	// FAKK2: the distance fog's far plane clips the view (farplane_cull);
+	// the sky portal's view is not clipped
+	if ( tr.refdef.farplaneDistance > 0 && tr.refdef.farplaneCull && !tr.viewParms.isPortalSky
+		&& tr.viewParms.zFar > tr.refdef.farplaneDistance ) {
+		tr.viewParms.zFar = tr.refdef.farplaneDistance;
+	}
 }
 
 
@@ -1462,6 +1469,11 @@ void R_AddDrawSurf( surfaceType_t *surface, shader_t *shader,
 				   int fogIndex, int dlightMap ) {
 	int			index;
 
+	// FAKK2: outside the map's fog volumes, the distance fog
+	if ( fogIndex == 0 ) {
+		fogIndex = tr.farplaneFogNum;
+	}
+
 	// instead of checking for overflow, we just mask the index
 	// so it wraps around
 	index = tr.refdef.numDrawSurfs & DRAWSURF_MASK;
@@ -1791,6 +1803,10 @@ void R_RenderView( const viewParms_t *parms ) {
 
 	// FAKK2: the sky portal is drawn first, as a view of its own
 	R_RenderSkyPortal();
+
+	// FAKK2: with distance fog, a view starts filled with the fog's colour,
+	// unless the sky portal was drawn behind it
+	tr.viewParms.farplaneClear = ( tr.farplaneFogNum && ( tr.viewParms.isPortalSky || !tr.skyPortalRendered ) ) ? qtrue : qfalse;
 
 	R_SortDrawSurfs( tr.refdef.drawSurfs + firstDrawSurf, numDrawSurfs - firstDrawSurf );
 }

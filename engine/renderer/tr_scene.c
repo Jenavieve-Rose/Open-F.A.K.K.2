@@ -305,6 +305,41 @@ void RE_AddLightToScene( const vec3_t org, float intensity, float r, float g, fl
 void *R_GetCommandBuffer( int bytes );
 
 /*
+================
+R_SetFarplaneFog
+
+FAKK2's distance fog (refdef farplane_distance and farplane_color, from the
+map's worldspawn): every surface outside the map's own fog volumes is drawn
+in a fog that covers the whole view, rising linearly from the viewer to the
+far plane in the colour given, as Ritual's OpenGL fog did.
+================
+*/
+static void R_SetFarplaneFog( void ) {
+	fog_t	*fog;
+	int		n;
+
+	tr.farplaneFogNum = 0;
+	if ( !tr.world || !tr.world->farplaneFog || tr.refdef.farplaneDistance <= 0
+		|| ( tr.refdef.rdflags & RDF_NOWORLDMODEL ) || r_farplane_nofog->integer ) {
+		return;
+	}
+	fog = &tr.world->fogs[tr.world->farplaneFog];
+	for ( n = 0; n < 3; n++ ) {
+		const float c = tr.refdef.farplaneColor[n] < 0 ? 0 : ( tr.refdef.farplaneColor[n] > 1 ? 1 : tr.refdef.farplaneColor[n] );
+		fog->colorInt.rgba[n] = (byte)( c * tr.identityLight * 255.0f );
+		fog->color[n] = fog->colorInt.rgba[n] / 255.0f;
+	}
+	fog->colorInt.rgba[3] = 255;
+	fog->color[3] = 1.0f;
+	fog->tcScale = 1.0f / tr.refdef.farplaneDistance;
+	fog->parms.depthForOpaque = tr.refdef.farplaneDistance;
+	VectorCopy( tr.refdef.farplaneColor, fog->parms.color );
+	fog->image = tr.linearFogImage;
+	tr.farplaneFogNum = tr.world->farplaneFog;
+}
+
+
+/*
 @@@@@@@@@@@@@@@@@@@@@
 RE_RenderScene
 
@@ -358,6 +393,7 @@ void RE_RenderScene( const refdef_t *fd ) {
 	tr.refdef.farplaneDistance = fd->farplane_distance;
 	VectorCopy( fd->farplane_color, tr.refdef.farplaneColor );
 	tr.refdef.farplaneCull = fd->farplane_cull;
+	R_SetFarplaneFog();
 	tr.refdef.skyPortal = fd->sky_portal;
 	tr.refdef.skyAlpha = fd->sky_alpha;
 	VectorCopy( fd->sky_origin, tr.refdef.skyOrigin );

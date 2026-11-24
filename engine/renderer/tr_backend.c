@@ -183,6 +183,11 @@ static void RB_BeginDrawingView( void ) {
 
 	rb->clear_depth( qtrue );
 
+	// FAKK2: a view in distance fog starts filled with the fog's colour
+	if ( backEnd.viewParms.farplaneClear && tr.world && tr.world->farplaneFog ) {
+		rb->clear_color( tr.world->fogs[tr.world->farplaneFog].color );
+	}
+
 	if ( backEnd.refdef.rdflags & RDF_HYPERSPACE ) {
 		RB_Hyperspace();
 		backEnd.projection2D = qfalse;

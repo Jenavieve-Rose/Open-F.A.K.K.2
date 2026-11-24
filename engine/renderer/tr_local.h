@@ -639,6 +639,8 @@ typedef struct {
 	// for clipping distance in fog when outside
 	qboolean	hasSurface;
 	float		surface[4];
+
+	image_t		*image;					// Open-F.A.K.K.2: tr.fogImage, or tr.linearFogImage for the farplane fog
 } fog_t;
 
 typedef struct {
@@ -662,6 +664,7 @@ typedef struct {
 	vec3_t		pvsOrigin;			// may be different than or.origin for portals
 	portalView_t portalView;
 	qboolean	isPortalSky;		// FAKK2: this view is the sky portal's (tr_main.c R_RenderSkyPortal)
+	qboolean	farplaneClear;		// FAKK2: clear the view to the distance fog's colour first
 	int			frameSceneNum;		// copied from tr.frameSceneNum
 	int			frameCount;			// copied from tr.frameCount
 	cplane_t	portalPlane;		// clip anything behind this if mirroring
@@ -905,6 +908,7 @@ typedef struct {
 
 	int			numfogs;
 	fog_t		*fogs;
+	int			farplaneFog;		// FAKK2: the slot after the map's fogs that holds the distance fog, 0 if none
 
 	vec3_t		lightGridOrigin;
 	vec3_t		lightGridSize;
@@ -1227,6 +1231,8 @@ typedef struct {
 	image_t					*defaultImage;
 	image_t					*scratchImage[ MAX_VIDEO_HANDLES ];
 	image_t					*fogImage;
+	image_t					*linearFogImage;	// FAKK2 distance fog: alpha rises linearly with s
+	int						farplaneFogNum;		// FAKK2 distance fog for this scene: tr.world->farplaneFog, or 0
 	image_t					*dlightImage;	// inverse-quare highlight for projective adding
 	image_t					*flareImage;
 	image_t					*blackImage;
@@ -1405,6 +1411,7 @@ extern	cvar_t	*r_offsetFactor;
 extern	cvar_t	*r_offsetUnits;
 
 extern	cvar_t	*r_fullbright;					// avoid lightmap pass
+extern	cvar_t	*r_farplane_nofog;				// FAKK2: no distance fog (debugging)
 extern	cvar_t	*r_lightmap;					// render lightmaps only
 extern	cvar_t	*r_vertexLight;					// vertex lighting mode for better performance
 

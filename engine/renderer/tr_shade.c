@@ -399,7 +399,7 @@ static void RB_FogPass( qboolean rebindIndex ) {
 	}
 	VK_SetFogParams( &uniform, &fog_stage );
 	rb->push_uniform( &uniform );
-	rb->bind_image( RB_DESC_FOG_ONLY, tr.fogImage );
+	rb->bind_image( RB_DESC_FOG_ONLY, tr.world->fogs[tess.fogNum].image );
 	rb->draw_geometry( DEPTH_RANGE_NORMAL, qtrue );
 #else
 	const fog_t	*fog = tr.world->fogs + tess.fogNum;
@@ -411,7 +411,7 @@ static void RB_FogPass( qboolean rebindIndex ) {
 
 	RB_CalcFogTexCoords( ( float * ) tess.svars.texcoords[0] );
 	tess.svars.texcoordPtr[ 0 ] = tess.svars.texcoords[ 0 ];
-	GL_Bind( tr.fogImage );
+	GL_Bind( tr.world->fogs[tess.fogNum].image );
 
 	rb->bind_pipeline( pipeline );
 	if ( rebindIndex ) {
@@ -814,7 +814,7 @@ static void RB_IterateStagesGeneric( const shaderCommands_t *input, qboolean fog
 	if ( fogCollapse ) {
 		VK_SetFogParams( &uniform, &fog_stage );
 		VectorCopy( backEnd.or.viewOrigin, uniform.eyePos );
-		rb->bind_image( RB_DESC_FOG_COLLAPSE, tr.fogImage );
+		rb->bind_image( RB_DESC_FOG_COLLAPSE, tr.world->fogs[tess.fogNum].image );
 		pushUniform = qtrue;
 	} else
 #endif
@@ -1002,7 +1002,7 @@ void VK_LightingPass( void )
 	abs_light = /* (pStage->stateBits & GLS_ATEST_BITS) && */ (cull == CT_TWO_SIDED) ? 1 : 0;
 
 	if ( fog_stage )
-		rb->bind_image( RB_DESC_FOG_DLIGHT, tr.fogImage );
+		rb->bind_image( RB_DESC_FOG_DLIGHT, tr.world->fogs[tess.fogNum].image );
 
 	if ( tess.light->linear )
 		pipeline = rbs.dlight1_pipelines_x[cull][tess.shader->polygonOffset][fog_stage][abs_light];
