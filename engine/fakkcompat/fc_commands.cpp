@@ -71,6 +71,25 @@ void TraceBox_f( void )
                 tr.startsolid, tr.allsolid, tr.entityNum, model, tr.endpos[ 0 ], tr.endpos[ 1 ], tr.endpos[ 2 ] );
 }
 
+// areaents <entnum>: what gi.AreaEntities returns for an entity's box, the
+// query G_TouchTriggers makes (a developer probe).
+void AreaEnts_f( void )
+{
+    if ( Cmd_Argc() < 2 ) {
+        Com_Printf( "usage: areaents <entnum>\n" );
+        return;
+    }
+    gentity_t *ent = SV_GentityNum( atoi( Cmd_Argv( 1 ) ) );
+    int        list[ MAX_GENTITIES ];
+    const int  n = SV_AreaEntities( ent->absmin, ent->absmax, list, MAX_GENTITIES );
+    Com_Printf( "areaents %d box %.1f %.1f %.1f %.1f %.1f %.1f:", ent->s.number, ent->absmin[ 0 ], ent->absmin[ 1 ],
+                ent->absmin[ 2 ], ent->absmax[ 0 ], ent->absmax[ 1 ], ent->absmax[ 2 ] );
+    for ( int i = 0; i < n; i++ ) {
+        Com_Printf( " %d", list[ i ] );
+    }
+    Com_Printf( "\n" );
+}
+
 void TikiStats_f( void )
 {
     int models = 0;
@@ -91,6 +110,7 @@ void FC_AddCommands( void )
     Cmd_AddCommand( "tikistats", TikiStats_f );
     Cmd_AddCommand( "importcalls", FC_PrintImportCalls );
     Cmd_AddCommand( "tracebox", TraceBox_f );
+    Cmd_AddCommand( "areaents", AreaEnts_f );
 }
 
 // The level time a .sav recorded: its Level object's second field (after

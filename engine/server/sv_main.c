@@ -21,6 +21,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 */
 
 #include "server.h"
+#include "../fakkcompat/fakkcompat.h"
 #include "../qcommon/q_version.h"
 
 
@@ -1002,6 +1003,15 @@ void SV_Frame( int msec ) {
 			// let everything in the world think and move
 			ge->RunFrame( svs.time, frameMsec );
 			SV_CheckGameError();
+		}
+	}
+
+	// console text the game sent (a level change, a restart) runs next
+	{
+		const char *text = FC_TakeGameCommands();
+
+		if ( text[ 0 ] ) {
+			Cbuf_AddText( text );
 		}
 	}
 

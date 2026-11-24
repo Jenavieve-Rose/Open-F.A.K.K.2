@@ -14,12 +14,16 @@
  *   restart         the level again from how it was entered (current.spv);
  *                   Level::PlayerRestart sends it when the player dies
  *   savegame <slot> [comment]
- *                   save/<slot>.sav from ge->WriteLevel, .spv from
- *                   ge->WritePersistant, and .ssv, the engine's own record
+ *                   save/<slot>.sav from ge->WriteLevel, .spv the level's
+ *                   entry data (a copy of current.spv), and .ssv, the
+ *                   engine's own record
  *   loadgame <slot> the slot's map spawns as it did when saved (Ritual:
  *                   "That is necessary to get the baselines set up
  *                   identically"), the world links are cleared, then
- *                   ge->ReadLevel, ge->ReadPersistant and the portal states
+ *                   ge->ReadLevel and the portal states; the slot's .spv
+ *                   becomes current.spv, so restart goes back to the start
+ *                   of that level (the retail save folder holds
+ *                   config_current.spv beside the slots)
  *
  * The .ssv record, decoded from the nine retail saves (all 200 + 4 + 4n^2
  * bytes): u32 save time (time_t), u32 1750 in every retail file, char[64]
@@ -271,12 +275,26 @@ One fixed server frame.
 ==================
 */
 static void SV_RunGameFrame( void ) {
-	int frameMsec = 1000 / ( sv_fps->integer > 0 ? sv_fps->integer : 20 );
+	int			frameMsec = 1000 / ( sv_fps->integer > 0 ? sv_fps->integer : 20 );
+	const char	*text;
+	char		line[ MAX_STRING_CHARS ];
 
 	svs.time += frameMsec;
 	SV_LocalClientThink();
 	ge->RunFrame( svs.time, frameMsec );
 	SV_CheckGameError();
+
+	// console text the game sent runs before the next frame, as it would
+	// on a running server; the rest of a test script waits behind it
+	text = FC_TakeGameCommands();
+	while ( text[ 0 ] ) {
+		const char	*end = strchr( text, '\n' );
+		int			len = end ? (int)( end - text ) : (int)strlen( text );
+
+		Q_strncpyz( line, text, len + 1 < (int)sizeof( line ) ? len + 1 : (int)sizeof( line ) );
+		Cmd_ExecuteString( line );
+		text += len + ( end ? 1 : 0 );
+	}
 }
 
 /*
@@ -356,12 +374,30 @@ static qboolean ArchiveExists( const char *base, const char *extension ) {
 	return FS_ReadFile( ArchivePath( base, extension ), NULL ) > 0;
 }
 
+/* save/<from>.<extension> to save/<to>.<extension>; false if absent. */
+static qboolean CopyArchive( const char *from, const char *to, const char *extension ) {
+	void	*data;
+	long	length;
+	char	source[ MAX_QPATH ];
+
+	Q_strncpyz( source, ArchivePath( from, extension ), sizeof( source ) );
+	length = FS_ReadFile( source, &data );
+	if ( length <= 0 || !data ) {
+		return qfalse;
+	}
+	FS_WriteFile( ArchivePath( to, extension ), data, (int)length );
+	FS_FreeFile( data );
+	return qtrue;
+}
+
 /*
 ==================
 SV_SpawnLevel
 ==================
 */
 extern void SV_Startup( void );
+
+static void SV_ReplayStop( void );
 
 static qboolean SV_SpawnLevel( const char *server, spawnMode_t mode, const char *slot ) {
 	char		mapname[ MAX_QPATH ];
@@ -387,6 +423,12 @@ static qboolean SV_SpawnLevel( const char *server, spawnMode_t mode, const char 
 
 	if ( !svs.initialized ) {
 		SV_Startup();
+	}
+
+	// a replay belongs to one game: a new or loaded game ends it (a level
+	// change does not)
+	if ( mode == SPAWN_NEWGAME || mode == SPAWN_LOADGAME ) {
+		SV_ReplayStop();
 	}
 
 	// the leaving level's persistent data, for the next one and for restart
@@ -483,19 +525,19 @@ static qboolean SV_SpawnLevel( const char *server, spawnMode_t mode, const char 
 		}
 		sv.readingLevel = qfalse;
 		SV_CheckGameError();
-		if ( ArchiveExists( slot, "spv" ) ) {
-			ge->ReadPersistant( ArchivePath( slot, "spv" ) );
-			SV_CheckGameError();
-		}
 		SV_ReadServerSave( slot, NULL, 0, qtrue );
+		// the slot's .spv is the persistent data the level was entered with,
+		// for restart; the level archive already holds the player as saved
+		CopyArchive( slot, "current", "spv" );
 		break;
 
 	default:
 		break;
 	}
 
-	// the entry state restart goes back to (transitions wrote it already)
-	if ( mode == SPAWN_NEWGAME || mode == SPAWN_LOADGAME ) {
+	// the entry state restart goes back to (transitions wrote it already,
+	// a load copied the slot's)
+	if ( mode == SPAWN_NEWGAME ) {
 		ge->WritePersistant( ArchivePath( "current", "spv" ) );
 		SV_CheckGameError();
 	}
@@ -615,8 +657,11 @@ static void SV_Savegame_f( void ) {
 
 	ge->WriteLevel( ArchivePath( slot, "sav" ), qfalse );
 	SV_CheckGameError();
-	ge->WritePersistant( ArchivePath( slot, "spv" ) );
-	SV_CheckGameError();
+	// with the level, the persistent data it was entered with (restart's)
+	if ( !CopyArchive( "current", slot, "spv" ) ) {
+		ge->WritePersistant( ArchivePath( slot, "spv" ) );
+		SV_CheckGameError();
+	}
 	if ( !SV_WriteServerSave( slot, comment ) ) {
 		Com_Printf( "savegame %s: could not write %s\n", slot, ArchivePath( slot, "ssv" ) );
 		return;
@@ -961,7 +1006,17 @@ static void SV_StateHash_f( void ) {
 	ps = sv.gameClients ? SV_GameClientNum( 0 ) : NULL;
 	Com_Printf( "statehash %08x entities %i time %i map %s", h, count, svs.time, svs.mapName );
 	if ( ps ) {
+		int i;
+
 		Com_Printf( " player %.2f %.2f %.2f health %i", ps->origin[ 0 ], ps->origin[ 1 ], ps->origin[ 2 ], ps->stats[ 0 ] );
+		Com_Printf( " inventory" );
+		for ( i = 0; i < MAX_INVENTORY; i++ ) {
+			int index = ps->inventory_name_index[ i ];
+
+			if ( index > 0 && index < MAX_CLIENT_ITEMS && sv.configstrings[ CS_ITEMS + index ][ 0 ] ) {
+				Com_Printf( " %s", sv.configstrings[ CS_ITEMS + index ] );
+			}
+		}
 	}
 	Com_Printf( "\n" );
 }

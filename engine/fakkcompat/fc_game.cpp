@@ -152,9 +152,16 @@ void G_AddCommand( const char *cmd )
     Cmd_AddCommand( cmd, nullptr );
 }
 
+// Text the game sends to the console (G_ExitLevel's "gamemap", a script's
+// "restart") waits here until the server ends the frame; see
+// FC_TakeGameCommands.
+std::string g_gameCommands;
+
 void G_SendConsoleCommand( const char *text )
 {
-    Cbuf_AddText( text );
+    if ( text ) {
+        g_gameCommands += text;
+    }
 }
 
 void G_DebugGraph( float, int )
@@ -591,6 +598,17 @@ void *FC_GameImports( void )
 int FC_NumImports( void )
 {
     return int( sizeof( game_import_t ) / sizeof( void * ) );
+}
+
+// The console text the game sent since the last call, or "" (and clears it).
+// The server appends it to the command buffer after each frame, as the
+// original engine's Cbuf_AddText did; runframes runs it between frames.
+const char *FC_TakeGameCommands( void )
+{
+    static std::string taken;
+    taken.swap( fc::g_gameCommands );
+    fc::g_gameCommands.clear();
+    return taken.c_str();
 }
 
 // Prints each import's call count: "importcalls <name> <count>".

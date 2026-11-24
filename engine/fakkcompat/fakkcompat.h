@@ -28,6 +28,10 @@ int FC_NumFilledImports( void );
  * command): suite T4.1 requires each to have been called. */
 void FC_PrintImportCalls( void );
 
+/* Console text the game sent (gi.SendConsoleCommand) since the last call,
+ * or "", for the server to run; valid until the next call. */
+const char *FC_TakeGameCommands( void );
+
 /* Forgets every model handle and alias list: the server calls it whenever
  * the CS_MODELS configstrings are cleared (a new map). */
 void FC_ClearModels( void );

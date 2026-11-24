@@ -888,8 +888,9 @@ void SV_SendClientSnapshot( client_t *client ) {
 	SV_BuildClientSnapshot( client );
 
 	// bots need to have their snapshots build, but
-	// the query them directly without needing to be sent
-	if ( client->gentity && client->gentity->svFlags & SVF_MONSTER ) {
+	// the query them directly without needing to be sent; the server's
+	// own local client (sv_level.c) has no network address either
+	if ( client->netchan.remoteAddress.type == NA_BOT ) {
 		return;
 	}
 
