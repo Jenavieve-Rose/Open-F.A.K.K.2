@@ -451,6 +451,14 @@ void R_ComputeColors( const int b, color4ub_t *dest, const shaderStage_t *pStage
 		case CGEN_LIGHTING_DIFFUSE:
 			RB_CalcDiffuseColor( ( unsigned char * ) dest );
 			break;
+		case CGEN_LIGHTING_SPHERICAL:
+			// the entity's light already holds the map's sphere lights
+			// (R_SetupEntityLighting, chunk 5.7)
+			RB_CalcDiffuseColor( ( unsigned char * ) dest );
+			break;
+		case CGEN_COLORWAVE:
+			RB_CalcColorWave( &pStage->bundle[b].rgbWave, pStage->bundle[b].constantColor, dest->rgba );
+			break;
 		case CGEN_EXACT_VERTEX:
 			Com_Memcpy( dest, tess.vertexColors, tess.numVertexes * sizeof( tess.vertexColors[0] ) );
 			break;
@@ -556,6 +564,25 @@ void R_ComputeColors( const int b, color4ub_t *dest, const shaderStage_t *pStage
 		for ( i = 0; i < tess.numVertexes; i++ )
 		{
 			dest[i].rgba[3] = 255 - tess.vertexColors[i].rgba[3];
+		}
+		break;
+	case AGEN_DOT:
+	case AGEN_ONE_MINUS_DOT:
+		RB_CalcAlphaFromDot( dest->rgba, pStage->bundle[b].alphaMin, pStage->bundle[b].alphaMax,
+			pStage->bundle[b].alphaGen == AGEN_ONE_MINUS_DOT );
+		break;
+	case AGEN_SKY_ALPHA:
+	case AGEN_ONE_MINUS_SKY_ALPHA:
+		{
+			float a = backEnd.refdef.skyAlpha;
+			byte v;
+			if ( pStage->bundle[b].alphaGen == AGEN_ONE_MINUS_SKY_ALPHA ) {
+				a = 1.0f - a;
+			}
+			v = (byte)( Com_Clamp( 0, 1, a ) * 255 );
+			for ( i = 0; i < tess.numVertexes; i++ ) {
+				dest[i].rgba[3] = v;
+			}
 		}
 		break;
 	case AGEN_PORTAL:
@@ -690,6 +717,37 @@ void R_ComputeTexCoords( const int b, const textureBundle_t *bundle ) {
 				dst[i][0] = src[i][0] + bundle->texMods[tm].offset[0];
 				dst[i][1] = src[i][1] + bundle->texMods[tm].offset[1];
 			}
+			src = dst;
+			break;
+
+		case TMOD_OFFSET_ENTITY:
+			// FAKK2 tcMod offset fromEntity: the cgame's shader_data, in
+			// 1/16ths as Ritual sends them
+			if ( backEnd.currentEntity ) {
+				const float os = backEnd.currentEntity->e.shader_data[0] / 16.0f;
+				const float ot = backEnd.currentEntity->e.shader_data[1] / 16.0f;
+				for ( i = 0; i < tess.numVertexes; i++ ) {
+					dst[i][0] = src[i][0] + os;
+					dst[i][1] = src[i][1] + ot;
+				}
+				src = dst;
+			}
+			break;
+
+		case TMOD_PARALLAX:
+			{
+				const float os = backEnd.refdef.vieworg[0] * bundle->texMods[tm].scale[0];
+				const float ot = backEnd.refdef.vieworg[1] * bundle->texMods[tm].scale[1];
+				for ( i = 0; i < tess.numVertexes; i++ ) {
+					dst[i][0] = src[i][0] + os;
+					dst[i][1] = src[i][1] + ot;
+				}
+				src = dst;
+			}
+			break;
+
+		case TMOD_MACRO:
+			RB_CalcMacroTexCoords( bundle->texMods[tm].scale, bundle->image[0], (float *) dst );
 			src = dst;
 			break;
 

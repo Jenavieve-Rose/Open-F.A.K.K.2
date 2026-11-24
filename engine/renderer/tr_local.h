@@ -235,7 +235,12 @@ typedef enum {
 	AGEN_LIGHTING_SPECULAR,
 	AGEN_WAVEFORM,
 	AGEN_PORTAL,
-	AGEN_CONST
+	AGEN_CONST,
+	// FAKK2 (Ritual's shader manual; openmohaa tr_shade_calc.c)
+	AGEN_DOT,					// the view direction against the normal, squared, between alphaMin and alphaMax
+	AGEN_ONE_MINUS_DOT,
+	AGEN_SKY_ALPHA,				// refdef.sky_alpha: how much of the sky portal shows
+	AGEN_ONE_MINUS_SKY_ALPHA
 } alphaGen_t;
 
 typedef enum {
@@ -250,7 +255,9 @@ typedef enum {
 	CGEN_WAVEFORM,			// programmatically generated
 	CGEN_LIGHTING_DIFFUSE,
 	CGEN_FOG,				// standard fog
-	CGEN_CONST				// fixed color
+	CGEN_CONST,				// fixed color
+	CGEN_LIGHTING_SPHERICAL,	// FAKK2: the light grid plus the map's sphere lights (tr_light.c)
+	CGEN_COLORWAVE			// FAKK2: constantColor times a waveform
 } colorGen_t;
 
 typedef enum {
@@ -294,6 +301,10 @@ typedef enum {
 	TMOD_OFFSET,
 	TMOD_SCALE_OFFSET,
 	TMOD_OFFSET_SCALE,
+	// FAKK2
+	TMOD_OFFSET_ENTITY,		// tcMod offset fromEntity: the entity's shader_data
+	TMOD_PARALLAX,			// s += view x * rate, t += view y * rate (rate in scale[])
+	TMOD_MACRO				// world-space projection, one texel per 1/scale units
 } texMod_t;
 
 #define	MAX_SHADER_DEFORMS	3
@@ -343,7 +354,7 @@ typedef struct {
 } texModInfo_t;
 
 
-#define MAX_IMAGE_ANIMATIONS		24
+#define MAX_IMAGE_ANIMATIONS		64	// FAKK2 scripts use up to 47 frames
 #define MAX_IMAGE_ANIMATIONS_VQ3	8
 
 #define LIGHTMAP_INDEX_NONE			0
@@ -368,6 +379,7 @@ typedef struct {
 	alphaGen_t		alphaGen;
 
 	color4ub_t		constantColor;			// for CGEN_CONST and AGEN_CONST
+	float			alphaMin, alphaMax;		// FAKK2: AGEN_DOT, AGEN_ONE_MINUS_DOT
 
 	acff_t			adjustColorsForFog;
 
@@ -391,6 +403,7 @@ typedef struct {
 
 	qboolean		isDetail;
 	qboolean		depthFragment;
+	int				explicitBundles;	// FAKK2 nextbundle: bundle[1] given in the script (2), else 0
 
 	uint32_t		tessFlags;
 	uint32_t		numTexBundles;
@@ -557,6 +570,15 @@ typedef struct {
 #endif
 	qboolean	switchRenderPass;
 	qboolean	needScreenMap;
+
+	// FAKK2 refdef_t: distance fog and the sky portal
+	float		farplaneDistance;	// 0: no distance fog
+	vec3_t		farplaneColor;
+	qboolean	farplaneCull;		// cull what lies past the far plane
+	qboolean	skyPortal;			// the sky is drawn from skyOrigin
+	float		skyAlpha;			// alphaGen skyAlpha
+	vec3_t		skyOrigin;
+	vec3_t		skyAxis[3];
 } trRefdef_t;
 
 
@@ -637,6 +659,7 @@ typedef struct {
 	orientationr_t	world;
 	vec3_t		pvsOrigin;			// may be different than or.origin for portals
 	portalView_t portalView;
+	qboolean	isPortalSky;		// FAKK2: this view is the sky portal's (tr_main.c R_RenderSkyPortal)
 	int			frameSceneNum;		// copied from tr.frameSceneNum
 	int			frameCount;			// copied from tr.frameCount
 	cplane_t	portalPlane;		// clip anything behind this if mirroring
@@ -1178,6 +1201,8 @@ typedef struct {
 	int						visCount;		// incremented every time a new vis cluster is entered
 	int						frameCount;		// incremented every frame
 	int						registrationCount;	// FAKK2: incremented by RE_BeginRegistration (fonts)
+	qboolean				portalSkyVisible;	// FAKK2: a portalsky surface is in the current view
+	qboolean				skyPortalRendered;	// FAKK2: the sky portal is drawn once per scene
 	int						sceneCount;		// incremented every scene
 	int						viewCount;		// incremented every view (twice a scene if portaled)
 											// and every R_MarkFragments call
@@ -1814,6 +1839,9 @@ void	RB_CalcModulateColorsByFog( unsigned char *dstColors );
 void	RB_CalcModulateAlphasByFog( unsigned char *dstColors );
 void	RB_CalcModulateRGBAsByFog( unsigned char *dstColors );
 void	RB_CalcWaveAlpha( const waveForm_t *wf, unsigned char *dstColors );
+void	RB_CalcColorWave( const waveForm_t *wf, color4ub_t color, unsigned char *dstColors );
+void	RB_CalcAlphaFromDot( unsigned char *colors, float alphaMin, float alphaMax, qboolean oneMinus );
+void	RB_CalcMacroTexCoords( const float *scale, const image_t *image, float *st );
 void	RB_CalcWaveColor( const waveForm_t *wf, unsigned char *dstColors );
 void	RB_CalcAlphaFromEntity( unsigned char *dstColors );
 void	RB_CalcAlphaFromOneMinusEntity( unsigned char *dstColors );

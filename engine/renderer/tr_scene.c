@@ -331,6 +331,7 @@ void RE_RenderScene( const refdef_t *fd ) {
 	startTime = ri.Milliseconds();
 
 	R_AddDebugLines( fd );
+	tr.skyPortalRendered = qfalse;
 
 	if (!tr.world && !( fd->rdflags & RDF_NOWORLDMODEL ) ) {
 		ri.Error (ERR_DROP, "R_RenderScene: NULL worldmodel");
@@ -352,6 +353,17 @@ void RE_RenderScene( const refdef_t *fd ) {
 
 	tr.refdef.time = fd->time;
 	tr.refdef.rdflags = fd->rdflags;
+
+	// FAKK2: distance fog and the sky portal
+	tr.refdef.farplaneDistance = fd->farplane_distance;
+	VectorCopy( fd->farplane_color, tr.refdef.farplaneColor );
+	tr.refdef.farplaneCull = fd->farplane_cull;
+	tr.refdef.skyPortal = fd->sky_portal;
+	tr.refdef.skyAlpha = fd->sky_alpha;
+	VectorCopy( fd->sky_origin, tr.refdef.skyOrigin );
+	VectorCopy( fd->sky_axis[0], tr.refdef.skyAxis[0] );
+	VectorCopy( fd->sky_axis[1], tr.refdef.skyAxis[1] );
+	VectorCopy( fd->sky_axis[2], tr.refdef.skyAxis[2] );
 
 	// copy the areamask data over and note if it has changed, which
 	// will force a reset of the visible leafs even if the view hasn't moved

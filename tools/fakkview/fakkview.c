@@ -20,6 +20,8 @@ Commands (see Fakkview_Init):
   viewmodel <tik> <x> <y> <z> <yaw> [anim] [time]   add a model; viewmodel clear
   viewquad <shader> <x> <y> <w> <h>   a 2D test quad; viewquad clear
   viewflythrough <seconds>        move the camera through the map's spawn points
+  viewsky [auto|off|x y z [p y r]] the sky portal camera (auto: the map's sky origin)
+  viewentities                    add the map's TIKI models (first frame, no game)
   frames <n>                      draw n frames, then carry on with the script
   viewstats                       print the number of frames drawn
   shotpath                        print where screenshots are written
@@ -35,15 +37,17 @@ version 2 or later.
 
 #include <SDL3/SDL.h>
 
-#define MAX_VIEW_MODELS 64
+#define MAX_VIEW_MODELS 512
 #define MAX_VIEW_QUADS  64
 
 typedef struct {
 	qhandle_t handle;
 	vec3_t    origin;
-	float     yaw;
+	vec3_t    angles;
+	float     scale;
 	int       anim;
 	float     time;
+	qboolean  fromMap;		// spawned by viewentities, re-tested for the sky each frame
 	char      name[MAX_QPATH];
 } viewModel_t;
 
@@ -67,6 +71,9 @@ static struct {
 	viewQuad_t  quads[MAX_VIEW_QUADS];
 	int         framesLeft;
 	int         frameCount;
+	qboolean    skyPortal;		// a sky camera is set (viewsky)
+	vec3_t      skyOrigin;
+	vec3_t      skyAngles;
 } fv;
 
 static cvar_t *r_renderer;
@@ -106,6 +113,7 @@ static void Fakkview_ViewMap_f( void )
 		fv.numModels  = 0;
 		fv.numQuads   = 0;
 		fv.worldLoaded = qfalse;
+		fv.skyPortal  = qfalse;
 	}
 	Com_sprintf( name, sizeof( name ), "maps/%s.bsp", Cmd_Argv( 1 ) );
 	re->LoadWorld( name );
@@ -185,7 +193,9 @@ static void Fakkview_ViewModel_f( void )
 	m->origin[0] = (float)atof( Cmd_Argv( 2 ) );
 	m->origin[1] = (float)atof( Cmd_Argv( 3 ) );
 	m->origin[2] = (float)atof( Cmd_Argv( 4 ) );
-	m->yaw       = (float)atof( Cmd_Argv( 5 ) );
+	VectorSet( m->angles, 0, (float)atof( Cmd_Argv( 5 ) ), 0 );
+	m->scale     = 1.0f;
+	m->fromMap   = qfalse;
 	m->anim      = Cmd_Argc() > 6 ? atoi( Cmd_Argv( 6 ) ) : 0;
 	m->time      = Cmd_Argc() > 7 ? (float)atof( Cmd_Argv( 7 ) ) : 0.0f;
 	if ( !m->handle ) {
@@ -223,6 +233,133 @@ static void Fakkview_ViewStats_f( void )
 	Com_Printf( "viewstats frames %d map %s\n", fv.frameCount, fv.mapName[0] ? fv.mapName : "-" );
 }
 
+// --- the map's own entities, as the game would show them ---------------------
+
+typedef struct {
+	char classname[64];
+	char model[MAX_QPATH];
+	char script[256];
+	vec3_t origin, angles;
+	float scale;
+	qboolean hasOrigin;
+} mapEntity_t;
+
+// Reads the next { } block of the entity string; qfalse at the end.
+static qboolean Fakkview_NextEntity( mapEntity_t *e )
+{
+	char key[MAX_TOKEN_CHARS], value[MAX_TOKEN_CHARS];
+
+	Com_Memset( e, 0, sizeof( *e ) );
+	e->scale = 1.0f;
+	if ( !re->GetEntityToken( key, sizeof( key ) ) || key[0] != '{' ) {
+		return qfalse;
+	}
+	for ( ;; ) {
+		if ( !re->GetEntityToken( key, sizeof( key ) ) || key[0] == '}' ) {
+			return qtrue;
+		}
+		if ( !re->GetEntityToken( value, sizeof( value ) ) ) {
+			return qfalse;
+		}
+		if ( !Q_stricmp( key, "classname" ) ) {
+			Q_strncpyz( e->classname, value, sizeof( e->classname ) );
+		} else if ( !Q_stricmp( key, "model" ) ) {
+			Q_strncpyz( e->model, value, sizeof( e->model ) );
+		} else if ( !Q_stricmp( key, "script" ) ) {
+			Q_strncpyz( e->script, value, sizeof( e->script ) );
+		} else if ( !Q_stricmp( key, "origin" ) ) {
+			e->hasOrigin = sscanf( value, "%f %f %f", &e->origin[0], &e->origin[1], &e->origin[2] ) == 3;
+		} else if ( !Q_stricmp( key, "angle" ) ) {
+			e->angles[1] = (float)atof( value );
+		} else if ( !Q_stricmp( key, "angles" ) ) {
+			sscanf( value, "%f %f %f", &e->angles[0], &e->angles[1], &e->angles[2] );
+		} else if ( !Q_stricmp( key, "scale" ) ) {
+			e->scale = (float)atof( value );
+		}
+	}
+}
+
+// viewsky [auto | off | x y z [pitch yaw roll]]: the sky portal camera.
+// auto finds the map's sky origin: a script_skyorigin, or an entity whose
+// script sets "rendereffects +skyorigin" (what the game does).
+static void Fakkview_ViewSky_f( void )
+{
+	mapEntity_t e;
+
+	if ( Cmd_Argc() >= 4 ) {
+		fv.skyOrigin[0] = (float)atof( Cmd_Argv( 1 ) );
+		fv.skyOrigin[1] = (float)atof( Cmd_Argv( 2 ) );
+		fv.skyOrigin[2] = (float)atof( Cmd_Argv( 3 ) );
+		VectorClear( fv.skyAngles );
+		if ( Cmd_Argc() >= 7 ) {
+			fv.skyAngles[0] = (float)atof( Cmd_Argv( 4 ) );
+			fv.skyAngles[1] = (float)atof( Cmd_Argv( 5 ) );
+			fv.skyAngles[2] = (float)atof( Cmd_Argv( 6 ) );
+		}
+		fv.skyPortal = qtrue;
+		return;
+	}
+	if ( Cmd_Argc() == 2 && !Q_stricmp( Cmd_Argv( 1 ), "off" ) ) {
+		fv.skyPortal = qfalse;
+		return;
+	}
+	if ( !re || !fv.worldLoaded ) {
+		return;
+	}
+	fv.skyPortal = qfalse;
+	while ( Fakkview_NextEntity( &e ) ) {
+		if ( e.hasOrigin && ( !Q_stricmp( e.classname, "script_skyorigin" ) || Q_stristr( e.script, "+skyorigin" ) ) ) {
+			VectorCopy( e.origin, fv.skyOrigin );
+			VectorCopy( e.angles, fv.skyAngles );
+			fv.skyPortal = qtrue;
+		}
+	}
+	if ( fv.skyPortal ) {
+		Com_Printf( "viewsky %g %g %g\n", (double)fv.skyOrigin[0], (double)fv.skyOrigin[1], (double)fv.skyOrigin[2] );
+	} else {
+		Com_Printf( "viewsky: the map has no sky origin\n" );
+	}
+}
+
+// viewentities: every entity of the map with a TIKI model, standing in its
+// first animation's first frame. Not the game: nothing moves or thinks.
+static void Fakkview_ViewEntities_f( void )
+{
+	mapEntity_t e;
+	int         added = 0;
+
+	if ( !re || !fv.worldLoaded ) {
+		return;
+	}
+	while ( Fakkview_NextEntity( &e ) ) {
+		viewModel_t *m;
+		const char  *ext = COM_GetExtension( e.model );
+
+		if ( !e.hasOrigin || Q_stricmp( ext, "tik" ) || fv.numModels >= MAX_VIEW_MODELS ) {
+			continue;
+		}
+		m = &fv.models[fv.numModels];
+		Com_sprintf( m->name, sizeof( m->name ), "models/%s", e.model );
+		m->handle = re->RegisterModel( m->name );
+		if ( !m->handle ) {
+			Q_strncpyz( m->name, e.model, sizeof( m->name ) );
+			m->handle = re->RegisterModel( m->name );
+		}
+		if ( !m->handle ) {
+			continue;
+		}
+		VectorCopy( e.origin, m->origin );
+		VectorCopy( e.angles, m->angles );
+		m->scale   = e.scale > 0 ? e.scale : 1.0f;
+		m->anim    = 0;
+		m->time    = 0;
+		m->fromMap = qtrue;
+		fv.numModels++;
+		added++;
+	}
+	Com_Printf( "viewentities: %d models\n", added );
+}
+
 // Holds the rest of the command buffer until n frames have been drawn.
 // (The engine's own "wait" counts milliseconds, and the command buffer runs
 // several times inside one Com_Frame, so it cannot count drawn frames.)
@@ -253,9 +390,9 @@ static void Fakkview_AddModels( int time )
 		VectorCopy( m->origin, ent.origin );
 		VectorCopy( m->origin, ent.oldorigin );
 		VectorCopy( m->origin, ent.lightingOrigin );
-		VectorSet( angles, 0, m->yaw, 0 );
+		VectorCopy( m->angles, angles );
 		AnglesToAxis( angles, ent.axis );
-		ent.scale          = 1.0f;
+		ent.scale          = m->scale;
 		ent.anim           = m->anim;
 		ent.oldanim        = m->anim;
 		ent.frame          = (short)( m->time * 20.0f ); // TIKI frames are indexed; the renderer reads the time
@@ -264,6 +401,11 @@ static void Fakkview_AddModels( int time )
 		ent.shaderRGBA[0]  = ent.shaderRGBA[1] = ent.shaderRGBA[2] = ent.shaderRGBA[3] = 255;
 		ent.shaderTime     = 0;
 		ent.renderfx       = RF_LIGHTING_ORIGIN;
+		// what the server does (sv_snapshot.c): seen from the sky origin and
+		// not from the view, an entity is drawn in the sky portal only
+		if ( fv.skyPortal && re->inPVS( fv.skyOrigin, m->origin ) && !re->inPVS( fv.origin, m->origin ) ) {
+			ent.renderfx |= RF_SKYENTITY;
+		}
 		Com_Memset( ent.surfaces, 0, sizeof( ent.surfaces ) );
 		(void)time;
 		re->AddRefEntityToScene( &ent );
@@ -299,6 +441,12 @@ static void Fakkview_Draw( void )
 		rd.time = fv.time;
 		Com_Memset( rd.areamask, 0, sizeof( rd.areamask ) );
 		rd.farplane_distance = 0;
+		if ( fv.skyPortal ) {
+			rd.sky_portal = qtrue;
+			rd.sky_alpha  = 1.0f;
+			VectorCopy( fv.skyOrigin, rd.sky_origin );
+			AnglesToAxis( fv.skyAngles, rd.sky_axis );
+		}
 		re->RenderScene( &rd );
 	}
 	for ( i = 0; i < fv.numQuads; i++ ) {
@@ -327,6 +475,8 @@ static void Fakkview_Init( void )
 	Cmd_AddCommand( "viewquad", Fakkview_ViewQuad_f );
 	Cmd_AddCommand( "frames", Fakkview_Frames_f );
 	Cmd_AddCommand( "viewstats", Fakkview_ViewStats_f );
+	Cmd_AddCommand( "viewsky", Fakkview_ViewSky_f );
+	Cmd_AddCommand( "viewentities", Fakkview_ViewEntities_f );
 
 	if ( !CLR_Start( Fakkview_BackEnd() ) ) {
 		Com_Error( ERR_FATAL, "fakkview: the renderer did not start" );

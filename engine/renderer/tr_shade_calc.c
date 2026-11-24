@@ -709,6 +709,92 @@ void RB_CalcWaveColor( const waveForm_t *wf, unsigned char *dstColors )
 
 
 /*
+** RB_CalcColorWave (FAKK2 rgbGen colorwave): a colour times a waveform
+*/
+void RB_CalcColorWave( const waveForm_t *wf, color4ub_t color, unsigned char *dstColors )
+{
+	float		glow;
+	int			i, c;
+	color4ub_t	out;
+	uint32_t	*colors = (uint32_t *)dstColors;
+
+	if ( wf->func == GF_NOISE ) {
+		glow = wf->base + R_NoiseGet4f( 0, 0, 0, ( tess.shaderTime + wf->phase ) * wf->frequency ) * wf->amplitude;
+	} else {
+		glow = EvalWaveForm( wf ) * tr.identityLight;
+	}
+	glow = glow < 0 ? 0 : ( glow > 1 ? 1 : glow );
+	for ( c = 0; c < 3; c++ ) {
+		out.rgba[c] = (byte)( color.rgba[c] * glow );
+	}
+	out.rgba[3] = 255;
+	for ( i = 0; i < tess.numVertexes; i++, colors++ ) {
+		*colors = out.u32;
+	}
+}
+
+
+/*
+** RB_CalcAlphaFromDot (FAKK2 alphaGen dot / oneMinusDot): the cosine of
+** the angle between the view and the surface, squared, mapped onto
+** [min, max]: facing the viewer gives max for dot, min for oneMinusDot.
+*/
+void RB_CalcAlphaFromDot( unsigned char *colors, float alphaMin, float alphaMax, qboolean oneMinus )
+{
+	int		i;
+	vec3_t	toView;
+
+	for ( i = 0; i < tess.numVertexes; i++, colors += 4 ) {
+		float f;
+
+		VectorSubtract( backEnd.or.viewOrigin, tess.xyz[i], toView );
+		VectorNormalizeFast( toView );
+		f = DotProduct( tess.normal[i], toView );
+		f *= f;
+		if ( oneMinus ) {
+			f = 1.0f - f;
+		}
+		f = ( ( alphaMax - alphaMin ) * f + alphaMin ) * 255.0f;
+		colors[3] = (byte)( f < 0 ? 0 : ( f > 255 ? 255 : f ) );
+	}
+}
+
+
+/*
+** RB_CalcMacroTexCoords (FAKK2 tcMod macro): texture coordinates from
+** world position, projected on the axis plane the normal is closest to,
+** one image per 1/scale units.
+*/
+void RB_CalcMacroTexCoords( const float *scale, const image_t *image, float *st )
+{
+	int i;
+	const float w = image && image->uploadWidth ? (float)image->uploadWidth : 1.0f;
+	const float h = image && image->uploadHeight ? (float)image->uploadHeight : 1.0f;
+
+	for ( i = 0; i < tess.numVertexes; i++, st += 2 ) {
+		const float *n = tess.normal[i];
+		const float *v = tess.xyz[i];
+		const float ax = fabsf( n[0] ), ay = fabsf( n[1] ), az = fabsf( n[2] );
+		float s, t;
+
+		// Quake's texture axes: floors use x/y, walls the axis they face
+		if ( az >= ax && az >= ay ) {
+			s = v[0];
+			t = -v[1];
+		} else if ( ax >= ay ) {
+			s = v[1];
+			t = -v[2];
+		} else {
+			s = v[0];
+			t = -v[2];
+		}
+		st[0] = s * scale[0] / w;
+		st[1] = t * scale[1] / h;
+	}
+}
+
+
+/*
 ** RB_CalcWaveAlpha
 */
 void RB_CalcWaveAlpha( const waveForm_t *wf, unsigned char *dstColors )

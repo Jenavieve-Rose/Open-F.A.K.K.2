@@ -2183,9 +2183,12 @@ static void R_LoadEntities( void ) {
 	world_t	*w;
 
 	w = &s_worldData;
-	w->lightGridSize[0] = 64;
-	w->lightGridSize[1] = 64;
-	w->lightGridSize[2] = 128;
+	// FAKK2's tools space the light grid 192 x 192 x 320 units, not Quake 3's
+	// 64 x 64 x 128 (Ritual's utils/common/qfiles.h, LIGHTING_GRIDSIZE): the
+	// lump of every retail map is exactly that grid's size
+	w->lightGridSize[0] = 192;
+	w->lightGridSize[1] = 192;
+	w->lightGridSize[2] = 320;
 
 	// store for reference by the cgame
 	w->entityString = ri.Hunk_Alloc( s_bsp->entityStringLength + 1, h_low );

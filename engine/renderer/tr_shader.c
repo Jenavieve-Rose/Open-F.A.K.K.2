@@ -33,6 +33,7 @@ static int s_extendedShader;
 static	shaderStage_t	stages[MAX_SHADER_STAGES];
 static	shader_t		shader;
 static	texModInfo_t	texMods[MAX_SHADER_STAGES][TR_MAX_TEXMODS+1]; // reserve one additional texmod for lightmap atlas correction
+static	texModInfo_t	texMods1[MAX_SHADER_STAGES][TR_MAX_TEXMODS+1]; // FAKK2 nextbundle: the second bundle's
 
 #define FILE_HASH_SIZE		1024
 static	shader_t*		hashTable[FILE_HASH_SIZE];
@@ -130,6 +131,34 @@ static qboolean ParseVector( const char **text, int count, float *v ) {
 	}
 
 	return qtrue;
+}
+
+
+/*
+===============
+R_ParseColorVector
+
+FAKK2's "rgbGen constant r g b" has no parentheses; Quake 3's
+"rgbGen const ( r g b )" does. Either is read.
+===============
+*/
+static void R_ParseColorVector( const char **text, vec3_t color ) {
+	const char	*peek = *text;
+	const char	*token = COM_ParseExt( &peek, qfalse );
+	int			i;
+
+	if ( !strcmp( token, "(" ) ) {
+		ParseVector( text, 3, color );
+		return;
+	}
+	for ( i = 0; i < 3; i++ ) {
+		token = COM_ParseExt( text, qfalse );
+		if ( !token[0] ) {
+			ri.Printf( PRINT_WARNING, "WARNING: missing colour component in shader '%s'\n", shader.name );
+			return;
+		}
+		color[i] = Q_atof( token );
+	}
 }
 
 
@@ -345,19 +374,19 @@ static void ParseWaveForm( const char **text, waveForm_t *wave )
 ParseTexMod
 ===================
 */
-static void ParseTexMod( const char *_text, shaderStage_t *stage )
+static void ParseTexMod( const char *_text, textureBundle_t *bundle )
 {
 	const char *token;
 	const char **text = &_text;
 	texModInfo_t *tmi;
 
-	if ( stage->bundle[0].numTexMods == TR_MAX_TEXMODS ) {
+	if ( bundle->numTexMods == TR_MAX_TEXMODS ) {
 		ri.Error( ERR_DROP, "ERROR: too many tcMod stages in shader '%s'", shader.name );
 		return;
 	}
 
-	tmi = &stage->bundle[0].texMods[stage->bundle[0].numTexMods];
-	stage->bundle[0].numTexMods++;
+	tmi = &bundle->texMods[bundle->numTexMods];
+	bundle->numTexMods++;
 
 	token = COM_ParseExt( text, qfalse );
 
@@ -563,6 +592,70 @@ static void ParseTexMod( const char *_text, shaderStage_t *stage )
 	{
 		tmi->type = TMOD_ENTITY_TRANSLATE;
 	}
+	//
+	// FAKK2: offset <s> <t> [<random s> <random t>], or fromEntity
+	//
+	else if ( !Q_stricmp( token, "offset" ) )
+	{
+		int k;
+		qboolean fromEntity = qfalse;
+
+		for ( k = 0; k < 2; k++ ) {
+			token = COM_ParseExt( text, qfalse );
+			if ( !token[0] ) {
+				ri.Printf( PRINT_WARNING, "WARNING: missing tcMod offset parms in shader '%s'\n", shader.name );
+				return;
+			}
+			if ( !Q_stricmp( token, "fromEntity" ) ) {
+				fromEntity = qtrue;
+				tmi->offset[k] = 0;
+			} else {
+				tmi->offset[k] = Q_atof( token );
+			}
+		}
+		// Ritual's random extra offset, chosen once per shader: a fixed
+		// choice from the shader's name, so every run looks the same
+		for ( k = 0; k < 2; k++ ) {
+			token = COM_ParseExt( text, qfalse );
+			if ( token[0] ) {
+				const float range = Q_atof( token );
+				const unsigned h = (unsigned)R_GenerateHashValue( shader.name, 1u << 16 ) * ( k + 1 );
+				tmi->offset[k] += range * (float)( h % 1001 ) / 1000.0f;
+			}
+		}
+		tmi->scale[0] = tmi->scale[1] = 1.0f;
+		tmi->type = fromEntity ? TMOD_OFFSET_ENTITY : TMOD_OFFSET;
+	}
+	//
+	// FAKK2: parallax <rate s> <rate t>
+	//
+	else if ( !Q_stricmp( token, "parallax" ) )
+	{
+		token = COM_ParseExt( text, qfalse );
+		tmi->scale[0] = Q_atof( token );
+		token = COM_ParseExt( text, qfalse );
+		tmi->scale[1] = Q_atof( token );
+		tmi->type = TMOD_PARALLAX;
+	}
+	//
+	// FAKK2: macro <units s> <units t>
+	//
+	else if ( !Q_stricmp( token, "macro" ) )
+	{
+		float sx, sy;
+
+		token = COM_ParseExt( text, qfalse );
+		sx = Q_atof( token );
+		token = COM_ParseExt( text, qfalse );
+		sy = Q_atof( token );
+		if ( sx == 0 || sy == 0 ) {
+			ri.Printf( PRINT_WARNING, "WARNING: tcMod macro needs two sizes in shader '%s'\n", shader.name );
+			return;
+		}
+		tmi->scale[0] = 1.0f / sx;
+		tmi->scale[1] = 1.0f / sy;
+		tmi->type = TMOD_MACRO;
+	}
 	else
 	{
 		ri.Printf( PRINT_WARNING, "WARNING: unknown tcMod '%s' in shader '%s'\n", token, shader.name );
@@ -582,6 +675,8 @@ static qboolean ParseStage( shaderStage_t *stage, const char **text )
 	const char *token;
 	int i, depthMaskBits = GLS_DEPTHMASK_TRUE, blendSrcBits = 0, blendDstBits = 0, atestBits = 0, depthFuncBits = 0;
 	qboolean depthMaskExplicit = qfalse;
+	int bi = 0;				// FAKK2: the bundle being written; nextbundle moves to 1
+	qboolean stageNoMipMaps = shader.noMipMaps, stageNoPicMip = shader.noPicMip;
 
 	stage->active = qfalse;
 
@@ -620,16 +715,16 @@ static qboolean ParseStage( shaderStage_t *stage, const char **text )
 
 			if ( !Q_stricmp( token, "$whiteimage" ) )
 			{
-				stage->bundle[0].image[0] = tr.whiteImage;
+				stage->bundle[bi].image[0] = tr.whiteImage;
 				continue;
 			}
 			else if ( !Q_stricmp( token, "$lightmap" ) )
 			{
-				stage->bundle[0].lightmap = LIGHTMAP_INDEX_SHADER; // regular lightmap
+				stage->bundle[bi].lightmap = LIGHTMAP_INDEX_SHADER; // regular lightmap
 				if ( shader.lightmapIndex < 0 || !tr.lightmaps ) {
-					stage->bundle[0].image[0] = tr.whiteImage;
+					stage->bundle[bi].image[0] = tr.whiteImage;
 				} else {
-					stage->bundle[0].image[0] = tr.lightmaps[shader.lightmapIndex];
+					stage->bundle[bi].image[0] = tr.lightmaps[shader.lightmapIndex];
 				}
 				continue;
 			}
@@ -637,10 +732,10 @@ static qboolean ParseStage( shaderStage_t *stage, const char **text )
 			{
 				const int lightmapIndex = atoi( token + 9 );
 				if ( lightmapIndex < 0 || tr.lightmaps == NULL ) {
-					stage->bundle[0].image[0] = tr.whiteImage;
+					stage->bundle[bi].image[0] = tr.whiteImage;
 				} else {
-					stage->bundle[0].lightmap = LIGHTMAP_INDEX_OFFSET + lightmapIndex; //custom index
-					stage->bundle[0].image[0] = tr.lightmaps[lightmapIndex % tr.lightmapMod];
+					stage->bundle[bi].lightmap = LIGHTMAP_INDEX_OFFSET + lightmapIndex; //custom index
+					stage->bundle[bi].image[0] = tr.lightmaps[lightmapIndex % tr.lightmapMod];
 				}
 				continue;
 			}
@@ -648,18 +743,18 @@ static qboolean ParseStage( shaderStage_t *stage, const char **text )
 			{
 				imgFlags_t flags = IMGFLAG_NONE;
 
-				if (!shader.noMipMaps)
+				if (!stageNoMipMaps)
 					flags |= IMGFLAG_MIPMAP;
 
-				if (!shader.noPicMip)
+				if (!stageNoPicMip)
 					flags |= IMGFLAG_PICMIP;
 
 				if (shader.noLightScale)
 					flags |= IMGFLAG_NOLIGHTSCALE;
 
-				stage->bundle[0].image[0] = R_FindImageFile( token, flags );
+				stage->bundle[bi].image[0] = R_FindImageFile( token, flags );
 
-				if ( !stage->bundle[0].image[0] )
+				if ( !stage->bundle[bi].image[0] )
 				{
 					ri.Printf( PRINT_WARNING, "WARNING: R_FindImageFile could not find '%s' in shader '%s'\n", token, shader.name );
 					return qfalse;
@@ -676,7 +771,7 @@ static qboolean ParseStage( shaderStage_t *stage, const char **text )
 			if ( !Q_stricmp( token, "screenMap" ) ) {
 				flags = IMGFLAG_NONE;
 				if ( vk.fboActive ) {
-					stage->bundle[0].isScreenMap = 1;
+					stage->bundle[bi].isScreenMap = 1;
 					shader.hasScreenMap = 1;
 				}
 			} else {
@@ -687,21 +782,21 @@ static qboolean ParseStage( shaderStage_t *stage, const char **text )
 			if ( !token[0] )
 			{
 				ri.Printf( PRINT_WARNING, "WARNING: missing parameter for '%s' keyword in shader '%s'\n",
-					stage->bundle[0].isScreenMap ? "screenMap" : "clampMap", shader.name );
+					stage->bundle[bi].isScreenMap ? "screenMap" : "clampMap", shader.name );
 				return qfalse;
 			}
 
-			if (!shader.noMipMaps)
+			if (!stageNoMipMaps)
 				flags |= IMGFLAG_MIPMAP;
 
-			if (!shader.noPicMip)
+			if (!stageNoPicMip)
 				flags |= IMGFLAG_PICMIP;
 
 			if (shader.noLightScale)
 				flags |= IMGFLAG_NOLIGHTSCALE;
 
-			stage->bundle[0].image[0] = R_FindImageFile( token, flags );
-			if ( !stage->bundle[0].image[0] )
+			stage->bundle[bi].image[0] = R_FindImageFile( token, flags );
+			if ( !stage->bundle[bi].image[0] )
 			{
 				ri.Printf( PRINT_WARNING, "WARNING: R_FindImageFile could not find '%s' in shader '%s'\n", token, shader.name );
 				return qfalse;
@@ -713,7 +808,7 @@ static qboolean ParseStage( shaderStage_t *stage, const char **text )
 		else if ( !Q_stricmp( token, "animMap" ) )
 		{
 			int	totalImages = 0;
-			int maxAnimations = s_extendedShader ? MAX_IMAGE_ANIMATIONS : MAX_IMAGE_ANIMATIONS_VQ3;
+			int maxAnimations = MAX_IMAGE_ANIMATIONS; // FAKK2 scripts animate up to 47 frames
 
 			token = COM_ParseExt( text, qfalse );
 			if ( !token[0] )
@@ -721,7 +816,7 @@ static qboolean ParseStage( shaderStage_t *stage, const char **text )
 				ri.Printf( PRINT_WARNING, "WARNING: missing parameter for 'animMap' keyword in shader '%s'\n", shader.name );
 				return qfalse;
 			}
-			stage->bundle[0].imageAnimationSpeed = Q_atof( token );
+			stage->bundle[bi].imageAnimationSpeed = Q_atof( token );
 
 			// parse up to MAX_IMAGE_ANIMATIONS animations
 			while ( 1 ) {
@@ -731,26 +826,26 @@ static qboolean ParseStage( shaderStage_t *stage, const char **text )
 				if ( !token[0] ) {
 					break;
 				}
-				num = stage->bundle[0].numImageAnimations;
+				num = stage->bundle[bi].numImageAnimations;
 				if ( num < maxAnimations ) {
 					imgFlags_t flags = IMGFLAG_NONE;
 
-					if (!shader.noMipMaps)
+					if (!stageNoMipMaps)
 						flags |= IMGFLAG_MIPMAP;
 
-					if (!shader.noPicMip)
+					if (!stageNoPicMip)
 						flags |= IMGFLAG_PICMIP;
 
 					if (shader.noLightScale)
 						flags |= IMGFLAG_NOLIGHTSCALE;
 
-					stage->bundle[0].image[num] = R_FindImageFile( token, flags );
-					if ( !stage->bundle[0].image[num] )
+					stage->bundle[bi].image[num] = R_FindImageFile( token, flags );
+					if ( !stage->bundle[bi].image[num] )
 					{
 						ri.Printf( PRINT_WARNING, "WARNING: R_FindImageFile could not find '%s' in shader '%s'\n", token, shader.name );
 						return qfalse;
 					}
-					stage->bundle[0].numImageAnimations++;
+					stage->bundle[bi].numImageAnimations++;
 				}
 				totalImages++;
 			}
@@ -870,56 +965,82 @@ static qboolean ParseStage( shaderStage_t *stage, const char **text )
 
 			if ( !Q_stricmp( token, "wave" ) )
 			{
-				ParseWaveForm( text, &stage->bundle[0].rgbWave );
-				stage->bundle[0].rgbGen = CGEN_WAVEFORM;
+				ParseWaveForm( text, &stage->bundle[bi].rgbWave );
+				stage->bundle[bi].rgbGen = CGEN_WAVEFORM;
 			}
-			else if ( !Q_stricmp( token, "const" ) )
+			else if ( !Q_stricmp( token, "colorWave" ) )
+			{
+				// FAKK2: rgbGen colorwave <r> <g> <b> <waveform>
+				vec3_t color;
+				VectorClear( color );
+				R_ParseColorVector( text, color );
+				stage->bundle[bi].constantColor.rgba[0] = 255 * Com_Clamp( 0, 1, color[0] );
+				stage->bundle[bi].constantColor.rgba[1] = 255 * Com_Clamp( 0, 1, color[1] );
+				stage->bundle[bi].constantColor.rgba[2] = 255 * Com_Clamp( 0, 1, color[2] );
+				ParseWaveForm( text, &stage->bundle[bi].rgbWave );
+				stage->bundle[bi].rgbGen = CGEN_COLORWAVE;
+			}
+			else if ( !Q_stricmp( token, "const" ) || !Q_stricmp( token, "constant" ) )
 			{
 				vec3_t	color;
 
 				VectorClear( color );
 
-				ParseVector( text, 3, color );
-				stage->bundle[0].constantColor.rgba[0] = 255 * color[0];
-				stage->bundle[0].constantColor.rgba[1] = 255 * color[1];
-				stage->bundle[0].constantColor.rgba[2] = 255 * color[2];
+				// FAKK2 writes "rgbGen constant r g b"; Quake 3 "( r g b )"
+				R_ParseColorVector( text, color );
+				stage->bundle[bi].constantColor.rgba[0] = 255 * color[0];
+				stage->bundle[bi].constantColor.rgba[1] = 255 * color[1];
+				stage->bundle[bi].constantColor.rgba[2] = 255 * color[2];
 
-				stage->bundle[0].rgbGen = CGEN_CONST;
+				stage->bundle[bi].rgbGen = CGEN_CONST;
 			}
 			else if ( !Q_stricmp( token, "identity" ) )
 			{
-				stage->bundle[0].rgbGen = CGEN_IDENTITY;
+				stage->bundle[bi].rgbGen = CGEN_IDENTITY;
 			}
 			else if ( !Q_stricmp( token, "identityLighting" ) )
 			{
-				stage->bundle[0].rgbGen = CGEN_IDENTITY_LIGHTING;
+				stage->bundle[bi].rgbGen = CGEN_IDENTITY_LIGHTING;
 			}
-			else if ( !Q_stricmp( token, "entity" ) )
+			else if ( !Q_stricmp( token, "entity" ) || !Q_stricmp( token, "fromEntity" ) )
 			{
-				stage->bundle[0].rgbGen = CGEN_ENTITY;
+				stage->bundle[bi].rgbGen = CGEN_ENTITY;
+			}
+			else if ( !Q_stricmp( token, "global" ) || !Q_stricmp( token, "fromClient" ) )
+			{
+				// FAKK2: the 2D colour (R_SetColor), which the quads carry
+				// as vertex colour
+				stage->bundle[bi].rgbGen = CGEN_VERTEX;
+				if ( stage->bundle[bi].alphaGen == AGEN_IDENTITY ) {
+					stage->bundle[bi].alphaGen = AGEN_VERTEX;
+				}
+			}
+			else if ( !Q_stricmp( token, "lightingSpherical" ) || !Q_stricmp( token, "lightingGrid" ) )
+			{
+				stage->bundle[bi].rgbGen = CGEN_LIGHTING_SPHERICAL;
 			}
 			else if ( !Q_stricmp( token, "oneMinusEntity" ) )
 			{
-				stage->bundle[0].rgbGen = CGEN_ONE_MINUS_ENTITY;
+				stage->bundle[bi].rgbGen = CGEN_ONE_MINUS_ENTITY;
 			}
 			else if ( !Q_stricmp( token, "vertex" ) )
 			{
-				stage->bundle[0].rgbGen = CGEN_VERTEX;
-				if ( stage->bundle[0].alphaGen == AGEN_IDENTITY ) {
-					stage->bundle[0].alphaGen = AGEN_VERTEX;
+				stage->bundle[bi].rgbGen = CGEN_VERTEX;
+				if ( stage->bundle[bi].alphaGen == AGEN_IDENTITY ) {
+					stage->bundle[bi].alphaGen = AGEN_VERTEX;
 				}
 			}
 			else if ( !Q_stricmp( token, "exactVertex" ) )
 			{
-				stage->bundle[0].rgbGen = CGEN_EXACT_VERTEX;
+				stage->bundle[bi].rgbGen = CGEN_EXACT_VERTEX;
 			}
 			else if ( !Q_stricmp( token, "lightingDiffuse" ) )
 			{
-				stage->bundle[0].rgbGen = CGEN_LIGHTING_DIFFUSE;
+				stage->bundle[bi].rgbGen = CGEN_LIGHTING_DIFFUSE;
 			}
 			else if ( !Q_stricmp( token, "oneMinusVertex" ) )
 			{
-				stage->bundle[0].rgbGen = CGEN_ONE_MINUS_VERTEX;
+				stage->bundle[bi].rgbGen = CGEN_ONE_MINUS_VERTEX;
 			}
 			else
 			{
@@ -941,42 +1062,69 @@ static qboolean ParseStage( shaderStage_t *stage, const char **text )
 
 			if ( !Q_stricmp( token, "wave" ) )
 			{
-				ParseWaveForm( text, &stage->bundle[0].alphaWave );
-				stage->bundle[0].alphaGen = AGEN_WAVEFORM;
+				ParseWaveForm( text, &stage->bundle[bi].alphaWave );
+				stage->bundle[bi].alphaGen = AGEN_WAVEFORM;
 			}
-			else if ( !Q_stricmp( token, "const" ) )
+			else if ( !Q_stricmp( token, "const" ) || !Q_stricmp( token, "constant" ) )
 			{
 				token = COM_ParseExt( text, qfalse );
-				stage->bundle[0].constantColor.rgba[3] = 255 * Q_atof( token );
-				stage->bundle[0].alphaGen = AGEN_CONST;
+				stage->bundle[bi].constantColor.rgba[3] = 255 * Q_atof( token );
+				stage->bundle[bi].alphaGen = AGEN_CONST;
+			}
+			else if ( !Q_stricmp( token, "global" ) || !Q_stricmp( token, "fromClient" ) )
+			{
+				stage->bundle[bi].alphaGen = AGEN_VERTEX;
+			}
+			else if ( !Q_stricmp( token, "dot" ) || !Q_stricmp( token, "oneMinusDot" ) )
+			{
+				// FAKK2: alphaGen dot|oneMinusDot [min [max]]
+				stage->bundle[bi].alphaGen = !Q_stricmp( token, "dot" ) ? AGEN_DOT : AGEN_ONE_MINUS_DOT;
+				stage->bundle[bi].alphaMin = 0.0f;
+				stage->bundle[bi].alphaMax = 1.0f;
+				token = COM_ParseExt( text, qfalse );
+				if ( token[0] ) {
+					stage->bundle[bi].alphaMin = Q_atof( token );
+					token = COM_ParseExt( text, qfalse );
+					if ( token[0] ) {
+						stage->bundle[bi].alphaMax = Q_atof( token );
+					}
+				}
+			}
+			else if ( !Q_stricmp( token, "skyAlpha" ) )
+			{
+				stage->bundle[bi].alphaGen = AGEN_SKY_ALPHA;
+			}
+			else if ( !Q_stricmp( token, "oneMinusSkyAlpha" ) )
+			{
+				stage->bundle[bi].alphaGen = AGEN_ONE_MINUS_SKY_ALPHA;
 			}
 			else if ( !Q_stricmp( token, "identity" ) )
 			{
-				stage->bundle[0].alphaGen = AGEN_IDENTITY;
+				stage->bundle[bi].alphaGen = AGEN_IDENTITY;
 			}
-			else if ( !Q_stricmp( token, "entity" ) )
+			else if ( !Q_stricmp( token, "entity" ) || !Q_stricmp( token, "fromEntity" ) )
 			{
-				stage->bundle[0].alphaGen = AGEN_ENTITY;
+				stage->bundle[bi].alphaGen = AGEN_ENTITY;
 			}
 			else if ( !Q_stricmp( token, "oneMinusEntity" ) )
 			{
-				stage->bundle[0].alphaGen = AGEN_ONE_MINUS_ENTITY;
+				stage->bundle[bi].alphaGen = AGEN_ONE_MINUS_ENTITY;
 			}
 			else if ( !Q_stricmp( token, "vertex" ) )
 			{
-				stage->bundle[0].alphaGen = AGEN_VERTEX;
+				stage->bundle[bi].alphaGen = AGEN_VERTEX;
 			}
 			else if ( !Q_stricmp( token, "lightingSpecular" ) )
 			{
-				stage->bundle[0].alphaGen = AGEN_LIGHTING_SPECULAR;
+				stage->bundle[bi].alphaGen = AGEN_LIGHTING_SPECULAR;
 			}
 			else if ( !Q_stricmp( token, "oneMinusVertex" ) )
 			{
-				stage->bundle[0].alphaGen = AGEN_ONE_MINUS_VERTEX;
+				stage->bundle[bi].alphaGen = AGEN_ONE_MINUS_VERTEX;
 			}
 			else if ( !Q_stricmp( token, "portal" ) )
 			{
-				stage->bundle[0].alphaGen = AGEN_PORTAL;
+				stage->bundle[bi].alphaGen = AGEN_PORTAL;
 				token = COM_ParseExt( text, qfalse );
 				if ( token[0] == 0 )
 				{
@@ -1014,11 +1162,11 @@ static qboolean ParseStage( shaderStage_t *stage, const char **text )
 			if ( !Q_stricmp( token, "environment" ) )
 			{
 				const char *t = *text;
-				stage->bundle[0].tcGen = TCGEN_ENVIRONMENT_MAPPED;
+				stage->bundle[bi].tcGen = TCGEN_ENVIRONMENT_MAPPED;
 				token = COM_ParseExt( text, qfalse );
 				if ( Q_stricmp( token, "firstPerson" ) == 0 )
 				{
-					stage->bundle[0].tcGen = TCGEN_ENVIRONMENT_MAPPED_FP;
+					stage->bundle[bi].tcGen = TCGEN_ENVIRONMENT_MAPPED_FP;
 				}
 				else
 				{
@@ -1027,18 +1175,18 @@ static qboolean ParseStage( shaderStage_t *stage, const char **text )
 			}
 			else if ( !Q_stricmp( token, "lightmap" ) )
 			{
-				stage->bundle[0].tcGen = TCGEN_LIGHTMAP;
+				stage->bundle[bi].tcGen = TCGEN_LIGHTMAP;
 			}
 			else if ( !Q_stricmp( token, "texture" ) || !Q_stricmp( token, "base" ) )
 			{
-				stage->bundle[0].tcGen = TCGEN_TEXTURE;
+				stage->bundle[bi].tcGen = TCGEN_TEXTURE;
 			}
 			else if ( !Q_stricmp( token, "vector" ) )
 			{
-				ParseVector( text, 3, stage->bundle[0].tcGenVectors[0] );
-				ParseVector( text, 3, stage->bundle[0].tcGenVectors[1] );
+				ParseVector( text, 3, stage->bundle[bi].tcGenVectors[0] );
+				ParseVector( text, 3, stage->bundle[bi].tcGenVectors[1] );
 
-				stage->bundle[0].tcGen = TCGEN_VECTOR;
+				stage->bundle[bi].tcGen = TCGEN_VECTOR;
 			}
 			else
 			{
@@ -1061,14 +1209,44 @@ static qboolean ParseStage( shaderStage_t *stage, const char **text )
 				Q_strcat( buffer, sizeof (buffer), " " );
 			}
 
-			ParseTexMod( buffer, stage );
+			ParseTexMod( buffer, &stage->bundle[bi] );
 
 			continue;
 		}
 		//
 		// depthmask
 		//
-		else if ( !Q_stricmp( token, "depthwrite" ) )
+		//
+		// FAKK2 stage keywords
+		//
+		else if ( !Q_stricmp( token, "nextbundle" ) )
+		{
+			// the next map, tcGen and tcMod go to a second texture,
+			// multiplied into the first (GL_MODULATE)
+			if ( bi == 0 ) {
+				bi = 1;
+				stage->explicitBundles = 2;
+			} else {
+				ri.Printf( PRINT_WARNING, "WARNING: more than one nextbundle in a stage of shader '%s'\n", shader.name );
+			}
+			continue;
+		}
+		else if ( !Q_stricmp( token, "noDepthTest" ) )
+		{
+			depthFuncBits |= GLS_DEPTHTEST_DISABLE;
+			continue;
+		}
+		else if ( !Q_stricmp( token, "nomipmaps" ) )
+		{
+			stageNoMipMaps = qtrue;
+			continue;
+		}
+		else if ( !Q_stricmp( token, "nopicmip" ) )
+		{
+			stageNoPicMip = qtrue;
+			continue;
+		}
+		else if ( !Q_stricmp( token, "depthwrite" ) || !Q_stricmp( token, "depthmask" ) )
 		{
 			depthMaskBits = GLS_DEPTHMASK_TRUE;
 			depthMaskExplicit = qtrue;
@@ -1082,7 +1260,7 @@ static qboolean ParseStage( shaderStage_t *stage, const char **text )
 		}
 		else if ( !Q_stricmp( token, "dlight" ) && s_extendedShader )
 		{
-			stage->bundle[0].dlight = 1;
+			stage->bundle[bi].dlight = 1;
 		}
 		else
 		{
@@ -1137,6 +1315,21 @@ static qboolean ParseStage( shaderStage_t *stage, const char **text )
 		} else if ( blendSrcBits == GLS_SRCBLEND_ZERO && blendDstBits == GLS_DSTBLEND_ONE_MINUS_SRC_COLOR && stage->bundle[0].rgbGen == CGEN_EXACT_VERTEX ) {
 			depthMaskBits &= ~GLS_DEPTHMASK_TRUE;
 			shader.sort = SS_SEE_THROUGH;
+		}
+	}
+
+	// FAKK2 nextbundle: the second texture multiplies the first as it is,
+	// unless the script gave it colours of its own
+	if ( stage->explicitBundles ) {
+		if ( stage->bundle[1].rgbGen == CGEN_BAD ) {
+			stage->bundle[1].rgbGen = CGEN_IDENTITY;
+		}
+		if ( stage->bundle[1].alphaGen == AGEN_IDENTITY && stage->bundle[1].rgbGen == CGEN_IDENTITY ) {
+			stage->bundle[1].alphaGen = AGEN_SKIP;
+		}
+		if ( !stage->bundle[1].image[0] ) {
+			ri.Printf( PRINT_WARNING, "WARNING: nextbundle without a map in shader '%s'\n", shader.name );
+			stage->explicitBundles = 0;
 		}
 	}
 
@@ -1807,9 +2000,8 @@ static qboolean ParseShader( const char **text )
 		// fogParms
 		else if ( !Q_stricmp( token, "fogParms" ) )
 		{
-			if ( !ParseVector( text, 3, shader.fogParms.color ) ) {
-				return qfalse;
-			}
+			// FAKK2: "fogParms r g b depth [..]", Quake 3: "( r g b ) depth"
+			R_ParseColorVector( text, shader.fogParms.color );
 
 			token = COM_ParseExt( text, qfalse );
 			if ( !token[0] )
@@ -1873,6 +2065,49 @@ static qboolean ParseShader( const char **text )
 		else if ( !Q_stricmp( token, "sort" ) )
 		{
 			ParseSort( text );
+			continue;
+		}
+		// FAKK2: the sky portal's surface (tr_skyportal.c)
+		else if ( !Q_stricmp( token, "portalSky" ) )
+		{
+			shader.isPortalSky = qtrue;
+			shader.sort = SS_ENVIRONMENT;
+			continue;
+		}
+		// FAKK2 sprites: how the quad faces the camera, and its scale
+		else if ( !Q_stricmp( token, "spriteGen" ) )
+		{
+			token = COM_ParseExt( text, qfalse );
+			if ( !Q_stricmp( token, "parallel" ) ) {
+				shader.spriteGen = SPRITE_PARALLEL;
+			} else if ( !Q_stricmp( token, "parallel_oriented" ) ) {
+				shader.spriteGen = SPRITE_PARALLEL_ORIENTED;
+			} else if ( !Q_stricmp( token, "parallel_upright" ) ) {
+				shader.spriteGen = SPRITE_PARALLEL_UPRIGHT;
+			} else if ( !Q_stricmp( token, "oriented" ) ) {
+				shader.spriteGen = SPRITE_ORIENTED;
+			} else {
+				ri.Printf( PRINT_WARNING, "WARNING: unknown spriteGen '%s' in shader '%s'\n", token, shader.name );
+			}
+			continue;
+		}
+		else if ( !Q_stricmp( token, "spriteScale" ) )
+		{
+			token = COM_ParseExt( text, qfalse );
+			shader.spriteScale = Q_atof( token );
+			continue;
+		}
+		// FAKK2 keywords for the map compiler, the editor and texture
+		// loading that change nothing the renderer draws: surface
+		// properties for the light and detail tools, 32-bit textures
+		// (always), fog volumes' fogonly (the fogparms decide), and the
+		// patch subdivisions the map file already carries per surface
+		else if ( !Q_stricmp( token, "surfaceDensity" ) || !Q_stricmp( token, "surfaceColor" ) ||
+				  !Q_stricmp( token, "surfaceAngle" ) || !Q_stricmp( token, "surfaceLight" ) ||
+				  !Q_stricmp( token, "force32bit" ) || !Q_stricmp( token, "fogOnly" ) ||
+				  !Q_stricmp( token, "subdivisions" ) )
+		{
+			SkipRestOfLine( text );
 			continue;
 		}
 		// Ritual's conditionals
@@ -2813,6 +3048,7 @@ static void InitShader( const char *name, int lightmapIndex ) {
 
 	for ( i = 0 ; i < MAX_SHADER_STAGES ; i++ ) {
 		stages[i].bundle[0].texMods = texMods[i];
+		stages[i].bundle[1].texMods = texMods1[i];
 	}
 
 #ifdef USE_PMLIGHT
@@ -2841,9 +3077,19 @@ static void DetectNeeds( void )
 			{
 				shader.needsNormal = qtrue;
 			}
-			if ( stages[i].bundle[n].alphaGen == AGEN_LIGHTING_SPECULAR || stages[i].bundle[n].rgbGen == CGEN_LIGHTING_DIFFUSE )
+			if ( stages[i].bundle[n].alphaGen == AGEN_LIGHTING_SPECULAR || stages[i].bundle[n].rgbGen == CGEN_LIGHTING_DIFFUSE ||
+				 stages[i].bundle[n].rgbGen == CGEN_LIGHTING_SPHERICAL || stages[i].bundle[n].alphaGen == AGEN_DOT ||
+				 stages[i].bundle[n].alphaGen == AGEN_ONE_MINUS_DOT )
 			{
 				shader.needsNormal = qtrue;
+			}
+			{
+				int m;
+				for ( m = 0; m < stages[i].bundle[n].numTexMods; m++ ) {
+					if ( stages[i].bundle[n].texMods[m].type == TMOD_MACRO ) {
+						shader.needsNormal = qtrue;
+					}
+				}
 			}
 		}
 #if 0
@@ -2964,8 +3210,9 @@ static shader_t *FinishShader( void ) {
 		//
 		// default texture coordinate generation
 		//
-		if ( pStage->bundle[0].lightmap != LIGHTMAP_INDEX_NONE ) {
-			if ( pStage->bundle[0].tcGen == TCGEN_BAD ) {
+		if ( pStage->bundle[0].lightmap != LIGHTMAP_INDEX_NONE ||
+			 ( pStage->explicitBundles && pStage->bundle[1].lightmap != LIGHTMAP_INDEX_NONE ) ) {
+			if ( pStage->bundle[0].lightmap != LIGHTMAP_INDEX_NONE && pStage->bundle[0].tcGen == TCGEN_BAD ) {
 				pStage->bundle[0].tcGen = TCGEN_LIGHTMAP;
 			}
 			hasLightmapStage = qtrue;
@@ -3054,7 +3301,7 @@ static shader_t *FinishShader( void ) {
 	}
 
 	// whiteimage + "filter" texture == texture
-	if ( stage > 1 && stages[0].bundle[0].image[0] == tr.whiteImage && stages[0].bundle[0].numImageAnimations <= 1 && stages[0].bundle[0].rgbGen == CGEN_IDENTITY && stages[0].bundle[0].alphaGen == AGEN_SKIP ) {
+	if ( stage > 1 && !stages[0].explicitBundles && !stages[1].explicitBundles && stages[0].bundle[0].image[0] == tr.whiteImage && stages[0].bundle[0].numImageAnimations <= 1 && stages[0].bundle[0].rgbGen == CGEN_IDENTITY && stages[0].bundle[0].alphaGen == AGEN_SKIP ) {
 		if ( stages[1].stateBits == ( GLS_SRCBLEND_DST_COLOR | GLS_DSTBLEND_ZERO ) ) {
 			stages[1].stateBits = stages[0].stateBits & ( GLS_DEPTHMASK_TRUE | GLS_DEPTHTEST_DISABLE | GLS_DEPTHFUNC_EQUAL );
 #ifdef USE_PMLIGHT
@@ -3067,7 +3314,7 @@ static shader_t *FinishShader( void ) {
 	}
 
 	// identity texture + "filter" whiteimage rgbGen == texture + rgbGen
-	if ( stage > 1 ) {
+	if ( stage > 1 && !stages[0].explicitBundles && !stages[1].explicitBundles ) {
 		if ( stages[0].bundle[0].rgbGen == CGEN_IDENTITY && stages[0].bundle[0].alphaGen == AGEN_SKIP && stages[1].bundle[0].alphaGen == AGEN_SKIP ) {
 			if ( ( stages[1].stateBits & GLS_BLEND_BITS ) == ( GLS_SRCBLEND_DST_COLOR | GLS_DSTBLEND_ZERO ) ) {
 				if ( stages[1].bundle[0].image[0] == tr.whiteImage && !stages[1].bundle[0].dlight ) {

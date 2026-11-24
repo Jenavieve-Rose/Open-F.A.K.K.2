@@ -378,6 +378,14 @@ static void R_AddWorldSurface( msurface_t *surf, int dlightBits ) {
 		return;
 	}
 
+	// FAKK2: a portalsky surface shows the sky portal behind it
+	if ( surf->shader->isPortalSky ) {
+		if ( tr.viewParms.isPortalSky ) {
+			return; // the sky portal's own view does not draw them
+		}
+		tr.portalSkyVisible = qtrue;
+	}
+
 #ifdef USE_PMLIGHT
 #ifdef USE_LEGACY_DLIGHTS
 	if ( r_dlightMode->integer ) 
@@ -791,7 +799,9 @@ qboolean R_inPVS( const vec3_t p1, const vec3_t p2 ) {
 	leaf = R_PointInLeaf( p1 );
 	if ( leaf->cluster < 0 )
 		return qfalse;
-	vis = ri.CM_ClusterPVS( leaf->cluster );
+	// the renderer's own copy of the map's visibility: the collision map
+	// need not be loaded (fakkview has none)
+	vis = R_ClusterPVS( leaf->cluster );
 	leaf = R_PointInLeaf( p2 );
 	if ( leaf->cluster < 0 )
 		return qfalse;

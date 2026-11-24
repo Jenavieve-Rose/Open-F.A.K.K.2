@@ -1611,6 +1611,12 @@ static void R_AddEntitySurfaces( void ) {
 			continue;
 		}
 
+		// FAKK2: sky entities are seen only through the sky portal, and
+		// nothing else is
+		if ( !( ent->e.renderfx & RF_SKYENTITY ) != !tr.viewParms.isPortalSky ) {
+			continue;
+		}
+
 		// simple generated models, like sprites and beams, are not culled
 		switch ( ent->e.reType ) {
 		case RT_PORTALSURFACE:
@@ -1714,6 +1720,42 @@ A view may be either the actual camera view,
 or a mirror / remote location
 ================
 */
+/*
+================
+R_RenderSkyPortal
+
+FAKK2's sky: a room of the map seen from the sky camera (refdef sky_origin,
+turned by sky_axis), drawn before the view whose portalsky surfaces showed
+it. Those surfaces then write depth only, so the sky stays behind them.
+After openmohaa's R_Sky_Render.
+================
+*/
+static void R_RenderSkyPortal( void ) {
+	viewParms_t		oldParms, newParms;
+
+	if ( !tr.portalSkyVisible || !tr.refdef.skyPortal || tr.skyPortalRendered ||
+		 tr.viewParms.isPortalSky || ( tr.refdef.rdflags & RDF_NOWORLDMODEL ) ) {
+		return;
+	}
+	tr.skyPortalRendered = qtrue;
+
+	oldParms = tr.viewParms;
+	newParms = tr.viewParms;
+	VectorCopy( tr.refdef.skyOrigin, newParms.or.origin );
+	MatrixMultiply( oldParms.or.axis, tr.refdef.skyAxis, newParms.or.axis );
+	VectorCopy( newParms.or.origin, newParms.pvsOrigin );
+	newParms.isPortalSky = qtrue;
+	newParms.portalView = PV_NONE;
+
+	R_RenderView( &newParms );
+
+	// back to the view that asked for it
+	tr.viewParms = oldParms;
+	R_RotateForViewer();
+	R_SetupProjection( &tr.viewParms, r_zproj->value, qtrue );
+}
+
+
 void R_RenderView( const viewParms_t *parms ) {
 	int		firstDrawSurf;
 	int		numDrawSurfs;
@@ -1735,6 +1777,8 @@ void R_RenderView( const viewParms_t *parms ) {
 
 	R_SetupProjection( &tr.viewParms, r_zproj->value, qtrue );
 
+	tr.portalSkyVisible = qfalse;
+
 	R_GenerateDrawSurfs();
 
 	// if we overflowed MAX_DRAWSURFS, the drawsurfs
@@ -1744,6 +1788,9 @@ void R_RenderView( const viewParms_t *parms ) {
 	if ( numDrawSurfs > MAX_DRAWSURFS ) {
 		numDrawSurfs = MAX_DRAWSURFS;
 	}
+
+	// FAKK2: the sky portal is drawn first, as a view of its own
+	R_RenderSkyPortal();
 
 	R_SortDrawSurfs( tr.refdef.drawSurfs + firstDrawSurf, numDrawSurfs - firstDrawSurf );
 }
