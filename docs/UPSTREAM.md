@@ -98,7 +98,7 @@ Chunk 1.1 copied `code/qcommon`, `code/server`, `code/sys`, `code/sdl` and `code
 | `server/sv_level.c` | — | new |  |
 | `server/sv_main.c` | `code/server/sv_main.c` | modified | +34 −186 |
 | `server/sv_net_chan.c` | `code/server/sv_net_chan.c` | modified | +1 −126 |
-| `server/sv_snapshot.c` | `code/server/sv_snapshot.c` | modified | +41 −376 |
+| `server/sv_snapshot.c` | `code/server/sv_snapshot.c` | modified | +44 −377 |
 | `server/sv_snd.c` | `code/server/sv_snd.c` | modified | +18 −23 |
 | `server/sv_world.c` | `code/server/sv_world.c` | modified | +72 −105 |
 | `sys/con_log.c` | `code/sys/con_log.c` | modified | +1 −1 |
@@ -107,7 +107,7 @@ Chunk 1.1 copied `code/qcommon`, `code/server`, `code/sys`, `code/sdl` and `code
 | `sys/con_win32.c` | `code/sys/con_win32.c` | modified | +8 −3 |
 | `sys/fakkded_main.c` | — | new |  |
 | `sys/new/sys_local_new.h` | `code/sys/new/sys_local_new.h` | modified | +5 −8 |
-| `sys/new/sys_main_new.c` | `code/sys/new/sys_main_new.c` | modified | +64 −30 |
+| `sys/new/sys_main_new.c` | `code/sys/new/sys_main_new.c` | modified | +74 −30 |
 | `sys/new/sys_unix_new.c` | `code/sys/new/sys_unix_new.c` | modified | +3 −3 |
 | `sys/new/sys_win32_new.c` | `code/sys/new/sys_win32_new.c` | unchanged |  |
 | `sys/sys_loadlib.h` | `code/sys/sys_loadlib.h` | modified | +7 −12 |
