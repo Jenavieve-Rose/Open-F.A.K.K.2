@@ -53,7 +53,7 @@ Chunk 1.1 copied `code/qcommon`, `code/server`, `code/sys`, `code/sdl` and `code
 | `qcommon/cm_public.h` | `code/qcommon/cm_public.h` | modified | +1 −2 |
 | `qcommon/cm_terrain.c` | `code/qcommon/cm_terrain.c` | modified | +5 −23 |
 | `qcommon/cm_terrain.h` | `code/qcommon/cm_terrain.h` | unchanged |  |
-| `qcommon/cm_test.c` | `code/qcommon/cm_test.c` | unchanged |  |
+| `qcommon/cm_test.c` | `code/qcommon/cm_test.c` | modified | +1 −1 |
 | `qcommon/cm_trace.c` | `code/qcommon/cm_trace.c` | modified | +10 −17 |
 | `qcommon/cm_trace_obfuscation.cpp` | `code/qcommon/cm_trace_obfuscation.cpp` | unchanged |  |
 | `qcommon/cmd.c` | `code/qcommon/cmd.c` | unchanged |  |
@@ -107,7 +107,7 @@ Chunk 1.1 copied `code/qcommon`, `code/server`, `code/sys`, `code/sdl` and `code
 | `sys/con_win32.c` | `code/sys/con_win32.c` | modified | +8 −3 |
 | `sys/fakkded_main.c` | — | new |  |
 | `sys/new/sys_local_new.h` | `code/sys/new/sys_local_new.h` | modified | +5 −8 |
-| `sys/new/sys_main_new.c` | `code/sys/new/sys_main_new.c` | modified | +5 −30 |
+| `sys/new/sys_main_new.c` | `code/sys/new/sys_main_new.c` | modified | +64 −30 |
 | `sys/new/sys_unix_new.c` | `code/sys/new/sys_unix_new.c` | modified | +3 −3 |
 | `sys/new/sys_win32_new.c` | `code/sys/new/sys_win32_new.c` | unchanged |  |
 | `sys/sys_loadlib.h` | `code/sys/sys_loadlib.h` | modified | +7 −12 |

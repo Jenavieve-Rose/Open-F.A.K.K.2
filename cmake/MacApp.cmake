@@ -35,7 +35,9 @@ if(TARGET fgame)
     endforeach()
 endif()
 set_target_properties(fakkded PROPERTIES
-    XCODE_SCHEME_ARGUMENTS "+set dedicated 1 +exec default.cfg")
+    XCODE_SCHEME_ARGUMENTS "+set dedicated 1 +exec default.cfg"
+    # loads fgame.dylib, which has its own ad-hoc identity (phase 4)
+    XCODE_ATTRIBUTE_CODE_SIGN_ENTITLEMENTS "${CMAKE_SOURCE_DIR}/app/macos/fakkded.entitlements")
 
 # The app shell (phase 0): picks and remembers the retail data folder.
 add_executable(Open-F.A.K.K.2 MACOSX_BUNDLE app/macos/main.mm app/macos/AppDelegate.mm app/macos/AppDelegate.h)
@@ -75,6 +77,9 @@ target_include_directories(OpenFAKK2Tests SYSTEM PRIVATE "${XCTest_INCLUDE_DIRS}
 target_compile_definitions(OpenFAKK2Tests PRIVATE "FAKK2_SOURCE_DIR=\"${CMAKE_SOURCE_DIR}\"")
 target_link_libraries(OpenFAKK2Tests PRIVATE fakkformats fakknullinput fakkengine "${XCTest_FRAMEWORK}" "-framework Cocoa")
 add_dependencies(OpenFAKK2Tests fakkded)
+if(TARGET fgame)
+    add_dependencies(OpenFAKK2Tests fgame)   # fakkded loads it from beside itself (suite T4)
+endif()
 fakk2_test_warnings(OpenFAKK2Tests)
 fakk2_xcode_defaults(OpenFAKK2Tests)
 # The Vulkan probe (T0.11) compiles against the Vulkan headers and opens the loader at run time.

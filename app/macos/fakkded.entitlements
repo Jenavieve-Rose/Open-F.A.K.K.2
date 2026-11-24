@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Open-F.A.K.K.2: fakkded keeps the hardened runtime but loads the game
+     modules (fgame.dylib) built beside it. Every binary is signed ad hoc on
+     the machine that builds it (no Developer ID), so each has its own
+     identity, and library validation would refuse the module. -->
+<plist version="1.0">
+<dict>
+	<key>com.apple.security.cs.disable-library-validation</key>
+	<true/>
+</dict>
+</plist>
