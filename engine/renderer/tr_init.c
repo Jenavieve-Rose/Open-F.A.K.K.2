@@ -180,9 +180,6 @@ int		max_polys;
 int		max_polyverts;
 
 
-#include "../renderer_vk/vk.h"
-Vk_Instance vk;
-Vk_World	vk_world;
 
 
 
@@ -243,7 +240,7 @@ static void InitOpenGL( void )
 			}
 		}
 
-		vk_initialize();
+		rb->initialize();
 
 		// Gamma and overbright are applied in the shaders (chunk 5.5): the
 		// display's gamma ramp is never touched.
@@ -256,13 +253,13 @@ static void InitOpenGL( void )
 		gls.initTime = ri.Milliseconds();
 	}
 
-	if ( !vk.active ) {
+	if ( !rbs.active ) {
 		// might happen after REF_KEEP_WINDOW
-		vk_initialize();
+		rb->initialize();
 		gls.initTime = ri.Milliseconds();
 	}
-	if ( vk.active ) {
-		vk_init_descriptors();
+	if ( rbs.active ) {
+		rb->init_descriptors();
 	} else {
 		ri.Error( ERR_FATAL, "Recursive error during Vulkan initialization" );
 	}
@@ -334,7 +331,7 @@ static byte *RB_ReadPixels(int x, int y, int width, int height, size_t *offset, 
 	buffer = ri.Hunk_AllocateTempMemory( (int)( width * height * 4 + *offset + bufAlign - 1 ) );
 	bufstart = PADP((intptr_t) buffer + *offset, bufAlign);
 
-	vk_read_pixels( bufstart, width, height );
+	rb->read_pixels( bufstart, width, height );
 
 	*offset = bufstart - buffer;
 	*padlen = PAD(linelen, packAlign) - linelen;
@@ -600,30 +597,18 @@ static void GfxInfo( void )
 	const char *fsstrings[] = { "windowed", "fullscreen" };
 	const char *fs;
 	int mode;
-	ri.Printf( PRINT_ALL, "\nVK_VENDOR: %s\n", glConfig.vendor_string );
-	ri.Printf( PRINT_ALL, "VK_RENDERER: %s\n", glConfig.renderer_string );
-	ri.Printf( PRINT_ALL, "VK_VERSION: %s\n", glConfig.version_string );
+	ri.Printf( PRINT_ALL, "\nVENDOR: %s\n", glConfig.vendor_string );
+	ri.Printf( PRINT_ALL, "RENDERER: %s\n", glConfig.renderer_string );
+	ri.Printf( PRINT_ALL, "VERSION: %s\n", glConfig.version_string );
 
-	if ( vk.driverNote[0] != '\0' )
-	{
-		ri.Printf( PRINT_ALL, "%s", vk.driverNote );
-	}
-
-	ri.Printf( PRINT_DEVELOPER, "VK_EXTENSIONS: " );
+	ri.Printf( PRINT_DEVELOPER, "EXTENSIONS: " );
 	R_PrintLongString( glConfig.extensions_string );
 
-	ri.Printf( PRINT_ALL, "\nVK_MAX_TEXTURE_SIZE: %d\n", glConfig.maxTextureSize );
-	ri.Printf( PRINT_ALL, "VK_MAX_TEXTURE_UNITS: %d\n", glConfig.maxActiveTextures );
+	ri.Printf( PRINT_ALL, "\nMAX_TEXTURE_SIZE: %d\n", glConfig.maxTextureSize );
+	ri.Printf( PRINT_ALL, "MAX_TEXTURE_UNITS: %d\n", glConfig.maxActiveTextures );
 
 	ri.Printf( PRINT_ALL, "\nPIXELFORMAT: color(%d-bits) Z(%d-bit) stencil(%d-bits)\n", glConfig.colorBits, glConfig.depthBits, glConfig.stencilBits );
-	ri.Printf( PRINT_ALL, " presentation: %s\n", vk_format_string( vk.present_format.format ) );
-	if ( vk.color_format != vk.present_format.format ) {
-		ri.Printf( PRINT_ALL, " color: %s\n", vk_format_string( vk.color_format ) );
-	}
-	if ( vk.capture_format != vk.present_format.format || vk.capture_format != vk.color_format ) {
-		ri.Printf( PRINT_ALL, " capture: %s\n", vk_format_string( vk.capture_format ) );
-	}
-	ri.Printf( PRINT_ALL, " depth: %s\n", vk_format_string( vk.depth_format ) );
+	rb->info();
 	if ( glConfig.isFullscreen )
 	{
 		const char *modefs = ri.Cvar_VariableString( "r_modeFullscreen" );
@@ -702,12 +687,7 @@ static void GfxInfo_f( void )
 
 static void VkInfo_f( void )
 {
-	ri.Printf(PRINT_ALL, "max_vertex_usage: %iKb\n", (int)((vk.stats.vertex_buffer_max + 1023) / 1024) );
-	ri.Printf(PRINT_ALL, "max_push_size: %ib\n", vk.stats.push_size_max );
-
-	ri.Printf(PRINT_ALL, "pipeline handles: %i\n", vk.pipeline_create_count );
-	ri.Printf(PRINT_ALL, "pipeline descriptors: %i, base: %i\n", vk.pipelines_count, vk.pipelines_world_base );
-	ri.Printf(PRINT_ALL, "image chunks: %i\n", vk_world.num_image_chunks );
+	rb->info();
 }
 
 
@@ -718,8 +698,8 @@ RE_SyncRender
 */
 static void RE_SyncRender( void )
 {
-	if ( vk.device )
-		vk_wait_idle();
+	if ( rbs.active )
+		rb->wait_idle();
 }
 
 
@@ -1140,7 +1120,7 @@ void R_Init( void ) {
 
 	VarInfo();
 
-	vk_create_pipelines();
+	rb_create_pipelines();
 
 	R_InitShaders();
 
@@ -1182,7 +1162,8 @@ static void RE_Shutdown( refShutdownCode_t code ) {
 		R_DeleteTextures();
 	//}
 
-	vk_release_resources();
+	rb->release_resources();
+	rb_release_world_pipelines();
 
 	R_ShutdownFonts();
 
@@ -1192,7 +1173,7 @@ static void RE_Shutdown( refShutdownCode_t code ) {
 
 	// shut down platform specific OpenGL/Vulkan stuff
 	if ( code != REF_KEEP_CONTEXT ) {
-		vk_shutdown( code );
+		rb->shutdown( code );
 
 		Com_Memset( &glState, 0, sizeof( glState ) );
 
@@ -1219,9 +1200,17 @@ Touch all images to make sure they are resident
 =============
 */
 static void RE_EndRegistration( void ) {
-	vk_wait_idle();
+	rb->wait_idle();
 	// command buffer is not in recording state at this stage
 	// so we can't issue RB_ShowImages() there
+}
+
+
+const rbBackEnd_t	*rb;		// the drawing back end (rb_api.h)
+static rbKind_t		rbKind;
+
+rbKind_t RE_BackEnd( void ) {
+	return rbKind;
 }
 
 
@@ -1247,9 +1236,24 @@ refexport_t *GetRefAPI( int apiVersion, refimport_t *rimp, rbKind_t kind ) {
 		return NULL;
 	}
 
-	if ( kind != RB_VULKAN ) {
+	// the drawing back end (rb_api.h), chosen once per start or vid_restart
+	switch ( kind ) {
+	case RB_VULKAN:
+		rb = VK_BackEnd();
+		break;
+#ifdef FAKK2_METAL
+	case RB_METAL:
+		rb = MTL_BackEnd();
+		break;
+#endif
+	default:
+		rb = NULL;
+		break;
+	}
+	if ( !rb ) {
 		return NULL;
 	}
+	rbKind = kind;
 
 	// the RE_ functions are Renderer Entry points
 

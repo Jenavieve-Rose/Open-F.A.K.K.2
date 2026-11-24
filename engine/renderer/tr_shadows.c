@@ -200,19 +200,19 @@ void RB_ShadowTessEnd( void ) {
 
 	// mirrors have the culling order reversed
 	if ( backEnd.viewParms.portalView == PV_MIRROR ) {
-		pipeline[0] = vk.shadow_volume_pipelines[0][1];
-		pipeline[1] = vk.shadow_volume_pipelines[1][1];
+		pipeline[0] = rbs.shadow_volume_pipelines[0][1];
+		pipeline[1] = rbs.shadow_volume_pipelines[1][1];
 	} else {
-		pipeline[0] = vk.shadow_volume_pipelines[0][0];
-		pipeline[1] = vk.shadow_volume_pipelines[1][0];
+		pipeline[0] = rbs.shadow_volume_pipelines[0][0];
+		pipeline[1] = rbs.shadow_volume_pipelines[1][0];
 
 	}
-	vk_bind_pipeline( pipeline[0] ); // back-sided
-	vk_bind_index();
-	vk_bind_geometry( TESS_XYZ | TESS_RGBA0 );
-	vk_draw_geometry( DEPTH_RANGE_NORMAL, qtrue );
-	vk_bind_pipeline( pipeline[1] ); // front-sided
-	vk_draw_geometry( DEPTH_RANGE_NORMAL, qtrue );
+	rb->bind_pipeline( pipeline[0] ); // back-sided
+	rb->bind_index();
+	rb->bind_geometry( TESS_XYZ | TESS_RGBA0 );
+	rb->draw_geometry( DEPTH_RANGE_NORMAL, qtrue );
+	rb->bind_pipeline( pipeline[1] ); // front-sided
+	rb->draw_geometry( DEPTH_RANGE_NORMAL, qtrue );
 
 	tess.numVertexes /= 2;
 
@@ -265,22 +265,22 @@ void RB_ShadowFinish( void ) {
 
 	tess.numVertexes = 4;
 
-	Com_Memcpy( tmp, vk_world.modelview_transform, 64 );
-	Com_Memset( vk_world.modelview_transform, 0, 64 );
+	Com_Memcpy( tmp, rbs.modelview_transform, 64 );
+	Com_Memset( rbs.modelview_transform, 0, 64 );
 
-	vk_world.modelview_transform[0] = 1.0f;
-	vk_world.modelview_transform[5] = 1.0f;
-	vk_world.modelview_transform[10] = 1.0f;
-	vk_world.modelview_transform[15] = 1.0f;
+	rbs.modelview_transform[0] = 1.0f;
+	rbs.modelview_transform[5] = 1.0f;
+	rbs.modelview_transform[10] = 1.0f;
+	rbs.modelview_transform[15] = 1.0f;
 
-	vk_bind_pipeline( vk.shadow_finish_pipeline );
+	rb->bind_pipeline( rbs.shadow_finish_pipeline );
 
-	vk_update_mvp( NULL );
+	rb->update_mvp( NULL );
 
-	vk_bind_geometry( TESS_XYZ | TESS_RGBA0 /*| TESS_ST0 */ );
-	vk_draw_geometry( DEPTH_RANGE_NORMAL, qfalse );
+	rb->bind_geometry( TESS_XYZ | TESS_RGBA0 /*| TESS_ST0 */ );
+	rb->draw_geometry( DEPTH_RANGE_NORMAL, qfalse );
 
-	Com_Memcpy( vk_world.modelview_transform, tmp, 64 );
+	Com_Memcpy( rbs.modelview_transform, tmp, 64 );
 
 	tess.numIndexes = 0;
 	tess.numVertexes = 0;

@@ -68,9 +68,6 @@ refEntity_t *RE_GetRenderEntity( int entityNumber ) {
 	return NULL;
 }
 
-rbKind_t RE_BackEnd( void ) {
-	return RB_VULKAN;
-}
 
 
 /*

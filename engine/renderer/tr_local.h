@@ -55,7 +55,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 /* Open-F.A.K.K.2: no IQM models */
 
 
-#include "../renderer_vk/vk.h"
+#include "rb_api.h"
 // GL constants substitutions
 typedef enum {
 	GL_NEAREST,
@@ -85,7 +85,7 @@ typedef enum {
 #define GL_INDEX_TYPE		uint32_t
 #define GLint				int
 #define GLuint				unsigned int
-#define GLboolean			VkBool32
+#define GLboolean			unsigned int
 
 typedef uint32_t glIndex_t;
 
@@ -592,14 +592,16 @@ typedef struct image_s {
 	imgFlags_t	flags;
 	int			frameUsed;			// for texture usage in frame statistics
 
-	int			internalFormat;
+	rbFormat_t	internalFormat;
 
-	VkSamplerAddressMode wrapClampMode;
-	VkImage		handle;
-	VkImageView	view;
+	rbAddressMode_t	wrapClampMode;
+	// the back end's objects (VkImage, VkImageView, VkDescriptorSet; or
+	// Metal's texture), opaque to the front end
+	void		*handle;
+	void		*view;
 	// Descriptor set that contains single descriptor used to access the given image.
 	// It is updated only once during image initialization.
-	VkDescriptorSet descriptor;
+	void		*descriptor;
 
 } image_t;
 
@@ -989,6 +991,11 @@ model_t		*R_GetModelByHandle( qhandle_t hModel );
 void		R_ModelBounds( qhandle_t handle, vec3_t mins, vec3_t maxs );
 float		R_ModelRadius( qhandle_t handle );
 void		R_ModelShutdown( void );
+
+// tr_vbo.c: the world's static geometry
+void		VBO_PrepareQueues( void );
+void		VBO_RenderIBOItems( void );
+void		VBO_ClearQueue( void );
 void		R_AddTikiSurfaces( trRefEntity_t *ent );
 void		RB_SurfaceTiki( tikiSurface_t *surf );
 void		R_AddSpriteSurface( trRefEntity_t *ent );
@@ -1319,8 +1326,6 @@ extern glstatic_t gls;
 
 extern void myGlMultMatrix(const float *a, const float *b, float *out);
 
-extern Vk_Instance	vk;				// shouldn't be cleared during ref re-init
-extern Vk_World		vk_world;		// this data is cleared during ref re-init
 
 //
 // cvars
@@ -1642,7 +1647,7 @@ typedef struct shaderCommands_s
 	qboolean	dlightUpdateParams;
 #endif
 
-	Vk_Depth_Range depthRange;
+	rbDepthRange_t depthRange;
 
 	// info extracted from current shader
 #ifdef USE_TESS_NEEDS_NORMAL

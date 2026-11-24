@@ -458,10 +458,10 @@ static void DrawSkySide( image_t *image, const int mins[2], const int maxs[2] )
 		GL_Bind( image );
 		tess.svars.texcoordPtr[0] = tess.texCoords[0];
 
-		vk_bind_pipeline( vk.skybox_pipeline );
-		vk_bind_index();
-		vk_bind_geometry( TESS_XYZ | TESS_ST0 );
-		vk_draw_geometry( r_showsky->integer ? DEPTH_RANGE_ZERO : DEPTH_RANGE_ONE, qtrue );
+		rb->bind_pipeline( rbs.skybox_pipeline );
+		rb->bind_index();
+		rb->bind_geometry( TESS_XYZ | TESS_ST0 );
+		rb->draw_geometry( r_showsky->integer ? DEPTH_RANGE_ZERO : DEPTH_RANGE_ONE, qtrue );
 		tess.numVertexes = 0;
 		tess.numIndexes = 0;
 	}
@@ -771,7 +771,7 @@ void RB_DrawSun( float scale, shader_t *shader ) {
 
 	sunColor.u32 = ~0U;
 
-	vk_update_mvp( NULL );
+	rb->update_mvp( NULL );
 
 	dist = backEnd.viewParms.zFar / 1.75;		// div sqrt(3)
 	size = dist * scale;
@@ -809,7 +809,7 @@ Other things could be stuck in here, like birds in the sky, etc
 void RB_StageIteratorSky( void ) {
 
 #if defined (USE_VULKAN) && !defined (USE_BUFFER_CLEAR)
-	if ( r_fastsky->integer && vk.clearAttachment ) {
+	if ( r_fastsky->integer && rbs.clearAttachment ) {
 #else
 	if ( r_fastsky->integer ) {
 #endif

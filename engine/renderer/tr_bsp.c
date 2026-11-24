@@ -23,7 +23,6 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 
 #include "tr_local.h"
 #include "tr_bspfile.h"
-#include "../renderer_vk/vk.h"
 
 /*
 
@@ -384,7 +383,7 @@ static void R_LoadMergedLightmaps( byte *image )
 
 				R_ProcessLightmap( image, buf + offs, maxIntensity );
 				
-				vk_upload_image_data( tr.lightmaps[ i ], x * LIGHTMAP_LEN, y * LIGHTMAP_LEN, LIGHTMAP_LEN, LIGHTMAP_LEN, 1, image, LIGHTMAP_LEN * LIGHTMAP_LEN * 4, qtrue );
+				rb->upload_image_data( tr.lightmaps[ i ], x * LIGHTMAP_LEN, y * LIGHTMAP_LEN, LIGHTMAP_LEN, LIGHTMAP_LEN, 1, image, LIGHTMAP_LEN * LIGHTMAP_LEN * 4, qtrue );
 
 				offs += LIGHTMAP_SIZE * LIGHTMAP_SIZE * 3;
 			}

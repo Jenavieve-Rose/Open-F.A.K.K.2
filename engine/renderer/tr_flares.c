@@ -93,7 +93,7 @@ R_ClearFlares
 void R_ClearFlares( void ) {
 	int		i;
 
-	if ( !vk.fragmentStores )
+	if ( !rbs.fragmentStores )
 		return;
 
 	Com_Memset( r_flareStructs, 0, sizeof( r_flareStructs ) );
@@ -315,11 +315,10 @@ static void RB_TestFlare( flare_t *f ) {
 */
 
 	// we neeed only single uint32_t but take care of alignment
-	offset = (uint32_t)( f - r_flareStructs ) * vk.storage_alignment;
+	offset = (uint32_t)( f - r_flareStructs ) * rb->storage_alignment();
 
 	if ( f->testCount ) {
-		uint32_t *cnt = (uint32_t*)(vk.storage.buffer_ptr + offset);
-		if ( *cnt )
+		if ( rb->read_storage( offset ) )
 			visible = qtrue;
 		else
 			visible = qfalse;
@@ -330,11 +329,10 @@ static void RB_TestFlare( flare_t *f ) {
 	}
 
 	// reset test result in storage buffer
-	// *((uint32_t*)(vk.storage.buffer_ptr + offset)) = 0x00;
 
 	m = vk_ortho( backEnd.viewParms.viewportX, backEnd.viewParms.viewportX + backEnd.viewParms.viewportWidth,
 		backEnd.viewParms.viewportY, backEnd.viewParms.viewportY + backEnd.viewParms.viewportHeight, 0, 1 );
-	vk_update_mvp( m );
+	rb->update_mvp( m );
 
 	tess.xyz[0][0] = f->windowX;
 	tess.xyz[0][1] = f->windowY;
@@ -345,16 +343,16 @@ static void RB_TestFlare( flare_t *f ) {
 	tess.vboIndex = 0;
 #endif
 	// invalidate descriptors
-	for ( i = 0; i < VK_DESC_COUNT; i++ ) {
-		vk_reset_descriptor( i );
+	for ( i = 0; i < RB_DESC_COUNT; i++ ) {
+		rb->reset_descriptor( i );
 	}
 	// render test dot
-	vk_bind_pipeline( vk.dot_pipeline );
-	vk_bind_geometry( TESS_XYZ );
-	vk_draw_dot( offset );
+	rb->bind_pipeline( rbs.dot_pipeline );
+	rb->bind_geometry( TESS_XYZ );
+	rb->draw_dot( offset );
 
-	//Com_Memcpy( vk_world.modelview_transform, modelMatrix_original, sizeof( modelMatrix_original ) );
-	//vk_update_mvp( NULL );
+	//Com_Memcpy( rbs.modelview_transform, modelMatrix_original, sizeof( modelMatrix_original ) );
+	//rb->update_mvp( NULL );
 
 	if ( visible ) {
 		if ( !f->visible ) {
@@ -486,7 +484,7 @@ void RB_RenderFlares( void ) {
 		return;
 	}
 
-	if ( vk.renderPassIndex == RENDER_PASS_SCREENMAP ) {
+	if ( rbs.renderPassIndex == RENDER_PASS_SCREENMAP ) {
 		return;
 	}
 
@@ -545,7 +543,7 @@ void RB_RenderFlares( void ) {
 		backEnd.viewParms.viewportY, backEnd.viewParms.viewportY + backEnd.viewParms.viewportHeight, 0.0, 1.0 );
 #endif
 
-	vk_update_mvp( m );
+	rb->update_mvp( m );
 
 	for ( f = r_activeFlares ; f ; f = f->next ) {
 		if ( f->frameSceneNum == backEnd.viewParms.frameSceneNum && f->portalView == backEnd.viewParms.portalView && f->drawIntensity ) {
@@ -553,6 +551,6 @@ void RB_RenderFlares( void ) {
 		}
 	}
 
-	//Com_Memcpy( vk_world.modelview_transform, modelMatrix_original, sizeof( modelMatrix_original ) );
-	//vk_update_mvp( NULL );
+	//Com_Memcpy( rbs.modelview_transform, modelMatrix_original, sizeof( modelMatrix_original ) );
+	//rb->update_mvp( NULL );
 }

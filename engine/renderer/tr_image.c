@@ -47,7 +47,7 @@ return a hash value for the filename
 */
 void R_GammaCorrect( byte *buffer, int bufSize ) {
 	int i;
-	if ( vk.capture.image != VK_NULL_HANDLE )
+	if ( rbs.captureActive )
 		return;
 	if ( !gls.deviceSupportsGamma )
 		return;
@@ -96,19 +96,17 @@ void GL_TextureMode( const char *string ) {
 	gl_filter_min = mode->minimize;
 	gl_filter_max = mode->maximize;
 
-	if ( gl_filter_min == vk.samplers.filter_min && gl_filter_max == vk.samplers.filter_max ) {
+	if ( gl_filter_min == rbs.textureFilterMin && gl_filter_max == rbs.textureFilterMax ) {
 		return;
 	}
-	vk_wait_idle();
-	vk_destroy_samplers();
 
-	vk.samplers.filter_min = gl_filter_min;
-	vk.samplers.filter_max = gl_filter_max;
-	vk_update_attachment_descriptors();
+	rbs.textureFilterMin = gl_filter_min;
+	rbs.textureFilterMax = gl_filter_max;
+	rb->texture_mode_changed();
 	for ( i = 0; i < tr.numImages; i++ ) {
 		img = tr.images[i];
 		if ( img->flags & IMGFLAG_MIPMAP ) {
-			vk_update_descriptor_set( img, qtrue );
+			rb->update_descriptor_set( img, qtrue );
 		}
 	}
 }
@@ -158,23 +156,23 @@ void R_ImageList_f( void ) {
 
 		switch ( image->internalFormat )
 		{
-			case VK_FORMAT_B8G8R8A8_UNORM:
+			case RB_FORMAT_BGRA8:
 				format = "BGRA ";
 				estSize *= 4;
 				break;
-			case VK_FORMAT_R8G8B8A8_UNORM:
+			case RB_FORMAT_RGBA8:
 				format = "RGBA ";
 				estSize *= 4;
 				break;
-			case VK_FORMAT_R8G8B8_UNORM:
+			case RB_FORMAT_RGB8:
 				format = "RGB  ";
 				estSize *= 3;
 				break;
-			case VK_FORMAT_B4G4R4A4_UNORM_PACK16:
+			case RB_FORMAT_RGBA4:
 				format = "RGBA ";
 				estSize *= 2;
 				break;
-			case VK_FORMAT_A1R5G5B5_UNORM_PACK16:
+			case RB_FORMAT_RGB5A1:
 				format = "RGB  ";
 				estSize *= 2;
 				break;
@@ -294,7 +292,7 @@ static void R_LightScaleTexture( byte *in, int inwidth, int inheight, qboolean o
 
 	if ( only_gamma )
 	{
-		if ( !glConfig.deviceSupportsGamma && !vk.fboActive )
+		if ( !glConfig.deviceSupportsGamma && !rbs.fboActive )
 		{
 			int		i, c;
 			byte	*p;
@@ -319,7 +317,7 @@ static void R_LightScaleTexture( byte *in, int inwidth, int inheight, qboolean o
 
 		c = inwidth*inheight;
 
-		if ( glConfig.deviceSupportsGamma || vk.fboActive )
+		if ( glConfig.deviceSupportsGamma || rbs.fboActive )
 		{
 			for (i=0 ; i<c ; i++, p+=4)
 			{
@@ -691,7 +689,7 @@ static void generate_image_upload_data( image_t *image, byte *data, Image_Upload
 }
 
 
-static void upload_vk_image( image_t *image, byte *pic ) {
+static void upload_image( image_t *image, byte *pic ) {
 
 	Image_Upload_Data upload_data;
 	int w, h;
@@ -702,18 +700,17 @@ static void upload_vk_image( image_t *image, byte *pic ) {
 	h = upload_data.base_level_height;
 
 	if ( r_texturebits->integer > 16 || r_texturebits->integer == 0 || ( image->flags & IMGFLAG_LIGHTMAP ) ) {
-		image->internalFormat = VK_FORMAT_R8G8B8A8_UNORM;
-		//image->internalFormat = VK_FORMAT_B8G8R8A8_UNORM;
+		image->internalFormat = RB_FORMAT_RGBA8;
 	} else {
 		qboolean has_alpha = RawImage_HasAlpha( upload_data.buffer, w * h );
-		image->internalFormat = has_alpha ? VK_FORMAT_B4G4R4A4_UNORM_PACK16 : VK_FORMAT_A1R5G5B5_UNORM_PACK16;
+		image->internalFormat = has_alpha ? RB_FORMAT_RGBA4 : RB_FORMAT_RGB5A1;
 	}
 
 	image->uploadWidth = w;
 	image->uploadHeight = h;
 
-	vk_create_image( image, w, h, upload_data.mip_levels );
-	vk_upload_image_data( image, 0, 0, w, h, upload_data.mip_levels, upload_data.buffer, upload_data.buffer_size, qfalse );
+	rb->create_image( image, w, h, upload_data.mip_levels );
+	rb->upload_image_data( image, 0, 0, w, h, upload_data.mip_levels, upload_data.buffer, upload_data.buffer_size, qfalse );
 
 	ri.Hunk_FreeTempMemory( upload_data.buffer );
 }
@@ -778,17 +775,17 @@ image_t *R_CreateImage( const char *name, const char *name2, byte *pic, int widt
 	}
 
 	if ( flags & IMGFLAG_CLAMPTOBORDER )
-		image->wrapClampMode = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_BORDER;
+		image->wrapClampMode = RB_ADDRESS_CLAMP_TO_BORDER;
 	else if ( flags & IMGFLAG_CLAMPTOEDGE )
-		image->wrapClampMode = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
+		image->wrapClampMode = RB_ADDRESS_CLAMP_TO_EDGE;
 	else
-		image->wrapClampMode = VK_SAMPLER_ADDRESS_MODE_REPEAT;
+		image->wrapClampMode = RB_ADDRESS_REPEAT;
 
-	image->handle = VK_NULL_HANDLE;
-	image->view = VK_NULL_HANDLE;
-	image->descriptor = VK_NULL_HANDLE;
+	image->handle = NULL;
+	image->view = NULL;
+	image->descriptor = NULL;
 
-	upload_vk_image( image, pic );
+	upload_image( image, pic );
 	return image;
 }
 
@@ -1326,11 +1323,11 @@ void R_SetColorMappings( void ) {
 	tr.overbrightBits = abs( r_overBrightBits->integer );
 
 	// never overbright in windowed mode
-	if ( !glConfig.isFullscreen && r_overBrightBits->integer >= 0 && !vk.fboActive ) {
+	if ( !glConfig.isFullscreen && r_overBrightBits->integer >= 0 && !rbs.fboActive ) {
 		tr.overbrightBits = 0;
 		applyGamma = qfalse;
 	} else {
-		if ( !glConfig.deviceSupportsGamma && !vk.fboActive ) {
+		if ( !glConfig.deviceSupportsGamma && !rbs.fboActive ) {
 			tr.overbrightBits = 0; // need hardware gamma for overbright
 			applyGamma = qfalse;
 		} else {
@@ -1410,7 +1407,7 @@ void R_InitImages( void ) {
 	// create default texture and white texture
 	R_CreateBuiltinImages();
 
-	vk_update_post_process_pipelines();
+	rb->update_post_process_pipelines();
 }
 
 
@@ -1426,11 +1423,11 @@ void R_DeleteTextures( void ) {
 		return;
 	}
 
-	vk_wait_idle();
+	rb->wait_idle();
 
 	for ( i = 0; i < tr.numImages; i++ ) {
 		image_t *img = tr.images[ i ];
-		vk_destroy_image_resources( &img->handle, &img->view );
+		rb->destroy_image( img );
 
 		// img->descriptor will be released with pool reset
 	}

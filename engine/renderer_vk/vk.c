@@ -8,6 +8,22 @@
 #endif
 #endif
 
+// Open-F.A.K.K.2: the front end names formats with rbFormat_t (rb_api.h)
+static VkFormat vk_image_format( int format )
+{
+	switch ( format ) {
+	case RB_FORMAT_BGRA8:	return VK_FORMAT_B8G8R8A8_UNORM;
+	case RB_FORMAT_RGB8:	return VK_FORMAT_R8G8B8_UNORM;
+	case RB_FORMAT_RGBA4:	return VK_FORMAT_B4G4R4A4_UNORM_PACK16;
+	case RB_FORMAT_RGB5A1:	return VK_FORMAT_A1R5G5B5_UNORM_PACK16;
+	case RB_FORMAT_RGBA8:
+	default:				return VK_FORMAT_R8G8B8A8_UNORM;
+	}
+}
+
+Vk_Instance vk;			// shouldn't be cleared during ref re-init
+Vk_World	vk_world;	// this data is cleared during ref re-init
+
 static int vkSamples = VK_SAMPLE_COUNT_1_BIT;
 static int vkMaxSamples = VK_SAMPLE_COUNT_1_BIT;
 
@@ -498,12 +514,12 @@ static void vk_create_swapchain( VkPhysicalDevice physical_device, VkDevice devi
 		image_extent.height = MIN( surface_caps.maxImageExtent.height, MAX( surface_caps.minImageExtent.height, (uint32_t) glConfig.vidHeight ) );
 	}
 
-	vk.clearAttachment = qtrue;
+	rbs.clearAttachment = qtrue;
 
-	if ( !vk.fboActive ) {
+	if ( !rbs.fboActive ) {
 		// VK_IMAGE_USAGE_TRANSFER_DST_BIT is required by image clear operations.
 		if ( ( surface_caps.supportedUsageFlags & VK_IMAGE_USAGE_TRANSFER_DST_BIT ) == 0 ) {
-			vk.clearAttachment = qfalse;
+			rbs.clearAttachment = qfalse;
 			ri.Printf( PRINT_WARNING, "VK_IMAGE_USAGE_TRANSFER_DST_BIT is not supported by the swapchain, \\r_clear might not work\n" );
 		}
 		// VK_IMAGE_USAGE_TRANSFER_SRC_BIT is required in order to take screenshots.
@@ -587,7 +603,7 @@ static void vk_create_swapchain( VkPhysicalDevice physical_device, VkDevice devi
 	desc.imageExtent = image_extent;
 	desc.imageArrayLayers = 1;
 	desc.imageUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;
-	if ( !vk.fboActive ) {
+	if ( !rbs.fboActive ) {
 		desc.imageUsage |= VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT;
 	}
 	desc.imageSharingMode = VK_SHARING_MODE_EXCLUSIVE;
@@ -1786,13 +1802,13 @@ static qboolean vk_create_device( VkPhysicalDevice physical_device, int device_i
 #endif
 		if ( device_features.wideLines ) { // needed for RB_SurfaceAxis
 			features.wideLines = VK_TRUE;
-			vk.wideLines = qtrue;
+			rbs.wideLines = qtrue;
 		}
 
 		if ( device_features.fragmentStoresAndAtomics && device_features.vertexPipelineStoresAndAtomics ) {
 			features.vertexPipelineStoresAndAtomics = VK_TRUE;
 			features.fragmentStoresAndAtomics = VK_TRUE;
-			vk.fragmentStores = qtrue;
+			rbs.fragmentStores = qtrue;
 		}
 
 		if ( r_ext_texture_filter_anisotropic->integer && device_features.samplerAnisotropy ) {
@@ -2962,248 +2978,12 @@ static void vk_create_shader_modules( void )
 }
 
 
-static void vk_alloc_persistent_pipelines( void )
-{
-	unsigned int state_bits;
-	Vk_Pipeline_Def def;
-
-	// skybox
-	{
-		Com_Memset(&def, 0, sizeof(def));
-		def.shader_type = TYPE_SIGNLE_TEXTURE_FIXED_COLOR;
-		def.color.rgb = tr.identityLightByte;
-		def.color.alpha = tr.identityLightByte;
-		def.face_culling = CT_FRONT_SIDED;
-		def.polygon_offset = qfalse;
-		def.mirror = qfalse;
-		vk.skybox_pipeline = vk_find_pipeline_ext( 0, &def, qtrue );
-	}
-
-	// stencil shadows
-	{
-		cullType_t cull_types[2] = { CT_FRONT_SIDED, CT_BACK_SIDED };
-		qboolean mirror_flags[2] = { qfalse, qtrue };
-		int i, j;
-
-		Com_Memset(&def, 0, sizeof(def));
-		def.polygon_offset = qfalse;
-		def.state_bits = 0;
-		def.shader_type = TYPE_SIGNLE_TEXTURE;
-		def.shadow_phase = SHADOW_EDGES;
-
-		for (i = 0; i < 2; i++) {
-			def.face_culling = cull_types[i];
-			for (j = 0; j < 2; j++) {
-				def.mirror = mirror_flags[j];
-				vk.shadow_volume_pipelines[i][j] = vk_find_pipeline_ext( 0, &def, r_shadows->integer ? qtrue: qfalse );
-			}
-		}
-	}
-	{
-		Com_Memset( &def, 0, sizeof( def ) );
-		def.face_culling = CT_FRONT_SIDED;
-		def.polygon_offset = qfalse;
-		def.state_bits = GLS_DEPTHMASK_TRUE | GLS_SRCBLEND_DST_COLOR | GLS_DSTBLEND_ZERO;
-		def.shader_type = TYPE_SIGNLE_TEXTURE;
-		def.mirror = qfalse;
-		def.shadow_phase = SHADOW_FS_QUAD;
-		def.primitives = TRIANGLE_STRIP;
-		vk.shadow_finish_pipeline = vk_find_pipeline_ext( 0, &def, r_shadows->integer ? qtrue: qfalse );
-	}
-
-	// fog and dlights
-	{
-		unsigned int fog_state_bits[2] = {
-			GLS_SRCBLEND_SRC_ALPHA | GLS_DSTBLEND_ONE_MINUS_SRC_ALPHA | GLS_DEPTHFUNC_EQUAL, // fogPass == FP_EQUAL
-			GLS_SRCBLEND_SRC_ALPHA | GLS_DSTBLEND_ONE_MINUS_SRC_ALPHA // fogPass == FP_LE
-		};
-		unsigned int dlight_state_bits[2] = {
-			GLS_SRCBLEND_DST_COLOR | GLS_DSTBLEND_ONE | GLS_DEPTHFUNC_EQUAL,	// modulated
-			GLS_SRCBLEND_ONE | GLS_DSTBLEND_ONE | GLS_DEPTHFUNC_EQUAL			// additive
-		};
-		qboolean polygon_offset[2] = { qfalse, qtrue };
-		int i, j, k;
-#ifdef USE_PMLIGHT
-		int l;
-#endif
-
-		Com_Memset(&def, 0, sizeof(def));
-		def.shader_type = TYPE_SIGNLE_TEXTURE;
-		def.mirror = qfalse;
-
-		for ( i = 0; i < 2; i++ ) {
-			unsigned fog_state = fog_state_bits[ i ];
-			unsigned dlight_state = dlight_state_bits[ i ];
-
-			for ( j = 0; j < 3; j++ ) {
-				def.face_culling = j; // cullType_t value
-
-				for ( k = 0; k < 2; k++ ) {
-					def.polygon_offset = polygon_offset[ k ];
-#ifdef USE_FOG_ONLY
-					def.shader_type = TYPE_FOG_ONLY;
-#else
-					def.shader_type = TYPE_SIGNLE_TEXTURE;
-#endif
-					def.state_bits = fog_state;
-					vk.fog_pipelines[ i ][ j ][ k ] = vk_find_pipeline_ext( 0, &def, qtrue );
-
-					def.shader_type = TYPE_SIGNLE_TEXTURE;
-					def.state_bits = dlight_state;
-#ifdef USE_LEGACY_DLIGHTS
-#ifdef USE_PMLIGHT
-					vk.dlight_pipelines[ i ][ j ][ k ] = vk_find_pipeline_ext( 0, &def, r_dlightMode->integer == 0 ? qtrue : qfalse );
-#else
-					vk.dlight_pipelines[ i ][ j ][ k ] = vk_find_pipeline_ext( 0, &def, qtrue );
-#endif
-#endif
-				}
-			}
-		}
-
-#ifdef USE_PMLIGHT
-		def.state_bits = GLS_SRCBLEND_ONE | GLS_DSTBLEND_ONE | GLS_DEPTHFUNC_EQUAL;
-		//def.shader_type = TYPE_SIGNLE_TEXTURE_LIGHTING;
-		for (i = 0; i < 3; i++) { // cullType
-			def.face_culling = i;
-			for ( j = 0; j < 2; j++ ) { // polygonOffset
-				def.polygon_offset = polygon_offset[j];
-				for ( k = 0; k < 2; k++ ) {
-					def.fog_stage = k; // fogStage
-					for ( l = 0; l < 2; l++ ) {
-						def.abs_light = l;
-						def.shader_type = TYPE_SIGNLE_TEXTURE_LIGHTING;
-						vk.dlight_pipelines_x[i][j][k][l] = vk_find_pipeline_ext( 0, &def, qfalse );
-						def.shader_type = TYPE_SIGNLE_TEXTURE_LIGHTING_LINEAR;
-						vk.dlight1_pipelines_x[i][j][k][l] = vk_find_pipeline_ext( 0, &def, qfalse );
-					}
-				}
-			}
-		}
-#endif // USE_PMLIGHT
-	}
-
-	// RT_BEAM surface
-	{
-		Com_Memset(&def, 0, sizeof(def));
-		def.state_bits = GLS_SRCBLEND_ONE | GLS_DSTBLEND_ONE;
-		def.face_culling = CT_FRONT_SIDED;
-		def.primitives = TRIANGLE_STRIP;
-		vk.surface_beam_pipeline = vk_find_pipeline_ext( 0, &def, qfalse );
-	}
-
-	// axis for missing models
-	{
-		Com_Memset( &def, 0, sizeof( def ) );
-		def.state_bits = GLS_DEFAULT;
-		def.shader_type = TYPE_SIGNLE_TEXTURE;
-		def.face_culling = CT_TWO_SIDED;
-		def.primitives = LINE_LIST;
-		if ( vk.wideLines )
-			def.line_width = 3;
-		vk.surface_axis_pipeline = vk_find_pipeline_ext( 0, &def, qfalse );
-	}
-
-	// flare visibility test dot
-	if ( vk.fragmentStores )
-	{
-		Com_Memset( &def, 0, sizeof( def ) );
-		//def.state_bits = GLS_DEFAULT;
-		def.face_culling = CT_TWO_SIDED;
-		def.shader_type = TYPE_DOT;
-		def.primitives = POINT_LIST;
-		vk.dot_pipeline = vk_find_pipeline_ext( 0, &def, qtrue );
-	}
-
-	// DrawTris()
-	state_bits = GLS_POLYMODE_LINE | GLS_DEPTHMASK_TRUE;
-	{
-		Com_Memset(&def, 0, sizeof(def));
-		def.state_bits = state_bits;
-		def.shader_type = TYPE_COLOR_WHITE;
-		def.face_culling = CT_FRONT_SIDED;
-		vk.tris_debug_pipeline = vk_find_pipeline_ext( 0, &def, qfalse );
-	}
-	{
-		Com_Memset(&def, 0, sizeof(def));
-		def.state_bits = state_bits;
-		def.shader_type = TYPE_COLOR_WHITE;
-		def.face_culling = CT_BACK_SIDED;
-		vk.tris_mirror_debug_pipeline = vk_find_pipeline_ext( 0, &def, qfalse );
-	}
-	{
-		Com_Memset(&def, 0, sizeof(def));
-		def.state_bits = state_bits;
-		def.shader_type = TYPE_COLOR_GREEN;
-		def.face_culling = CT_FRONT_SIDED;
-		vk.tris_debug_green_pipeline = vk_find_pipeline_ext( 0, &def, qfalse );
-	}
-	{
-		Com_Memset(&def, 0, sizeof(def));
-		def.state_bits = state_bits;
-		def.shader_type = TYPE_COLOR_GREEN;
-		def.face_culling = CT_BACK_SIDED;
-		vk.tris_mirror_debug_green_pipeline = vk_find_pipeline_ext( 0, &def, qfalse );
-	}
-	{
-		Com_Memset(&def, 0, sizeof(def));
-		def.state_bits = state_bits;
-		def.shader_type = TYPE_COLOR_RED;
-		def.face_culling = CT_FRONT_SIDED;
-		vk.tris_debug_red_pipeline = vk_find_pipeline_ext( 0, &def, qfalse );
-	}
-	{
-		Com_Memset(&def, 0, sizeof(def));
-		def.state_bits = state_bits;
-		def.shader_type = TYPE_COLOR_RED;
-		def.face_culling = CT_BACK_SIDED;
-		vk.tris_mirror_debug_red_pipeline = vk_find_pipeline_ext( 0, &def, qfalse );
-	}
-
-	// DrawNormals()
-	{
-		Com_Memset(&def, 0, sizeof(def));
-		def.state_bits = GLS_DEPTHMASK_TRUE;
-		def.shader_type = TYPE_SIGNLE_TEXTURE;
-		def.primitives = LINE_LIST;
-		vk.normals_debug_pipeline = vk_find_pipeline_ext( 0, &def, qfalse );
-	}
-
-	// RB_DebugPolygon()
-	{
-		Com_Memset(&def, 0, sizeof(def));
-		def.state_bits = GLS_DEPTHMASK_TRUE | GLS_SRCBLEND_ONE | GLS_DSTBLEND_ONE;
-		def.shader_type = TYPE_SIGNLE_TEXTURE;
-		vk.surface_debug_pipeline_solid = vk_find_pipeline_ext( 0, &def, qfalse );
-	}
-	{
-		Com_Memset(&def, 0, sizeof(def));
-		def.state_bits = GLS_POLYMODE_LINE | GLS_DEPTHMASK_TRUE | GLS_SRCBLEND_ONE | GLS_DSTBLEND_ONE;
-		def.shader_type = TYPE_SIGNLE_TEXTURE;
-		def.primitives = LINE_LIST;
-		vk.surface_debug_pipeline_outline = vk_find_pipeline_ext( 0, &def, qfalse );
-	}
-
-	// RB_ShowImages
-	{
-		Com_Memset(&def, 0, sizeof(def));
-		def.state_bits = GLS_DEPTHTEST_DISABLE | GLS_SRCBLEND_SRC_ALPHA | GLS_DSTBLEND_ONE_MINUS_SRC_ALPHA;
-		def.shader_type = TYPE_SIGNLE_TEXTURE;
-		def.primitives = TRIANGLE_STRIP;
-		vk.images_debug_pipeline = vk_find_pipeline_ext( 0, &def, qfalse );
-
-		def.state_bits = GLS_DEPTHTEST_DISABLE;
-		def.shader_type = TYPE_COLOR_BLACK;
-		def.primitives = TRIANGLE_STRIP;
-		vk.images_debug_pipeline2 = vk_find_pipeline_ext( 0, &def, qfalse );
-	}
-}
 
 void vk_create_blur_pipeline( uint32_t index, uint32_t width, uint32_t height, qboolean horizontal_pass );
 
 void vk_update_post_process_pipelines( void )
 {
-	if ( vk.fboActive ) {
+	if ( rbs.fboActive ) {
 		// update gamma shader
 		vk_create_post_process_pipeline( 0, 0, 0 );
 		if ( vk.capture.image ) {
@@ -3502,7 +3282,7 @@ static void vk_create_attachments( void )
 	// while cases like [resolve0][depth0][color0][...] is the worst
 
 	// TODO: preallocate first image chunk in attachment' memory pool?
-	if ( vk.fboActive ) {
+	if ( rbs.fboActive ) {
 
 		VkImageUsageFlags usage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT;
 
@@ -3554,13 +3334,14 @@ static void vk_create_attachments( void )
 			usage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT;
 			create_color_attachment( gls.captureWidth, gls.captureHeight, VK_SAMPLE_COUNT_1_BIT, vk.capture_format,
 				usage, &vk.capture.image, &vk.capture.image_view, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, qfalse );
+			rbs.captureActive = qtrue;
 		}
-	} // if ( vk.fboActive )
+	} // if ( rbs.fboActive )
 
 	//vk_alloc_attachments();
 
 	create_depth_attachment( glConfig.vidWidth, glConfig.vidHeight, vkSamples, &vk.depth_image, &vk.depth_image_view,
-		(vk.fboActive && r_bloom->integer) ? qfalse : qtrue );
+		(rbs.fboActive && r_bloom->integer) ? qfalse : qtrue );
 
 	vk_alloc_attachments();
 
@@ -3646,7 +3427,7 @@ static void vk_create_framebuffers( void )
 		}
 	}
 
-	if ( vk.fboActive )
+	if ( rbs.fboActive )
 	{
 		// screenmap
 		desc.renderPass = vk.render_pass.screenmap;
@@ -3807,7 +3588,7 @@ static void vk_destroy_framebuffers( void ) {
 
 	for ( n = 0; n < vk.swapchain_image_count; n++ ) {
 		if ( vk.framebuffers.main[n] != VK_NULL_HANDLE ) {
-			if ( !vk.fboActive || n == 0 ) {
+			if ( !rbs.fboActive || n == 0 ) {
 				qvkDestroyFramebuffer( vk.device, vk.framebuffers.main[n], NULL );
 			}
 			vk.framebuffers.main[n] = VK_NULL_HANDLE;
@@ -3980,19 +3761,19 @@ void vk_initialize( void )
 	vk_set_render_scale();
 
 	if ( r_fbo->integer ) {
-		vk.fboActive = qtrue;
+		rbs.fboActive = qtrue;
 		if ( r_ext_multisample->integer ) {
 			vk.msaaActive = qtrue;
 		}
 	} else {
-		vk.fboActive = qfalse;
+		rbs.fboActive = qfalse;
 	}
 
 	// multisampling
 
 	vkMaxSamples = MIN( props.limits.sampledImageColorSampleCounts, props.limits.sampledImageDepthSampleCounts );
 
-	if ( /*vk.fboActive &&*/ vk.msaaActive ) {
+	if ( /*rbs.fboActive &&*/ vk.msaaActive ) {
 		VkSampleCountFlags mask = vkMaxSamples;
 		vkSamples = MAX( log2pad( r_ext_multisample->integer, 1 ), VK_SAMPLE_COUNT_2_BIT );
 		while ( vkSamples > mask )
@@ -4077,7 +3858,7 @@ void vk_initialize( void )
 	if ( glConfig.maxActiveTextures > MAX_TEXTURE_UNITS )
 		glConfig.maxActiveTextures = MAX_TEXTURE_UNITS;
 
-	vk.maxBoundDescriptorSets = props.limits.maxBoundDescriptorSets;
+	rbs.maxBoundDescriptorSets = props.limits.maxBoundDescriptorSets;
 
 	if ( r_ext_texture_env_add->integer != 0 )
 		glConfig.textureEnvAddAvailable = qtrue;
@@ -4131,7 +3912,7 @@ void vk_initialize( void )
 	}
 #endif
 
-	vk.offscreenRender = qtrue;
+	rbs.offscreenRender = qtrue;
 
 	if ( props.vendorID == 0x1002 ) {
 		vendor_name = "Advanced Micro Devices, Inc.";
@@ -4140,7 +3921,7 @@ void vk_initialize( void )
 	} else if ( props.vendorID == 0x10DE ) {
 		// https://github.com/SaschaWillems/Vulkan/issues/493
 		// we can't render to offscreen presentation surfaces on nvidia
-		vk.offscreenRender = qfalse;
+		rbs.offscreenRender = qfalse;
 		vendor_name = "NVIDIA";
 	} else if ( props.vendorID == 0x14E4 ) {
 		vendor_name = "Broadcom Inc.";
@@ -4161,8 +3942,8 @@ void vk_initialize( void )
 	SET_OBJECT_NAME( (intptr_t)vk.device, glConfig.renderer_string, VK_DEBUG_REPORT_OBJECT_TYPE_DEVICE_EXT );
 
 	// do early texture mode setup to avoid redundant descriptor updates in GL_SetDefaultState()
-	vk.samplers.filter_min = -1;
-	vk.samplers.filter_max = -1;
+	rbs.textureFilterMin = -1;
+	rbs.textureFilterMax = -1;
 	GL_TextureMode( r_textureMode->string );
 	r_textureMode->modified = qfalse;
 
@@ -4282,7 +4063,7 @@ void vk_initialize( void )
 		desc.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
 		desc.pNext = NULL;
 		desc.flags = 0;
-		desc.setLayoutCount = (vk.maxBoundDescriptorSets >= VK_DESC_COUNT) ? VK_DESC_COUNT : 4;
+		desc.setLayoutCount = (rbs.maxBoundDescriptorSets >= VK_DESC_COUNT) ? VK_DESC_COUNT : 4;
 		desc.pSetLayouts = set_layouts;
 		desc.pushConstantRangeCount = 1;
 		desc.pPushConstantRanges = &push_range;
@@ -4342,7 +4123,7 @@ void vk_initialize( void )
 		VK_CHECK( qvkCreatePipelineCache( vk.device, &ci, NULL, &vk.pipelineCache ) );
 	}
 
-	vk.renderPassIndex = RENDER_PASS_MAIN; // default render pass
+	rbs.renderPassIndex = RENDER_PASS_MAIN; // default render pass
 
 	// swapchain
 	vk.initSwapchainLayout = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
@@ -4363,16 +4144,10 @@ void vk_initialize( void )
 		vk_alloc_staging_buffer( vk.defaults.staging_size );
 	}
 
-	vk.active = qtrue;
+	rbs.active = qtrue;
 }
 
 
-void vk_create_pipelines( void )
-{
-	vk_alloc_persistent_pipelines();
-
-	vk.pipelines_world_base = vk.pipelines_count;
-}
 
 
 static void vk_destroy_attachments( void )
@@ -4432,6 +4207,7 @@ static void vk_destroy_attachments( void )
 		qvkDestroyImage( vk.device, vk.capture.image, NULL );
 		qvkDestroyImageView( vk.device, vk.capture.image_view, NULL );
 		vk.capture.image = VK_NULL_HANDLE;
+		rbs.captureActive = qfalse;
 		vk.capture.image_view = VK_NULL_HANDLE;
 	}
 
@@ -4490,7 +4266,7 @@ static void vk_destroy_pipelines( qboolean resetCounter )
 {
 	uint32_t i, j;
 
-	for ( i = 0; i < vk.pipelines_count; i++ ) {
+	for ( i = 0; i < rbs.pipelines_count; i++ ) {
 		for ( j = 0; j < RENDER_PASS_COUNT; j++ ) {
 			if ( vk.pipelines[i].handle[j] != VK_NULL_HANDLE ) {
 				qvkDestroyPipeline( vk.device, vk.pipelines[i].handle[j], NULL );
@@ -4502,7 +4278,7 @@ static void vk_destroy_pipelines( qboolean resetCounter )
 
 	if ( resetCounter ) {
 		Com_Memset( &vk.pipelines, 0, sizeof( vk.pipelines ) );
-		vk.pipelines_count = 0;
+		rbs.pipelines_count = 0;
 	}
 
 	if ( vk.gamma_pipeline ) {
@@ -4708,7 +4484,7 @@ void vk_release_resources( void ) {
 
 	// vk_destroy_samplers();
 
-	for ( i = vk.pipelines_world_base; i < vk.pipelines_count; i++ ) {
+	for ( i = rbs.pipelines_world_base; i < rbs.pipelines_count; i++ ) {
 		for ( j = 0; j < RENDER_PASS_COUNT; j++ ) {
 			if ( vk.pipelines[i].handle[j] != VK_NULL_HANDLE ) {
 				qvkDestroyPipeline( vk.device, vk.pipelines[i].handle[j], NULL );
@@ -4718,7 +4494,7 @@ void vk_release_resources( void ) {
 		}
 		Com_Memset( &vk.pipelines[i], 0, sizeof( vk.pipelines[0] ) );
 	}
-	vk.pipelines_count = vk.pipelines_world_base;
+	// the front end resets the registry (rb_release_world_pipelines)
 
 	VK_CHECK( qvkResetDescriptorPool( vk.device, vk.descriptor_pool, 0 ) );
 
@@ -4771,7 +4547,7 @@ static void record_buffer_memory_barrier(VkCommandBuffer cb, VkBuffer buffer, Vk
 
 void vk_create_image( image_t *image, int width, int height, int mip_levels ) {
 
-	VkFormat format = image->internalFormat;
+	VkFormat format = vk_image_format( image->internalFormat );
 
 	if ( image->handle ) {
 		qvkDestroyImage( vk.device, image->handle, NULL );
@@ -4805,7 +4581,7 @@ void vk_create_image( image_t *image, int width, int height, int mip_levels ) {
 		desc.pQueueFamilyIndices = NULL;
 		desc.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
 
-		VK_CHECK( qvkCreateImage( vk.device, &desc, NULL, &image->handle ) );
+		VK_CHECK( qvkCreateImage( vk.device, &desc, NULL, (VkImage *)&image->handle ) );
 
 		allocate_and_bind_image_memory( image->handle );
 	}
@@ -4830,7 +4606,7 @@ void vk_create_image( image_t *image, int width, int height, int mip_levels ) {
 		desc.subresourceRange.baseArrayLayer = 0;
 		desc.subresourceRange.layerCount = 1;
 
-		VK_CHECK( qvkCreateImageView( vk.device, &desc, NULL, &image->view ) );
+		VK_CHECK( qvkCreateImageView( vk.device, &desc, NULL, (VkImageView *)&image->view ) );
 	}
 
 	// create associated descriptor set
@@ -4843,7 +4619,7 @@ void vk_create_image( image_t *image, int width, int height, int mip_levels ) {
 		desc.descriptorSetCount = 1;
 		desc.pSetLayouts = &vk.set_layout_sampler;
 
-		VK_CHECK( qvkAllocateDescriptorSets( vk.device, &desc, &image->descriptor ) );
+		VK_CHECK( qvkAllocateDescriptorSets( vk.device, &desc, (VkDescriptorSet *)&image->descriptor ) );
 	}
 
 	vk_update_descriptor_set( image, mip_levels > 1 ? qtrue : qfalse );
@@ -4852,6 +4628,7 @@ void vk_create_image( image_t *image, int width, int height, int mip_levels ) {
 	SET_OBJECT_NAME( image->view, image->imgName, VK_DEBUG_REPORT_OBJECT_TYPE_IMAGE_VIEW_EXT );
 	SET_OBJECT_NAME( image->descriptor, image->imgName, VK_DEBUG_REPORT_OBJECT_TYPE_DESCRIPTOR_SET_EXT );
 }
+
 
 
 static byte *resample_image_data( const int target_format, byte *data, const int data_size, int *bytes_per_pixel )
@@ -4932,7 +4709,7 @@ void vk_upload_image_data( image_t *image, int x, int y, int width, int height, 
 	int num_regions = 0;
 	int buffer_size = 0;
 
-	buf = resample_image_data( image->internalFormat, pixels, size, &n /*bpp*/ );
+	buf = resample_image_data( vk_image_format( image->internalFormat ), pixels, size, &n /*bpp*/ );
 
 	while (qtrue) {
 		Com_Memset(&region, 0, sizeof(region));
@@ -5045,7 +4822,7 @@ void vk_update_descriptor_set( image_t *image, qboolean mipmap ) {
 
 	Com_Memset( &sampler_def, 0, sizeof( sampler_def ) );
 
-	sampler_def.address_mode = image->wrapClampMode;
+	sampler_def.address_mode = (VkSamplerAddressMode)image->wrapClampMode; // same values (rb_api.h)
 
 	if ( mipmap ) {
 		sampler_def.gl_mag_filter = gl_filter_max;
@@ -6580,64 +6357,17 @@ VkPipeline create_pipeline( const Vk_Pipeline_Def *def, renderPass_t renderPassI
 }
 
 
-static uint32_t vk_alloc_pipeline( const Vk_Pipeline_Def *def ) {
-	VK_Pipeline_t *pipeline;
-	if ( vk.pipelines_count >= MAX_VK_PIPELINES ) {
-		ri.Error( ERR_DROP, "alloc_pipeline: MAX_VK_PIPELINES reached" );
-		return 0;
-	} else {
-		int j;
-		pipeline = &vk.pipelines[ vk.pipelines_count ];
-		pipeline->def = *def;
-		for ( j = 0; j < RENDER_PASS_COUNT; j++ ) {
-			pipeline->handle[j] = VK_NULL_HANDLE;
-		}
-		return vk.pipelines_count++;
-	}
-}
-
-
 VkPipeline vk_gen_pipeline( uint32_t index ) {
-	if ( index < vk.pipelines_count ) {
+	if ( index < rbs.pipelines_count ) {
 		VK_Pipeline_t *pipeline = vk.pipelines + index;
-		const renderPass_t pass = vk.renderPassIndex;
+		const renderPass_t pass = rbs.renderPassIndex;
 		if ( pipeline->handle[ pass ] == VK_NULL_HANDLE ) {
-			pipeline->handle[ pass ] = create_pipeline( &pipeline->def, pass, index );
+			pipeline->handle[ pass ] = create_pipeline( &rbs.pipelines[ index ], pass, index );
 		}
 		return pipeline->handle[ pass ];
 	} else {
 		ri.Error( ERR_FATAL, "%s(%i): NULL pipeline", __func__, index );
 		return VK_NULL_HANDLE;
-	}
-}
-
-
-uint32_t vk_find_pipeline_ext( uint32_t base, const Vk_Pipeline_Def *def, qboolean use ) {
-	const Vk_Pipeline_Def *cur_def;
-	uint32_t index;
-
-	for ( index = base; index < vk.pipelines_count; index++ ) {
-		cur_def = &vk.pipelines[ index ].def;
-		if ( memcmp( cur_def, def, sizeof( *def ) ) == 0 ) {
-			goto found;
-		}
-	}
-
-	index = vk_alloc_pipeline( def );
-found:
-
-	if ( use )
-		vk_gen_pipeline( index );
-
-	return index;
-}
-
-
-void vk_get_pipeline_def( uint32_t pipeline, Vk_Pipeline_Def *def ) {
-	if ( pipeline >= vk.pipelines_count ) {
-		Com_Memset( def, 0, sizeof( *def ) );
-	} else {
-		Com_Memcpy( def, &vk.pipelines[ pipeline ].def, sizeof( *def ) );
 	}
 }
 
@@ -6763,7 +6493,7 @@ static void get_mvp_transform( float *mvp )
 		proj[5] = -p[5];
 		//proj[10] = ( p[10] - 1.0f ) / 2.0f;
 		//proj[14] = p[14] / 2.0f;
-		myGlMultMatrix( vk_world.modelview_transform, proj, mvp );
+		myGlMultMatrix( rbs.modelview_transform, proj, mvp );
 	}
 }
 
@@ -6773,7 +6503,7 @@ void vk_clear_color( const vec4_t color ) {
 	VkClearAttachment attachment;
 	VkClearRect clear_rect;
 
-	if ( !vk.active )
+	if ( !rbs.active )
 		return;
 
 	attachment.colorAttachment = 0;
@@ -6796,7 +6526,7 @@ void vk_clear_depth( qboolean clear_stencil ) {
 	VkClearAttachment attachment;
 	VkClearRect clear_rect[1];
 
-	if ( !vk.active )
+	if ( !rbs.active )
 		return;
 
 	if ( vk_world.dirty_depth_attachment == 0 )
@@ -7126,7 +6856,7 @@ void vk_bind_pipeline( uint32_t pipeline ) {
 		vk.cmd->last_pipeline = vkpipe;
 	}
 
-	vk_world.dirty_depth_attachment |= ( vk.pipelines[ pipeline ].def.state_bits & GLS_DEPTHMASK_TRUE );
+	vk_world.dirty_depth_attachment |= ( rbs.pipelines[ pipeline ].state_bits & GLS_DEPTHMASK_TRUE );
 }
 
 static void vk_update_depth_range( Vk_Depth_Range depth_range )
@@ -7237,7 +6967,7 @@ void vk_begin_main_render_pass( void )
 {
 	VkFramebuffer frameBuffer = vk.framebuffers.main[ vk.cmd->swapchain_image_index ];
 
-	vk.renderPassIndex = RENDER_PASS_MAIN;
+	rbs.renderPassIndex = RENDER_PASS_MAIN;
 
 	vk.renderWidth = glConfig.vidWidth;
 	vk.renderHeight = glConfig.vidHeight;
@@ -7254,7 +6984,7 @@ void vk_begin_post_bloom_render_pass( void )
 {
 	VkFramebuffer frameBuffer = vk.framebuffers.main[ vk.cmd->swapchain_image_index ];
 
-	vk.renderPassIndex = RENDER_PASS_POST_BLOOM;
+	rbs.renderPassIndex = RENDER_PASS_POST_BLOOM;
 
 	vk.renderWidth = glConfig.vidWidth;
 	vk.renderHeight = glConfig.vidHeight;
@@ -7271,7 +7001,7 @@ void vk_begin_bloom_extract_render_pass( void )
 {
 	VkFramebuffer frameBuffer = vk.framebuffers.bloom_extract;
 
-	//vk.renderPassIndex = RENDER_PASS_BLOOM_EXTRACT; // doesn't matter, we will use dedicated pipelines
+	//rbs.renderPassIndex = RENDER_PASS_BLOOM_EXTRACT; // doesn't matter, we will use dedicated pipelines
 
 	vk.renderWidth = gls.captureWidth;
 	vk.renderHeight = gls.captureHeight;
@@ -7288,7 +7018,7 @@ void vk_begin_blur_render_pass( uint32_t index )
 {
 	VkFramebuffer frameBuffer = vk.framebuffers.blur[ index ];
 
-	//vk.renderPassIndex = RENDER_PASS_BLOOM_EXTRACT; // doesn't matter, we will use dedicated pipelines
+	//rbs.renderPassIndex = RENDER_PASS_BLOOM_EXTRACT; // doesn't matter, we will use dedicated pipelines
 
 	vk.renderWidth = gls.captureWidth / ( 2 << ( index / 2 ) );
 	vk.renderHeight = gls.captureHeight / ( 2 << ( index / 2 ) );
@@ -7305,7 +7035,7 @@ static void vk_begin_screenmap_render_pass( void )
 {
 	VkFramebuffer frameBuffer = vk.framebuffers.screenmap;
 
-	vk.renderPassIndex = RENDER_PASS_SCREENMAP;
+	rbs.renderPassIndex = RENDER_PASS_SCREENMAP;
 
 	vk.renderWidth = vk.screenMapWidth;
 	vk.renderHeight = vk.screenMapHeight;
@@ -7321,7 +7051,7 @@ void vk_end_render_pass( void )
 {
 	qvkCmdEndRenderPass( vk.cmd->command_buffer );
 
-//	vk.renderPassIndex = RENDER_PASS_MAIN;
+//	rbs.renderPassIndex = RENDER_PASS_MAIN;
 }
 
 
@@ -7420,7 +7150,7 @@ _retry:
 
 #if 0
 	// add explicit layout transition dependency
-	if ( vk.fboActive ) {
+	if ( rbs.fboActive ) {
 		record_image_layout_transition( vk.cmd->command_buffer, vk.color_image, VK_IMAGE_ASPECT_COLOR_BIT,
 			VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, 0, 0 );
 	} else {
@@ -7514,7 +7244,7 @@ void vk_end_frame( void )
 		return;
 	}
 
-	if ( vk.fboActive )
+	if ( rbs.fboActive )
 	{
 		vk.cmd->last_pipeline = VK_NULL_HANDLE; // do not restore clobbered descriptors in vk_bloom()
 
@@ -7616,7 +7346,7 @@ void vk_end_frame( void )
 	// presentation may take undefined time to complete, we can't measure it in a reliable way
 	backEnd.pc.msec = ri.Milliseconds() - backEnd.pc.msec;
 
-	vk.renderPassIndex = RENDER_PASS_MAIN;
+	rbs.renderPassIndex = RENDER_PASS_MAIN;
 }
 
 
@@ -7707,7 +7437,7 @@ void vk_read_pixels( byte *buffer, uint32_t width, uint32_t height )
 
 	VK_CHECK( qvkWaitForFences( vk.device, 1, &vk.cmd->rendering_finished_fence, VK_FALSE, 1e12 ) );
 
-	if ( vk.fboActive ) {
+	if ( rbs.fboActive ) {
 		if ( vk.capture.image ) {
 			// dedicated capture buffer
 			srcImageLayout = VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
@@ -7929,12 +7659,12 @@ qboolean vk_bloom( void )
 {
 	uint32_t i;
 
-	if ( vk.renderPassIndex == RENDER_PASS_SCREENMAP )
+	if ( rbs.renderPassIndex == RENDER_PASS_SCREENMAP )
 	{
 		return qfalse;
 	}
 
-	if ( backEnd.doneBloom || !backEnd.doneSurfaces || !vk.fboActive )
+	if ( backEnd.doneBloom || !backEnd.doneSurfaces || !rbs.fboActive )
 	{
 		return qfalse;
 	}
@@ -8021,4 +7751,171 @@ qboolean vk_bloom( void )
 	backEnd.doneBloom = qtrue;
 
 	return qtrue;
+}
+
+
+/*
+=============================================================================
+
+Open-F.A.K.K.2: the Vulkan back end's table (rb_api.h)
+
+=============================================================================
+*/
+
+static void vk_destroy_image( image_t *image )
+{
+	VkImage handle = (VkImage)image->handle;
+	VkImageView view = (VkImageView)image->view;
+
+	vk_destroy_image_resources( &handle, &view );
+	image->handle = NULL;
+	image->view = NULL;
+	// the descriptor goes with the pool reset
+}
+
+static void vk_texture_mode_changed( void )
+{
+	int i;
+
+	vk_wait_idle();
+	vk_destroy_samplers();
+	vk_update_attachment_descriptors();
+	for ( i = 0; i < tr.numImages; i++ ) {
+		image_t *img = tr.images[i];
+		if ( img->flags & IMGFLAG_MIPMAP ) {
+			vk_update_descriptor_set( img, qtrue );
+		}
+	}
+}
+
+static void vk_reset_depth_range( void )
+{
+	vk.cmd->depth_range = DEPTH_RANGE_COUNT;
+}
+
+static qboolean vk_frame_complete( void )
+{
+	return vk.cmd->waitForFence;
+}
+
+static void vk_bind_image( int index, const image_t *image )
+{
+	vk_update_descriptor( index, image ? (VkDescriptorSet)image->descriptor : VK_NULL_HANDLE );
+}
+
+static void vk_bind_screen_map( int index )
+{
+	vk_update_descriptor( index, vk.screenMap.color_descriptor );
+}
+
+// Quake3e's VK_PushUniform (tr_shade.c): the uniform block goes in the
+// geometry buffer, after this frame's vertices
+static uint32_t vk_push_uniform( const vkUniform_t *uniform )
+{
+	const uint32_t offset = vk.cmd->uniform_read_offset = PAD( vk.cmd->vertex_buffer_offset, vk.uniform_alignment );
+
+	if ( offset + vk.uniform_item_size > vk.geometry_buffer_size )
+		return ~0U;
+
+	// push uniform
+	Com_Memcpy( vk.cmd->vertex_buffer_ptr + offset, uniform, sizeof( *uniform ) );
+	vk.cmd->vertex_buffer_offset = offset + vk.uniform_item_size;
+
+	vk_reset_descriptor( VK_DESC_UNIFORM );
+	vk_update_descriptor( VK_DESC_UNIFORM, vk.cmd->uniform_descriptor );
+	vk_update_descriptor_offset( VK_DESC_UNIFORM, vk.cmd->uniform_read_offset );
+
+	return offset;
+}
+
+static void vk_bind_index_buffer_rb( rbBuffer_t buffer, uint32_t offset )
+{
+	vk_bind_index_buffer( buffer == RB_BUFFER_STATIC ? vk.vbo.vertex_buffer : vk.cmd->vertex_buffer, offset );
+}
+
+static uint32_t vk_storage_alignment( void )
+{
+	return vk.storage_alignment;
+}
+
+static uint32_t vk_read_storage( uint32_t offset )
+{
+	return *(const uint32_t *)( vk.storage.buffer_ptr + offset );
+}
+
+static void vk_compile_pipeline( uint32_t pipeline )
+{
+	vk_gen_pipeline( pipeline );
+}
+
+static void vk_info( void )
+{
+	ri.Printf( PRINT_ALL, " presentation: %s\n", vk_format_string( vk.present_format.format ) );
+	if ( vk.color_format != vk.present_format.format ) {
+		ri.Printf( PRINT_ALL, " color: %s\n", vk_format_string( vk.color_format ) );
+	}
+	if ( vk.capture_format != vk.present_format.format || vk.capture_format != vk.color_format ) {
+		ri.Printf( PRINT_ALL, " capture: %s\n", vk_format_string( vk.capture_format ) );
+	}
+	ri.Printf( PRINT_ALL, " depth: %s\n", vk_format_string( vk.depth_format ) );
+	ri.Printf( PRINT_ALL, "max_vertex_usage: %iKb\n", (int)( ( vk.stats.vertex_buffer_max + 1023 ) / 1024 ) );
+	ri.Printf( PRINT_ALL, "max_push_size: %ib\n", vk.stats.push_size_max );
+	ri.Printf( PRINT_ALL, "pipeline handles: %i\n", vk.pipeline_create_count );
+	ri.Printf( PRINT_ALL, "pipeline descriptors: %i, base: %i\n", rbs.pipelines_count, rbs.pipelines_world_base );
+	ri.Printf( PRINT_ALL, "image chunks: %i\n", vk_world.num_image_chunks );
+	if ( vk.driverNote[0] ) {
+		ri.Printf( PRINT_ALL, "%s\n", vk.driverNote );
+	}
+}
+
+static const rbBackEnd_t vk_backEnd = {
+	"Vulkan",
+	vk_initialize,
+	vk_init_descriptors,
+	vk_shutdown,
+	vk_release_resources,
+	vk_wait_idle,
+	vk_queue_wait_idle,
+	vk_info,
+	vk_create_image,
+	vk_upload_image_data,
+	vk_update_descriptor_set,
+	vk_destroy_image,
+	vk_texture_mode_changed,
+	vk_compile_pipeline,
+	vk_update_post_process_pipelines,
+	vk_begin_frame,
+	vk_end_frame,
+	vk_present_frame,
+	vk_begin_main_render_pass,
+	vk_end_render_pass,
+	vk_clear_color,
+	vk_clear_depth,
+	vk_bloom,
+	vk_reset_depth_range,
+	vk_frame_complete,
+	vk_read_pixels,
+	vk_bind_pipeline,
+	vk_bind_index,
+	vk_bind_index_ext,
+	vk_bind_geometry,
+	vk_bind_lighting,
+	vk_draw_geometry,
+	vk_update_mvp,
+	vk_reset_descriptor,
+	vk_bind_image,
+	vk_bind_screen_map,
+	vk_push_uniform,
+	vk_alloc_vbo,
+	vk_tess_index,
+	vk_bind_index_buffer_rb,
+	vk_draw_indexed,
+	vk_draw_dot,
+	vk_storage_alignment,
+	vk_read_storage,
+};
+
+const rbBackEnd_t *VK_BackEnd( void )
+{
+	return &vk_backEnd;
 }

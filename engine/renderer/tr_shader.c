@@ -770,7 +770,7 @@ static qboolean ParseStage( shaderStage_t *stage, const char **text )
 
 			if ( !Q_stricmp( token, "screenMap" ) ) {
 				flags = IMGFLAG_NONE;
-				if ( vk.fboActive ) {
+				if ( rbs.fboActive ) {
 					stage->bundle[bi].isScreenMap = 1;
 					shader.hasScreenMap = 1;
 				}
@@ -2379,7 +2379,7 @@ static int CollapseMultitexture( unsigned int st0bits, shaderStage_t *st0, shade
 
 	Com_Memset( st0 + num_stages - 1, 0, sizeof( stages[0] ) );
 
-	if ( vk.maxBoundDescriptorSets >= 8 && num_stages >= 3 && !st0->mtEnv3 )
+	if ( rbs.maxBoundDescriptorSets >= 8 && num_stages >= 3 && !st0->mtEnv3 )
 	{
 		if ( mtEnv == GL_BLEND_ONE_MINUS_ALPHA || mtEnv == GL_BLEND_ALPHA || mtEnv == GL_BLEND_MIX_ALPHA || mtEnv == GL_BLEND_MIX_ONE_MINUS_ALPHA || mtEnv == GL_BLEND_DST_COLOR_SRC_ALPHA )
 		{
@@ -3381,7 +3381,7 @@ static shader_t *FinishShader( void ) {
 
 
 #ifdef USE_FOG_COLLAPSE
-	if ( vk.maxBoundDescriptorSets >= 6 && !(shader.contentFlags & CONTENTS_FOG) && shader.fogPass != FP_NONE ) {
+	if ( rbs.maxBoundDescriptorSets >= 6 && !(shader.contentFlags & CONTENTS_FOG) && shader.fogPass != FP_NONE ) {
 		fogCollapse = qtrue;
 		if ( stage == 1 ) {
 			// we can always fog-collapse single-stage shaders
@@ -3437,7 +3437,7 @@ static shader_t *FinishShader( void ) {
 	shader.tessFlags = TESS_XYZ;
 
 	{
-		Vk_Pipeline_Def def;
+		rbPipelineDef_t def;
 
 		Com_Memset( &def, 0, sizeof( def ) );
 		def.face_culling = shader.cullType;
@@ -3641,34 +3641,34 @@ static shader_t *FinishShader( void ) {
 			}
 
 			def.mirror = qfalse;
-			pStage->vk_pipeline[0] = vk_find_pipeline_ext( 0, &def, qtrue );
+			pStage->vk_pipeline[0] = rb_find_pipeline_ext( 0, &def, qtrue );
 			def.mirror = qtrue;
-			pStage->vk_mirror_pipeline[0] = vk_find_pipeline_ext( 0, &def, qfalse );
+			pStage->vk_mirror_pipeline[0] = rb_find_pipeline_ext( 0, &def, qfalse );
 
 			if ( pStage->depthFragment ) {
 				def.mirror = qfalse;
 				def.shader_type = TYPE_SIGNLE_TEXTURE_DF;
-				pStage->vk_pipeline_df = vk_find_pipeline_ext( 0, &def, qtrue );
+				pStage->vk_pipeline_df = rb_find_pipeline_ext( 0, &def, qtrue );
 				def.mirror = qtrue;
 				def.shader_type = TYPE_SIGNLE_TEXTURE_DF;
-				pStage->vk_mirror_pipeline_df = vk_find_pipeline_ext( 0, &def, qfalse );
+				pStage->vk_mirror_pipeline_df = rb_find_pipeline_ext( 0, &def, qfalse );
 			}
 
 #ifdef USE_FOG_COLLAPSE
 			if ( fogCollapse && tr.numFogs > 0 ) {
-				Vk_Pipeline_Def def;
-				Vk_Pipeline_Def def_mirror;
+				rbPipelineDef_t def;
+				rbPipelineDef_t def_mirror;
 
-				vk_get_pipeline_def( pStage->vk_pipeline[0], &def );
-				vk_get_pipeline_def( pStage->vk_mirror_pipeline[0], &def_mirror );
+				rb_get_pipeline_def( pStage->vk_pipeline[0], &def );
+				rb_get_pipeline_def( pStage->vk_mirror_pipeline[0], &def_mirror );
 
 				def.fog_stage = 1;
 				def_mirror.fog_stage = 1;
 				def.acff = pStage->bundle[0].adjustColorsForFog;
 				def_mirror.acff = pStage->bundle[0].adjustColorsForFog;
 
-				pStage->vk_pipeline[1] = vk_find_pipeline_ext( 0, &def, qfalse );
-				pStage->vk_mirror_pipeline[1] = vk_find_pipeline_ext( 0, &def_mirror, qfalse );
+				pStage->vk_pipeline[1] = rb_find_pipeline_ext( 0, &def, qfalse );
+				pStage->vk_mirror_pipeline[1] = rb_find_pipeline_ext( 0, &def_mirror, qfalse );
 
 				pStage->bundle[0].adjustColorsForFog = ACFF_NONE; // will be handled in shader from now
 

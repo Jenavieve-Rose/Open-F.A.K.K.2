@@ -20,8 +20,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 ===========================================================================
 */
 
-#include "../renderer/tr_local.h"
-#include "vk.h"
+#include "tr_local.h"
 
 #ifdef USE_VBO
 
@@ -671,7 +670,7 @@ void R_BuildWorldVBO( msurface_t *surf, int surfCount )
 	ri.Hunk_FreeTempMemory( surfList );
 
 //__fail:
-	vk_alloc_vbo( vbo->vbo_buffer, vbo->vbo_size );
+	rb->alloc_vbo( vbo->vbo_buffer, vbo->vbo_size );
 
 	//if ( err == GL_OUT_OF_MEMORY )
 	//	ri.Printf( PRINT_WARNING, "%s: out of memory\n", __func__ );
@@ -818,7 +817,7 @@ static void VBO_AddItemDataToSoftBuffer( int itemIndex )
 	vbo_t *vbo = &world_vbo;
 	const vbo_item_t *vi = vbo->items + itemIndex;
 
-	const uint32_t offset = vk_tess_index( vi->num_indexes, vbo->ibo_buffer + vi->soft_offset );
+	const uint32_t offset = rb->tess_index( vi->num_indexes, vbo->ibo_buffer + vi->soft_offset );
 
 	if ( vbo->soft_buffer_indexes == 0 )
 	{
@@ -850,20 +849,20 @@ void VBO_RenderIBOItems( void )
 	// from device-local memory
 	if ( vbo->ibo_items_count )
 	{
-		vk_bind_index_buffer( vk.vbo.vertex_buffer, tess.shader->iboOffset );
+		rb->bind_index_buffer( RB_BUFFER_STATIC, tess.shader->iboOffset );
 
 		for ( i = 0; i < vbo->ibo_items_count; i++ )
 		{
-			vk_draw_indexed( vbo->ibo_items[ i ].length, vbo->ibo_items[ i ].offset );
+			rb->draw_indexed( vbo->ibo_items[ i ].length, vbo->ibo_items[ i ].offset );
 		}
 	}
 
 	// from host-visible memory
 	if ( vbo->soft_buffer_indexes )
 	{
-		vk_bind_index_buffer( vk.cmd->vertex_buffer, vbo->soft_buffer_offset );
+		rb->bind_index_buffer( RB_BUFFER_STREAM, vbo->soft_buffer_offset );
 
-		vk_draw_indexed( vbo->soft_buffer_indexes, 0 );
+		rb->draw_indexed( vbo->soft_buffer_indexes, 0 );
 	}
 }
 

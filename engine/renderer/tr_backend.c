@@ -41,7 +41,7 @@ void GL_Bind( image_t *image ) {
 
 	//if ( glState.currenttextures[glState.currenttmu] != texnum ) {
 		image->frameUsed = tr.frameCount;
-		vk_update_descriptor( glState.currenttmu + VK_DESC_TEXTURE_BASE, image->descriptor );
+		rb->bind_image( glState.currenttmu + RB_DESC_TEXTURE_BASE, image );
 
 	//}
 }
@@ -147,10 +147,10 @@ static void RB_Hyperspace( void ) {
 
 
 static void SetViewportAndScissor( void ) {
-	//Com_Memcpy( vk_world.modelview_transform, backEnd.or.modelMatrix, 64 );
-	//vk_update_mvp();
+	//Com_Memcpy( rbs.modelview_transform, backEnd.or.modelMatrix, 64 );
+	//rb->update_mvp();
 	// force depth range and viewport/scissor updates
-	vk.cmd->depth_range = DEPTH_RANGE_COUNT;
+	rb->reset_depth_range();
 }
 
 
@@ -166,7 +166,7 @@ static void RB_BeginDrawingView( void ) {
 
 	// sync with gl if needed
 	if ( r_finish->integer == 1 && !glState.finishCalled ) {
-		vk_queue_wait_idle();
+		rb->queue_wait_idle();
 		glState.finishCalled = qtrue;
 	} else if ( r_finish->integer == 0 ) {
 		glState.finishCalled = qtrue;
@@ -181,7 +181,7 @@ static void RB_BeginDrawingView( void ) {
 	//
 	SetViewportAndScissor();
 
-	vk_clear_depth( qtrue );
+	rb->clear_depth( qtrue );
 
 	if ( backEnd.refdef.rdflags & RDF_HYPERSPACE ) {
 		RB_Hyperspace();
@@ -243,7 +243,7 @@ static void RB_RenderDrawSurfList( drawSurf_t *drawSurfs, int numDrawSurfs ) {
 		}
 
 		R_DecomposeSort( drawSurf->sort, &entityNum, &shader, &fogNum, &dlighted );
-		if ( vk.renderPassIndex == RENDER_PASS_SCREENMAP && entityNum != REFENTITYNUM_WORLD && backEnd.refdef.entities[ entityNum ].e.renderfx & RF_DEPTHHACK ) {
+		if ( rbs.renderPassIndex == RENDER_PASS_SCREENMAP && entityNum != REFENTITYNUM_WORLD && backEnd.refdef.entities[ entityNum ].e.renderfx & RF_DEPTHHACK ) {
 			continue;
 		}
 		//
@@ -313,9 +313,9 @@ static void RB_RenderDrawSurfList( drawSurf_t *drawSurfs, int numDrawSurfs ) {
 			// the world (like water) continue with the wrong frame
 			tess.shaderTime = backEnd.refdef.floatTime - tess.shader->timeOffset;
 
-			Com_Memcpy( vk_world.modelview_transform, backEnd.or.modelMatrix, 64 );
+			Com_Memcpy( rbs.modelview_transform, backEnd.or.modelMatrix, 64 );
 			tess.depthRange = depthRange ? DEPTH_RANGE_WEAPON : DEPTH_RANGE_NORMAL;
-			vk_update_mvp( NULL );
+			rb->update_mvp( NULL );
 
 			//
 			// change depthrange. Also change projection matrix so first person weapon does not look like coming
@@ -337,9 +337,9 @@ static void RB_RenderDrawSurfList( drawSurf_t *drawSurfs, int numDrawSurfs ) {
 	backEnd.refdef.floatTime = originalTime;
 
 	// go back to the world modelview matrix
-	Com_Memcpy( vk_world.modelview_transform, backEnd.viewParms.world.modelMatrix, 64 );
+	Com_Memcpy( rbs.modelview_transform, backEnd.viewParms.world.modelMatrix, 64 );
 	tess.depthRange = DEPTH_RANGE_NORMAL;
-	//vk_update_mvp();
+	//rb->update_mvp();
 }
 
 
@@ -402,7 +402,7 @@ static void RB_RenderLitSurfList( dlight_t* dl ) {
 		}
 
 		R_DecomposeLitSort( litSurf->sort, &entityNum, &shader, &fogNum );
-		if ( vk.renderPassIndex == RENDER_PASS_SCREENMAP && entityNum != REFENTITYNUM_WORLD && backEnd.refdef.entities[ entityNum ].e.renderfx & RF_DEPTHHACK ) {
+		if ( rbs.renderPassIndex == RENDER_PASS_SCREENMAP && entityNum != REFENTITYNUM_WORLD && backEnd.refdef.entities[ entityNum ].e.renderfx & RF_DEPTHHACK ) {
 			continue;
 		}
 		// anything BEFORE opaque is sky/portal, anything AFTER it should never have been added
@@ -461,8 +461,8 @@ static void RB_RenderLitSurfList( dlight_t* dl ) {
 			tess.dlightUpdateParams = qtrue;
 
 			tess.depthRange = depthRange ? DEPTH_RANGE_WEAPON : DEPTH_RANGE_NORMAL;
-			Com_Memcpy( vk_world.modelview_transform, backEnd.or.modelMatrix, 64 );
-			vk_update_mvp( NULL );
+			Com_Memcpy( rbs.modelview_transform, backEnd.or.modelMatrix, 64 );
+			rb->update_mvp( NULL );
 
 			oldEntityNum = entityNum;
 		}
@@ -479,9 +479,9 @@ static void RB_RenderLitSurfList( dlight_t* dl ) {
 	backEnd.refdef.floatTime = originalTime;
 
 	// go back to the world modelview matrix
-	Com_Memcpy( vk_world.modelview_transform, backEnd.viewParms.world.modelMatrix, 64 );
+	Com_Memcpy( rbs.modelview_transform, backEnd.viewParms.world.modelMatrix, 64 );
 	tess.depthRange = DEPTH_RANGE_NORMAL;
-	//vk_update_mvp();
+	//rb->update_mvp();
 }
 #endif // USE_PMLIGHT
 
@@ -507,10 +507,10 @@ static void RB_SetGL2D( void ) {
 
 	backEnd.projection2D = qtrue;
 
-	vk_update_mvp( NULL );
+	rb->update_mvp( NULL );
 
 	// force depth range and viewport/scissor updates
-	vk.cmd->depth_range = DEPTH_RANGE_COUNT;
+	rb->reset_depth_range();
 
 	// set time for 2D shaders
 	backEnd.refdef.time = ri.Milliseconds();
@@ -579,12 +579,12 @@ void RE_UploadCinematic( int w, int h, int cols, int rows, const byte *data, int
 	if ( cols != image->width || rows != image->height ) {
 		image->width = image->uploadWidth = cols;
 		image->height = image->uploadHeight = rows;
-		vk_create_image( image, cols, rows, 1 );
-		vk_upload_image_data( image, 0, 0, cols, rows, 1, (byte *)data /* not written to */, cols * rows * 4, qfalse );
+		rb->create_image( image, cols, rows, 1 );
+		rb->upload_image_data( image, 0, 0, cols, rows, 1, (byte *)data /* not written to */, cols * rows * 4, qfalse );
 	} else if ( dirty ) {
 		// otherwise, just subimage upload it so that drivers can tell we are going to be changing
 		// it and don't try and do a texture compression
-		vk_upload_image_data( image, 0, 0, cols, rows, 1, (byte *)data /* not written to */, cols * rows * 4, qtrue );
+		rb->upload_image_data( image, 0, 0, cols, rows, 1, (byte *)data /* not written to */, cols * rows * 4, qtrue );
 	}
 }
 
@@ -634,7 +634,7 @@ static const void *RB_StretchPic( const void *data ) {
 	RB_SetGL2D();
 
 	if ( r_bloom->integer ) {
-		vk_bloom();
+		rb->bloom();
 	}
 
 	RB_AddQuadStamp2( cmd->x, cmd->y, cmd->w, cmd->h, cmd->s1, cmd->t1, cmd->s2, cmd->t2, backEnd.color2D );
@@ -737,8 +737,8 @@ static const void *RB_DrawSurfs( const void *data ) {
 	RB_DebugGraphics();
 
 	if ( cmd->refdef.switchRenderPass ) {
-		vk_end_render_pass();
-		vk_begin_main_render_pass();
+		rb->end_render_pass();
+		rb->begin_main_render_pass();
 		backEnd.screenMapDone = qtrue;
 	}
 
@@ -759,17 +759,17 @@ static const void *RB_DrawBuffer( const void *data ) {
 
 	cmd = (const drawBufferCommand_t *)data;
 
-	vk_begin_frame();
+	rb->begin_frame();
 
 	tess.depthRange = DEPTH_RANGE_NORMAL;
 
 	// force depth range and viewport/scissor updates
-	vk.cmd->depth_range = DEPTH_RANGE_COUNT;
+	rb->reset_depth_range();
 
-	if ( r_clear->integer && vk.clearAttachment ) {
+	if ( r_clear->integer && rbs.clearAttachment ) {
 		const vec4_t color = {1, 0, 0.5, 1};
 		backEnd.projection2D = qtrue; // to ensure we have viewport that occupies entire window
-		vk_clear_color( color );
+		rb->clear_color( color );
 		backEnd.projection2D = qfalse;
 	}
 
@@ -827,9 +827,9 @@ void RB_ShowImages( void )
 	tess.xyz[3][0] = (float)glConfig.vidWidth;
 	tess.xyz[3][1] = (float)glConfig.vidHeight;
 
-	vk_bind_pipeline( vk.images_debug_pipeline2 );
-	vk_bind_geometry( TESS_XYZ | TESS_RGBA0 | TESS_ST0 );
-	vk_draw_geometry( DEPTH_RANGE_NORMAL, qfalse );
+	rb->bind_pipeline( rbs.images_debug_pipeline2 );
+	rb->bind_geometry( TESS_XYZ | TESS_RGBA0 | TESS_ST0 );
+	rb->draw_geometry( DEPTH_RANGE_NORMAL, qfalse );
 
 	for ( i = 0; i < tr.numImages; i++ ) {
 		image_t* image = tr.images[i];
@@ -858,9 +858,9 @@ void RB_ShowImages( void )
 		tess.xyz[3][1] = y + h;
 
 		GL_Bind( image );
-		vk_bind_pipeline( vk.images_debug_pipeline );
-		vk_bind_geometry( TESS_XYZ );
-		vk_draw_geometry( DEPTH_RANGE_NORMAL, qfalse );
+		rb->bind_pipeline( rbs.images_debug_pipeline );
+		rb->bind_geometry( TESS_XYZ );
+		rb->draw_geometry( DEPTH_RANGE_NORMAL, qfalse );
 	}
 
 	tess.numIndexes = 0;
@@ -893,7 +893,7 @@ static const void *RB_ClearDepth( const void *data )
 
 	RB_EndSurface();
 
-	vk_clear_depth( r_shadows->integer == 2 ? qtrue : qfalse );
+	rb->clear_depth( r_shadows->integer == 2 ? qtrue : qfalse );
 
 	return (const void *)(cmd + 1);
 }
@@ -909,7 +909,7 @@ static const void *RB_ClearColor( const void *data )
 	const clearColorCommand_t *cmd = data;
 
 	backEnd.projection2D = qtrue;
-	vk_clear_color( colorBlack );
+	rb->clear_color( colorBlack );
 	backEnd.projection2D = qfalse;
 
 	return (const void *)(cmd + 1);
@@ -928,7 +928,7 @@ static const void *RB_FinishBloom( const void *data )
 	RB_EndSurface();
 
 	if ( r_bloom->integer ) {
-		vk_bloom();
+		rb->bloom();
 	}
 
 	// texture swapping test
@@ -958,13 +958,13 @@ static const void *RB_SwapBuffers( const void *data ) {
 
 	tr.needScreenMap = 0;
 
-	vk_end_frame();
+	rb->end_frame();
 
 	if ( backEnd.doneSurfaces && !glState.finishCalled ) {
-		vk_queue_wait_idle();
+		rb->queue_wait_idle();
 	}
 
-	if ( backEnd.screenshotMask && vk.cmd->waitForFence ) {
+	if ( backEnd.screenshotMask && rb->frame_complete() ) {
 		if ( backEnd.screenshotMask & SCREENSHOT_TGA && backEnd.screenshotTGA[0] ) {
 			RB_TakeScreenshot( 0, 0, gls.captureWidth, gls.captureHeight, backEnd.screenshotTGA );
 			if ( !backEnd.screenShotTGAsilent ) {
@@ -975,7 +975,7 @@ static const void *RB_SwapBuffers( const void *data ) {
 		backEnd.screenshotMask = 0;
 	}
 
-	vk_present_frame();
+	rb->present_frame();
 
 	backEnd.projection2D = qfalse;
 	backEnd.doneSurfaces = qfalse;
@@ -1029,9 +1029,9 @@ void RB_ExecuteRenderCommands( const void *data ) {
 		case RC_END_OF_LIST:
 		default:
 			// stop rendering
-			vk_end_frame();
+			rb->end_frame();
 //			if (com_errorEntered && (begin_frame_called && !end_frame_called)) {
-//				vk_end_frame();
+//				rb->end_frame();
 //			}
 			return;
 		}

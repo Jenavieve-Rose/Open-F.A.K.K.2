@@ -61,7 +61,7 @@ static void R_BindAnimatedImage( const textureBundle_t *bundle ) {
 		if ( !backEnd.screenMapDone )
 			GL_Bind( tr.blackImage );
 		else
-			vk_update_descriptor( glState.currenttmu + VK_DESC_TEXTURE_BASE, vk.screenMap.color_descriptor );
+			rb->bind_screen_map( glState.currenttmu + RB_DESC_TEXTURE_BASE );
 		return;
 	}
 
@@ -111,23 +111,23 @@ static void DrawTris( const shaderCommands_t *input ) {
 	if ( tess.vboIndex ) {
 #ifdef USE_PMLIGHT
 		if ( tess.dlightPass )
-			pipeline = backEnd.viewParms.portalView == PV_MIRROR ? vk.tris_mirror_debug_red_pipeline : vk.tris_debug_red_pipeline;
+			pipeline = backEnd.viewParms.portalView == PV_MIRROR ? rbs.tris_mirror_debug_red_pipeline : rbs.tris_debug_red_pipeline;
 		else
 #endif
-			pipeline = backEnd.viewParms.portalView == PV_MIRROR ? vk.tris_mirror_debug_green_pipeline : vk.tris_debug_green_pipeline;
+			pipeline = backEnd.viewParms.portalView == PV_MIRROR ? rbs.tris_mirror_debug_green_pipeline : rbs.tris_debug_green_pipeline;
 	} else
 #endif
 	{
 #ifdef USE_PMLIGHT
 		if ( tess.dlightPass )
-			pipeline = backEnd.viewParms.portalView == PV_MIRROR ? vk.tris_mirror_debug_red_pipeline : vk.tris_debug_red_pipeline;
+			pipeline = backEnd.viewParms.portalView == PV_MIRROR ? rbs.tris_mirror_debug_red_pipeline : rbs.tris_debug_red_pipeline;
 		else
 #endif
-			pipeline = backEnd.viewParms.portalView == PV_MIRROR ? vk.tris_mirror_debug_pipeline : vk.tris_debug_pipeline;
+			pipeline = backEnd.viewParms.portalView == PV_MIRROR ? rbs.tris_mirror_debug_pipeline : rbs.tris_debug_pipeline;
 	}
 
-	vk_bind_pipeline( pipeline );
-	vk_draw_geometry( DEPTH_RANGE_ZERO, qtrue );
+	rb->bind_pipeline( pipeline );
+	rb->draw_geometry( DEPTH_RANGE_ZERO, qtrue );
 
 }
 
@@ -158,10 +158,10 @@ static void DrawNormals( const shaderCommands_t *input ) {
 	tess.numVertexes *= 2;
 	Com_Memset( tess.svars.colors[0][0].rgba, tr.identityLightByte, tess.numVertexes * sizeof( color4ub_t ) );
 
-	vk_bind_pipeline( vk.normals_debug_pipeline );
-	vk_bind_index();
-	vk_bind_geometry( TESS_XYZ | TESS_ST0 | TESS_RGBA0 );
-	vk_draw_geometry( DEPTH_RANGE_ZERO, qtrue );
+	rb->bind_pipeline( rbs.normals_debug_pipeline );
+	rb->bind_index();
+	rb->bind_geometry( TESS_XYZ | TESS_ST0 | TESS_RGBA0 );
+	rb->draw_geometry( DEPTH_RANGE_ZERO, qtrue );
 }
 
 
@@ -363,11 +363,11 @@ static qboolean ProjectDlightTexture( void ) {
 			// re-bind index buffer for later fog pass
 			rebindIndex = qtrue;
 		}
-		pipeline = vk.dlight_pipelines[dl->additive > 0 ? 1 : 0][tess.shader->cullType][tess.shader->polygonOffset];
-		vk_bind_pipeline( pipeline );
-		vk_bind_index_ext( numIndexes, hitIndexes );
-		vk_bind_geometry( TESS_RGBA0 | TESS_ST0 );
-		vk_draw_geometry( DEPTH_RANGE_NORMAL, qtrue );
+		pipeline = rbs.dlight_pipelines[dl->additive > 0 ? 1 : 0][tess.shader->cullType][tess.shader->polygonOffset];
+		rb->bind_pipeline( pipeline );
+		rb->bind_index_ext( numIndexes, hitIndexes );
+		rb->bind_geometry( TESS_RGBA0 | TESS_ST0 );
+		rb->draw_geometry( DEPTH_RANGE_NORMAL, qtrue );
 		backEnd.pc.c_totalIndexes += numIndexes;
 		backEnd.pc.c_dlightIndexes += numIndexes;
 	}
@@ -377,9 +377,8 @@ static qboolean ProjectDlightTexture( void ) {
 
 #endif // USE_LEGACY_DLIGHTS
 
-uint32_t VK_PushUniform( const vkUniform_t *uniform );
-void VK_SetFogParams( vkUniform_t *uniform, int *fogStage );
-static vkUniform_t uniform;
+void VK_SetFogParams( rbUniform_t *uniform, int *fogStage );
+static rbUniform_t uniform;
 
 /*
 ===================
@@ -389,19 +388,19 @@ Blends a fog texture on top of everything else
 ===================
 */
 static void RB_FogPass( qboolean rebindIndex ) {
-	uint32_t pipeline = vk.fog_pipelines[tess.shader->fogPass - 1][tess.shader->cullType][tess.shader->polygonOffset];
+	uint32_t pipeline = rbs.fog_pipelines[tess.shader->fogPass - 1][tess.shader->cullType][tess.shader->polygonOffset];
 #ifdef USE_FOG_ONLY
 	int fog_stage;
 
 	// fog parameters
-	vk_bind_pipeline( pipeline );
+	rb->bind_pipeline( pipeline );
 	if ( rebindIndex ) {
-		vk_bind_index();
+		rb->bind_index();
 	}
 	VK_SetFogParams( &uniform, &fog_stage );
-	VK_PushUniform( &uniform );
-	vk_update_descriptor( VK_DESC_FOG_ONLY, tr.fogImage->descriptor );
-	vk_draw_geometry( DEPTH_RANGE_NORMAL, qtrue );
+	rb->push_uniform( &uniform );
+	rb->bind_image( RB_DESC_FOG_ONLY, tr.fogImage );
+	rb->draw_geometry( DEPTH_RANGE_NORMAL, qtrue );
 #else
 	const fog_t	*fog = tr.world->fogs + tess.fogNum;
 	int	i;
@@ -414,12 +413,12 @@ static void RB_FogPass( qboolean rebindIndex ) {
 	tess.svars.texcoordPtr[ 0 ] = tess.svars.texcoords[ 0 ];
 	GL_Bind( tr.fogImage );
 
-	vk_bind_pipeline( pipeline );
+	rb->bind_pipeline( pipeline );
 	if ( rebindIndex ) {
-		vk_bind_index();
+		rb->bind_index();
 	}
-	vk_bind_geometry( TESS_ST0 | TESS_RGBA0 );
-	vk_draw_geometry( DEPTH_RANGE_NORMAL, qtrue );
+	rb->bind_geometry( TESS_ST0 | TESS_RGBA0 );
+	rb->draw_geometry( DEPTH_RANGE_NORMAL, qtrue );
 #endif
 }
 
@@ -805,7 +804,7 @@ static void RB_IterateStagesGeneric( const shaderCommands_t *input, qboolean fog
 	int fog_stage;
 	qboolean pushUniform;
 
-	vk_bind_index();
+	rb->bind_index();
 
 	tess_flags = input->shader->tessFlags;
 
@@ -815,7 +814,7 @@ static void RB_IterateStagesGeneric( const shaderCommands_t *input, qboolean fog
 	if ( fogCollapse ) {
 		VK_SetFogParams( &uniform, &fog_stage );
 		VectorCopy( backEnd.or.viewOrigin, uniform.eyePos );
-		vk_update_descriptor( VK_DESC_FOG_COLLAPSE, tr.fogImage->descriptor );
+		rb->bind_image( RB_DESC_FOG_COLLAPSE, tr.fogImage );
 		pushUniform = qtrue;
 	} else
 #endif
@@ -862,7 +861,7 @@ static void RB_IterateStagesGeneric( const shaderCommands_t *input, qboolean fog
 
 		if ( pushUniform ) {
 			pushUniform = qfalse;
-			VK_PushUniform( &uniform );
+			rb->push_uniform( &uniform );
 		}
 
 		GL_SelectTexture( 0 );
@@ -878,17 +877,17 @@ static void RB_IterateStagesGeneric( const shaderCommands_t *input, qboolean fog
 			pipeline = pStage->vk_pipeline[fog_stage];
 		}
 
-		vk_bind_pipeline( pipeline );
-		vk_bind_geometry( tess_flags );
-		vk_draw_geometry( tess.depthRange, qtrue );
+		rb->bind_pipeline( pipeline );
+		rb->bind_geometry( tess_flags );
+		rb->draw_geometry( tess.depthRange, qtrue );
 
 		if ( pStage->depthFragment ) {
 			if ( backEnd.viewParms.portalView == PV_MIRROR )
 				pipeline = pStage->vk_mirror_pipeline_df;
 			else
 				pipeline = pStage->vk_pipeline_df;
-			vk_bind_pipeline( pipeline );
-			vk_draw_geometry( tess.depthRange, qtrue );
+			rb->bind_pipeline( pipeline );
+			rb->draw_geometry( tess.depthRange, qtrue );
 		}
 
 		// allow skipping out to show just lightmaps during development
@@ -899,15 +898,15 @@ static void RB_IterateStagesGeneric( const shaderCommands_t *input, qboolean fog
 	}
 
 	if ( pushUniform ) {
-		VK_PushUniform( &uniform );
+		rb->push_uniform( &uniform );
 	}
 	if ( tess_flags ) // fog-only shaders?
-		vk_bind_geometry( tess_flags );
+		rb->bind_geometry( tess_flags );
 }
 
 
 
-void VK_SetFogParams( vkUniform_t *uniform, int *fogStage )
+void VK_SetFogParams( rbUniform_t *uniform, int *fogStage )
 {
 	if ( tess.fogNum && tess.shader->fogPass ) {
 		const fogProgramParms_t *fp = RB_CalcFogProgramParms();
@@ -930,10 +929,10 @@ void VK_SetFogParams( vkUniform_t *uniform, int *fogStage )
 
 
 #ifdef USE_PMLIGHT
-static void VK_SetLightParams( vkUniform_t *uniform, const dlight_t *dl ) {
+static void VK_SetLightParams( rbUniform_t *uniform, const dlight_t *dl ) {
 	float radius;
 
-	if ( !glConfig.deviceSupportsGamma && !vk.fboActive )
+	if ( !glConfig.deviceSupportsGamma && !rbs.fboActive )
 		VectorScale( dl->color, 2 * powf( r_intensity->value, r_gamma->value ), uniform->light.color);
 	else
 		VectorCopy( dl->color, uniform->light.color );
@@ -958,22 +957,6 @@ static void VK_SetLightParams( vkUniform_t *uniform, const dlight_t *dl ) {
 #endif
 
 
-uint32_t VK_PushUniform( const vkUniform_t *uniform ) {
-	const uint32_t offset = vk.cmd->uniform_read_offset = PAD( vk.cmd->vertex_buffer_offset, vk.uniform_alignment );
-
-	if ( offset + vk.uniform_item_size > vk.geometry_buffer_size )
-		return ~0U;
-
-	// push uniform
-	Com_Memcpy( vk.cmd->vertex_buffer_ptr + offset, uniform, sizeof( *uniform ) );
-	vk.cmd->vertex_buffer_offset = offset + vk.uniform_item_size;
-
-	vk_reset_descriptor( VK_DESC_UNIFORM );
-	vk_update_descriptor( VK_DESC_UNIFORM, vk.cmd->uniform_descriptor );
-	vk_update_descriptor_offset( VK_DESC_UNIFORM, vk.cmd->uniform_read_offset );
-
-	return offset;
-}
 
 
 #ifdef USE_PMLIGHT
@@ -999,7 +982,7 @@ void VK_LightingPass( void )
 		// light parameters
 		VK_SetLightParams( &uniform, tess.light );
 
-		uniform_offset = VK_PushUniform( &uniform );
+		uniform_offset = rb->push_uniform( &uniform );
 
 		tess.dlightUpdateParams = qfalse;
 	}
@@ -1019,12 +1002,12 @@ void VK_LightingPass( void )
 	abs_light = /* (pStage->stateBits & GLS_ATEST_BITS) && */ (cull == CT_TWO_SIDED) ? 1 : 0;
 
 	if ( fog_stage )
-		vk_update_descriptor( VK_DESC_FOG_DLIGHT, tr.fogImage->descriptor );
+		rb->bind_image( RB_DESC_FOG_DLIGHT, tr.fogImage );
 
 	if ( tess.light->linear )
-		pipeline = vk.dlight1_pipelines_x[cull][tess.shader->polygonOffset][fog_stage][abs_light];
+		pipeline = rbs.dlight1_pipelines_x[cull][tess.shader->polygonOffset][fog_stage][abs_light];
 	else
-		pipeline = vk.dlight_pipelines_x[cull][tess.shader->polygonOffset][fog_stage][abs_light];
+		pipeline = rbs.dlight_pipelines_x[cull][tess.shader->polygonOffset][fog_stage][abs_light];
 
 	GL_SelectTexture( 0 );
 	R_BindAnimatedImage( &pStage->bundle[ tess.shader->lightingBundle ] );
@@ -1036,10 +1019,10 @@ void VK_LightingPass( void )
 		R_ComputeTexCoords( tess.shader->lightingBundle, &pStage->bundle[ tess.shader->lightingBundle ] );
 	}
 
-	vk_bind_pipeline( pipeline );
-	vk_bind_index();
-	vk_bind_lighting( tess.shader->lightingStage, tess.shader->lightingBundle );
-	vk_draw_geometry( tess.depthRange, qtrue );
+	rb->bind_pipeline( pipeline );
+	rb->bind_index();
+	rb->bind_lighting( tess.shader->lightingStage, tess.shader->lightingBundle );
+	rb->draw_geometry( tess.depthRange, qtrue );
 }
 #endif // USE_PMLIGHT
 

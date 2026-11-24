@@ -285,7 +285,7 @@ void RE_BeginFrame( stereoFrame_t stereoFrame ) {
 	}
 
 #ifndef USE_BUFFER_CLEAR
-	if ( r_fastsky->integer && vk.clearAttachment ) {
+	if ( r_fastsky->integer && rbs.clearAttachment ) {
 		if ( stereoFrame != STEREO_RIGHT ) {
 			clearColorCommand_t *clrcmd; 
 			if ( ( clrcmd = R_GetCommandBuffer( sizeof( *clrcmd ) ) ) == NULL )
@@ -351,7 +351,7 @@ void RE_EndFrame( int *frontEndMsec, int *backEndMsec ) {
 			R_SetColorMappings();
 		}
 
-		vk_update_post_process_pipelines();
+		rb->update_post_process_pipelines();
 
 		ri.Cvar_ResetGroup( CVG_RENDERER, qtrue /* reset modified flags */ );
 	}
@@ -383,7 +383,7 @@ void RE_FinishBloom( void )
 
 qboolean RE_CanMinimize( void )
 {
-	if ( vk.fboActive || vk.offscreenRender )
+	if ( rbs.fboActive || rbs.offscreenRender )
 		return qtrue;
 	return qfalse;
 }
