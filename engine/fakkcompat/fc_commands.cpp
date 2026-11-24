@@ -86,6 +86,89 @@ void TikiDump_f( void )
     Com_Printf( "tikidump %d models\n", described );
 }
 
+// importexercise [error]: calls, through the import table, each import the
+// retail game code never calls during play, so suite T4.1 sees every entry
+// run. "error" calls gi.Error instead, which drops the server.
+void ImportExercise_f( void )
+{
+    if ( sv.state != SS_GAME ) {
+        Com_Printf( "importexercise: needs a running level\n" );
+        return;
+    }
+    const game_import_t *gi = static_cast<const game_import_t *>( FC_GameImports() );
+    if ( Cmd_Argc() > 1 && !Q_stricmp( Cmd_Argv( 1 ), "error" ) ) {
+        gi->Error( ERR_DROP, "importexercise: gi.Error %d", 7 );
+        return;
+    }
+
+    gi->DebugPrintf( "importexercise DebugPrintf %d\n", 1 );
+    Com_Printf( "importexercise Milliseconds %d\n", gi->Milliseconds() >= 0 );
+    Com_Printf( "importexercise args \"%s\"\n", gi->args() );
+    Com_Printf( "importexercise GameDir %s\n", gi->GameDir() );
+
+    const char *probe = "importexercise.txt";
+    gi->FS_WriteFile( probe, "abc", 3 );
+    fileHandle_t f = gi->FS_FOpenFileAppend( probe );
+    gi->FS_Write( "def", 3, f );
+    gi->FS_Flush( f );
+    gi->FS_FCloseFile( f );
+    char        text[ 8 ] = {};
+    fileHandle_t r        = 0;
+    FS_FOpenFileRead( probe, &r, qfalse, qtrue );
+    const int got = r ? gi->FS_Read( text, 6, r ) : 0;
+    if ( r ) {
+        FS_FCloseFile( r );
+    }
+    Com_Printf( "importexercise FS_Read %d %s\n", got, text );
+    Com_Printf( "importexercise FS_PrepFileWrite %d\n", gi->FS_PrepFileWrite( probe ) != nullptr );
+    Com_Printf( "importexercise GetArchiveFileName %s\n", gi->GetArchiveFileName( "x/y", "sav" ) );
+    gi->DebugGraph( 1.0f, 0 );
+
+    char userinfo[ MAX_INFO_STRING ];
+    gi->getUserinfo( 0, userinfo, sizeof( userinfo ) );
+    gi->setUserinfo( 0, userinfo );
+
+    gentity_t  *player = SV_GentityNum( 0 );
+    vec3_t      above;
+    VectorCopy( player->currentOrigin, above );
+    above[ 2 ] += 32;
+    Com_Printf( "importexercise pointbrushnum %d\n", gi->pointbrushnum( player->currentOrigin, 0 ) );
+    Com_Printf( "importexercise inPVSIgnorePortals %d\n", gi->inPVSIgnorePortals( player->currentOrigin, above ) );
+    const int area = CM_LeafArea( CM_PointLeafnum( player->currentOrigin ) );
+    Com_Printf( "importexercise AreasConnected %d\n", gi->AreasConnected( area, area ) );
+    trace_t tr;
+    gi->ClipToEntity( &tr, above, player->mins, player->maxs, player->currentOrigin, 0, CONTENTS_BODY );
+    Com_Printf( "importexercise ClipToEntity %.3f %d\n", tr.fraction, tr.entityNum );
+
+    // A brush entity: the world's first inline model on a spare entity.
+    for ( int i = 1; i < sv.num_entities; i++ ) {
+        gentity_t *ent = SV_GentityNum( i );
+        if ( ent->bmodel && ent->s.modelindex > 0 ) {
+            const char *name = sv.configstrings[ CS_MODELS + ent->s.modelindex ];
+            gi->SetBrushModel( ent, name );
+            gi->AdjustAreaPortalState( ent, qfalse );
+            Com_Printf( "importexercise SetBrushModel %s\n", name );
+            break;
+        }
+    }
+
+    const int mi = SV_ModelIndex( "models/weapon_axe.tik" );
+    vec3_t    mins, maxs;
+    gi->Frame_Bounds( mi, 0, 0, 1.0f, mins, maxs );
+    Com_Printf( "importexercise model %d skins %d tags %d anim0 %s surface0 flags %d skins %d tag0 %s bounds %.3f %.3f\n",
+                mi, gi->NumSkins( mi ), gi->NumTags( mi ), gi->Anim_NameForNum( mi, 0 ), gi->Surface_Flags( mi, 0 ),
+                gi->Surface_NumSkins( mi, 0 ), gi->Tag_NameForNum( mi, 0 ), mins[ 2 ], maxs[ 2 ] );
+    gi->Alias_Add( mi, "exercise_dialog", "sound/weapons/axe/wimp1.wav", "" );
+    Com_Printf( "importexercise Alias_FindDialog %s\n", gi->Alias_FindDialog( mi, "exercise_dialog", 0, 1 ) );
+    gi->Alias_AddActorDialog( mi, "exercise_dialog", 1, 2, 0, 0 );
+    gi->Alias_Dump( mi );
+    gi->Alias_Clear( mi );
+    gi->GlobalAlias_Dump();
+    gi->GlobalAlias_Clear();
+    gi->StopSound( 0, CHAN_AUTO );
+    Com_Printf( "importexercise done\n" );
+}
+
 // tracebox <x y z> <minx miny minz maxx maxy maxz> <drop> [passent]: a
 // developer probe of gi.trace, the way Entity::droptofloor calls it.
 void TraceBox_f( void )
@@ -151,6 +234,7 @@ void FC_AddCommands( void )
     Cmd_AddCommand( "tikiquery", TikiQuery_f );
     Cmd_AddCommand( "tikistats", TikiStats_f );
     Cmd_AddCommand( "tikidump", TikiDump_f );
+    Cmd_AddCommand( "importexercise", ImportExercise_f );
     Cmd_AddCommand( "importcalls", FC_PrintImportCalls );
     Cmd_AddCommand( "tracebox", TraceBox_f );
     Cmd_AddCommand( "areaents", AreaEnts_f );

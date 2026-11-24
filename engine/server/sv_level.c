@@ -284,6 +284,11 @@ static void SV_RunGameFrame( void ) {
 	ge->RunFrame( svs.time, frameMsec );
 	SV_CheckGameError();
 
+	// snapshots as SV_Frame builds them: building one marks SVF_SENDONCE
+	// entities SVF_SENT, which is when the game removes them (fx_sparkhits
+	// piled up on homes2evil without it)
+	SV_SendClientMessages();
+
 	// console text the game sent runs before the next frame, as it would
 	// on a running server; the rest of a test script waits behind it
 	text = FC_TakeGameCommands();
