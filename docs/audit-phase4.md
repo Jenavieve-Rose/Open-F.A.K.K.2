@@ -45,7 +45,7 @@ Suite T4 (`tests/unit/ServerGameTests.cpp`) runs the real `fakkded` with the rea
 | T4.10 | Deferred | `testCameraSequencesRunToCompletion` is a skipped test ("DEFERRED: needs chunk 6.5"), as planned |
 | T4.11 | Pass | `testEveryRetailSaveLoadsRunsAndWritesBack`: all 9 retail slots load, run 600 frames with the player alive and no problem line the map sweep did not review. Saved straight after loading, every slot writes back a `.spv` byte-identical to retail's, a `.ssv` with identical portal state, and a `.sav` with the same objects (class, entity number, spawnflags) in the same order. T3.12's byte-identical half cannot hold, and the reason is recorded in DEVIATIONS.md: retail `.sav` files hold uninitialised memory (6,838 runs of differing bytes in `config_training0000.sav`, among them Windows heap and stack addresses), aliases the client added to shared models, and the events Ritual's post-load hooks add on every load. Before the phase's fixes two slots killed the player (Findings) |
 
-CI: run 45331022139 on `phase-4`. S2 and S5 runs are recorded below.
+CI: run 45338287863 on `phase-4` at 628b556, green on macOS, Windows x86_64 and arm64, and Linux x86_64 and arm64.
 
 ## Findings
 
