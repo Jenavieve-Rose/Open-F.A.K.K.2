@@ -57,7 +57,8 @@ case "$MODE" in
             -derivedDataPath "$DERIVED-analyze"
         # The game modules are not part of the app scheme. Their findings are
         # reviewed in docs/audit-phase3.md (S2); analysis reports, it does not fail.
-        for module in fgame cgame; do
+        # fakkded: the engine and engine/fakkcompat, which the app does not link yet
+        for module in fakkded fgame cgame; do
             xcodebuild analyze -project "$PROJECT" -scheme "$module" -destination "$DEST" \
                 -derivedDataPath "$DERIVED-analyze"
         done
