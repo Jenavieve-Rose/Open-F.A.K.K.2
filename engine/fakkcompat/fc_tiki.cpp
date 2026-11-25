@@ -21,6 +21,13 @@
 //
 // Handles are checked on every call: an index outside 1..MAX_MODELS-1, or one
 // whose configstring is empty, is counted and answered as "no model" (A4.2).
+//
+// The client game (chunk 6.1) names models differently: it registers a model
+// with the renderer and asks TIKI_GetHandle for a "tiki handle". Those are
+// numbered from kClientBase up, each naming a model file directly, and answer
+// with the .tik client commands rather than the server ones. Both kinds share
+// the loaded data; client handles last until cgame shuts down
+// (FC_ClearClientModels), server handles until the map changes.
 
 #include <algorithm>
 
@@ -68,8 +75,22 @@ std::string Lower( std::string s )
     return s;
 }
 
+// Client handles: model names by handle - kClientBase.
+constexpr int              kClientBase = 0x100000;
+std::vector<std::string>   g_clientNames;
+std::map<std::string, int> g_clientByName;   // lower-case name to handle
+
+bool IsClientHandle( int index )
+{
+    return index >= kClientBase;
+}
+
 const char *ConfigName( int index )
 {
+    if ( IsClientHandle( index ) ) {
+        const size_t slot = size_t( index - kClientBase );
+        return slot < g_clientNames.size() ? g_clientNames[ slot ].c_str() : nullptr;
+    }
     if ( index <= 0 || index >= MAX_MODELS ) {
         return nullptr;
     }
@@ -387,7 +408,10 @@ qboolean InitCommands( int modelindex, tiki_cmd_t *tiki_cmd )
 {
     tiki_cmd->num_cmds = 0;
     Model *m           = GetTiki( modelindex );
-    return m ? FillCommands( m->def.initServer, 0, true, tiki_cmd ) : qfalse;
+    if ( !m ) {
+        return qfalse;
+    }
+    return FillCommands( IsClientHandle( modelindex ) ? m->def.initClient : m->def.initServer, 0, true, tiki_cmd );
 }
 
 void CalculateBounds( int modelindex, float scale, vec3_t mins, vec3_t maxs )
@@ -540,14 +564,20 @@ int Anim_Flags( int modelindex, int animnum )
 qboolean Anim_HasCommands( int modelindex, int animnum )
 {
     const Anim *a = GetAnim( modelindex, animnum );
-    return ( a && !a->commands.empty() ) ? qtrue : qfalse;
+    if ( !a ) {
+        return qfalse;
+    }
+    return !( IsClientHandle( modelindex ) ? a->clientCommands : a->commands ).empty() ? qtrue : qfalse;
 }
 
 qboolean Frame_Commands( int modelindex, int animnum, int framenum, tiki_cmd_t *tiki_cmd )
 {
     tiki_cmd->num_cmds = 0;
     const Anim *a      = GetAnim( modelindex, animnum );
-    return a ? FillCommands( a->commands, framenum, false, tiki_cmd ) : qfalse;
+    if ( !a ) {
+        return qfalse;
+    }
+    return FillCommands( IsClientHandle( modelindex ) ? a->clientCommands : a->commands, framenum, false, tiki_cmd );
 }
 
 void Frame_Delta( int modelindex, int animnum, int framenum, vec3_t delta )
@@ -829,6 +859,122 @@ byte *SoundAmplitudes( const char *name, int *number_of_amplitudes )
     return it->second.empty() ? nullptr : it->second.data();
 }
 
+// --- client game queries (chunk 6.1) ---------------------------------------
+
+int Anim_CrossblendTime( int modelindex, int animnum )
+{
+    Model *m = nullptr;
+    if ( !GetAnim( modelindex, animnum, &m ) ) {
+        return 0;
+    }
+    const int ms = m->def.anims[ size_t( animnum ) ].crossblend;
+    return ms < 0 ? 0 : ms;
+}
+
+float Frame_Radius( int modelindex, int animnum, int framenum )
+{
+    vec3_t mins, maxs;
+    Frame_Bounds( modelindex, animnum, framenum, 1.0f, mins, maxs );
+    vec3_t big;
+    for ( int i = 0; i < 3; i++ ) {
+        big[ i ] = std::max( std::fabs( mins[ i ] ), std::fabs( maxs[ i ] ) );
+    }
+    return VectorLength( big );
+}
+
+orientation_t Tag_NamedOrientation( int modelindex, int anim, int frame, float scale, const char *tagName,
+                                    int *bone_tag, vec4_t *bone_quat )
+{
+    const int tag = Tag_NumForName( modelindex, tagName );
+    if ( tag < 0 ) {
+        return Identity();
+    }
+    return Tag_Orientation( modelindex, anim, frame, tag, scale, bone_tag, bone_quat );
+}
+
+namespace {
+
+// A channel sampled between two frames, as the renderer poses a refEntity
+// (engine/renderer/tr_tikidata.cpp, Channel): backlerp 0 is frame, 1 oldframe.
+bool LerpedSample( const Model &m, int anim, int frame, int oldframe, float backlerp, fakk::AnimSample &out )
+{
+    if ( anim < 0 || size_t( anim ) >= m.anims.size() || !m.anims[ size_t( anim ) ].ska ) {
+        return false;
+    }
+    const fakk::SkaAnim *ska = m.anims[ size_t( anim ) ].ska.get();
+    const int            n   = int( ska->frames.size() );
+    const float          f   = float( frame < 0 ? 0 : ( frame >= n ? n - 1 : frame ) );
+    const float          o   = float( oldframe < 0 ? 0 : ( oldframe >= n ? n - 1 : oldframe ) );
+    out.anim                 = ska;
+    out.time                 = ( f + ( o - f ) * backlerp ) * ska->frameTime;
+    out.loop                 = false;
+    return true;
+}
+
+fakk::AnimChannel LerpedChannel( const Model &m, int anim, int oldanim, int frame, int oldframe, float backlerp,
+                                 int cbAnim, int cbFrame, int cbOldFrame, float cbBacklerp, float cbLerp )
+{
+    fakk::AnimChannel ch;
+    if ( !LerpedSample( m, anim, frame, oldanim == anim ? oldframe : frame, backlerp, ch.to ) ) {
+        return ch;
+    }
+    if ( cbLerp >= 0.0f && cbLerp < 1.0f && LerpedSample( m, cbAnim, cbFrame, cbOldFrame, cbBacklerp, ch.from ) ) {
+        ch.blend = cbLerp;
+    } else {
+        ch.from  = fakk::AnimSample();
+        ch.blend = 1;
+    }
+    return ch;
+}
+
+void LerpOrientation( const orientation_t &from, const orientation_t &to, float frac, orientation_t &out )
+{
+    for ( int i = 0; i < 3; i++ ) {
+        out.origin[ i ] = from.origin[ i ] + ( to.origin[ i ] - from.origin[ i ] ) * frac;
+        for ( int j = 0; j < 3; j++ ) {
+            out.axis[ i ][ j ] = from.axis[ i ][ j ] + ( to.axis[ i ][ j ] - from.axis[ i ][ j ] ) * frac;
+        }
+        VectorNormalize( out.axis[ i ] );
+    }
+}
+
+} // namespace
+
+// A tag where the renderer draws it: the refEntity's frames, frame lerps,
+// cross-blends, torso and bone controllers, posed the way
+// engine/renderer/tr_tikidata.cpp poses the model for drawing.
+orientation_t Tag_LerpedOrientation( int modelindex, const refEntity_t *ent, int tagnum )
+{
+    Model *m = GetTiki( modelindex );
+    if ( !m || !ent ) {
+        return Identity();
+    }
+    if ( !m->skeletal ) {
+        const int     old  = ent->oldanim == ent->anim ? ent->oldframe : ent->frame;
+        orientation_t a    = TanTag( *m, ent->anim, old, tagnum, ent->scale );
+        orientation_t b    = TanTag( *m, ent->anim, ent->frame, tagnum, ent->scale );
+        orientation_t o    = Identity();
+        LerpOrientation( a, b, 1.0f - ent->backlerp, o );
+        return o;
+    }
+    fakk::PoseInput input;
+    if ( ent->uselegs || !ent->usetorso ) {
+        input.legs = LerpedChannel( *m, ent->anim, ent->oldanim, ent->frame, ent->oldframe, ent->backlerp,
+                                    ent->crossblend_anim, ent->crossblend_frame, ent->crossblend_oldframe,
+                                    ent->crossblend_backlerp, ent->crossblend_lerp );
+    }
+    if ( ent->usetorso ) {
+        input.torso = LerpedChannel( *m, ent->torso_anim, ent->torso_oldanim, ent->torso_frame, ent->torso_oldframe,
+                                     ent->torso_backlerp, ent->torso_crossblend_anim, ent->torso_crossblend_frame,
+                                     ent->torso_crossblend_oldframe, ent->torso_crossblend_backlerp,
+                                     ent->torso_crossblend_lerp );
+        if ( !input.legs.to.anim ) {
+            input.legs = input.torso;   // a torso animation alone poses the whole body
+        }
+    }
+    return SkeletalTag( *m, tagnum, ent->scale, ent->bone_tag, ent->bone_quat, input );
+}
+
 std::string DescribeModelFile( const char *name )
 {
     g_probe       = std::make_unique<Model>();
@@ -869,12 +1015,52 @@ extern "C" {
 
 void FC_ClearModels( void )
 {
-    for ( auto &entry : fc::g_models ) {
-        if ( entry.second.aliases ) {
-            Alias_ListDelete( entry.second.aliases );
+    // the server's handles only: the client game's last until it shuts down
+    for ( auto it = fc::g_models.begin(); it != fc::g_models.end(); ) {
+        if ( fc::IsClientHandle( it->first ) ) {
+            ++it;
+            continue;
         }
+        if ( it->second.aliases ) {
+            Alias_ListDelete( it->second.aliases );
+        }
+        it = fc::g_models.erase( it );   // the loaded data stays in g_loaded for later levels
     }
-    fc::g_models.clear();   // the loaded data stays in g_loaded for later levels
+}
+
+int FC_ClientTikiHandle( const char *name )
+{
+    if ( !name || !*name ) {
+        return -1;
+    }
+    const std::string key = fc::Lower( name );
+    if ( key.size() < 4 || key.compare( key.size() - 4, 4, ".tik" ) ) {
+        return -1;   // a brush model, sprite or other non-TIKI model
+    }
+    auto it = fc::g_clientByName.find( key );
+    if ( it != fc::g_clientByName.end() ) {
+        return it->second;
+    }
+    const int handle = fc::kClientBase + int( fc::g_clientNames.size() );
+    fc::g_clientNames.push_back( name );
+    fc::g_clientByName[ key ] = handle;
+    return fc::GetTiki( handle ) ? handle : -1;
+}
+
+void FC_ClearClientModels( void )
+{
+    for ( auto it = fc::g_models.begin(); it != fc::g_models.end(); ) {
+        if ( !fc::IsClientHandle( it->first ) ) {
+            ++it;
+            continue;
+        }
+        if ( it->second.aliases ) {
+            Alias_ListDelete( it->second.aliases );
+        }
+        it = fc::g_models.erase( it );
+    }
+    fc::g_clientNames.clear();
+    fc::g_clientByName.clear();
 }
 
 void FC_ModelChanged( int modelindex )

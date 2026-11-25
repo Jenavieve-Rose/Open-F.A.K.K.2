@@ -173,7 +173,8 @@ void LoadTikiModel(const std::string &asked, const TikiFileReader &reader, Loade
         if (!numFrames) {
             log("TIKI: " + name + ": animation " + def.alias + " (" + def.file + ") did not load");
         }
-        anim.commands = ResolveCommands(def.server, numFrames ? numFrames : 1, name, def.alias, log);
+        anim.commands       = ResolveCommands(def.server, numFrames ? numFrames : 1, name, def.alias, log);
+        anim.clientCommands = ResolveCommands(def.client, numFrames ? numFrames : 1, name, def.alias, log);
     }
 
     // Retail leaves out an animation whose file does not load, so the ones

@@ -36,9 +36,21 @@ Chunk 1.1 copied `code/qcommon`, `code/server`, `code/sys`, `code/sdl` and `code
 
 | File under `engine/` | Upstream file | Status | Lines changed |
 | --- | --- | --- | --- |
+| `client/cg_public.h` | — | new |  |
+| `client/cl_cgame.cpp` | `code/client/cl_cgame.cpp` | modified | +140 −785 |
+| `client/cl_input.cpp` | `code/client/cl_input.cpp` | modified | +58 −203 |
+| `client/cl_keys.cpp` | `code/client/cl_keys.cpp` | modified | +19 −55 |
+| `client/cl_main.cpp` | `code/client/cl_main.cpp` | modified | +975 −4556 |
+| `client/cl_net_chan.cpp` | `code/client/cl_net_chan.cpp` | modified | +4 −107 |
+| `client/cl_parse.cpp` | `code/client/cl_parse.cpp` | modified | +38 −502 |
 | `client/cl_renderer.c` | — | new |  |
 | `client/cl_renderer.h` | — | new |  |
+| `client/cl_scrn.cpp` | `code/client/cl_scrn.cpp` | modified | +58 −373 |
+| `client/cl_ui.h` | `code/client/cl_ui.h` | modified | +49 −139 |
+| `client/cl_ui_stub.cpp` | — | new |  |
+| `client/client.h` | `code/client/client.h` | modified | +59 −451 |
 | `client/keycodes.h` | `code/client/keycodes.h` | unchanged |  |
+| `client/keys.h` | `code/client/keys.h` | modified | +4 −0 |
 | `null/null_client.c` | `code/null/null_client.c` | modified | +5 −23 |
 | `null/null_cm.c` | `code/null/null_cm.c` | unchanged |  |
 | `null/null_input.c` | `code/null/null_input.c` | modified | +2 −1 |
@@ -60,7 +72,7 @@ Chunk 1.1 copied `code/qcommon`, `code/server`, `code/sys`, `code/sdl` and `code
 | `qcommon/cm_trace.c` | `code/qcommon/cm_trace.c` | modified | +10 −17 |
 | `qcommon/cm_trace_obfuscation.cpp` | `code/qcommon/cm_trace_obfuscation.cpp` | unchanged |  |
 | `qcommon/cmd.c` | `code/qcommon/cmd.c` | unchanged |  |
-| `qcommon/common.c` | `code/qcommon/common.c` | modified | +44 −355 |
+| `qcommon/common.c` | `code/qcommon/common.c` | modified | +45 −364 |
 | `qcommon/crc.c` | `code/qcommon/crc.c` | unchanged |  |
 | `qcommon/crc.h` | `code/qcommon/crc.h` | unchanged |  |
 | `qcommon/cvar.c` | `code/qcommon/cvar.c` | modified | +3 −10 |
@@ -70,14 +82,14 @@ Chunk 1.1 copied `code/qcommon`, `code/server`, `code/sys`, `code/sdl` and `code
 | `qcommon/ioapi.h` | `code/qcommon/ioapi.h` | unchanged |  |
 | `qcommon/md4.c` | `code/qcommon/md4.c` | unchanged |  |
 | `qcommon/md5.c` | `code/qcommon/md5.c` | modified | +2 −2 |
-| `qcommon/memory.c` | `code/qcommon/memory.c` | modified | +145 −34 |
+| `qcommon/memory.c` | `code/qcommon/memory.c` | modified | +145 −43 |
 | `qcommon/msg.cpp` | `code/qcommon/msg.cpp` | modified | +604 −3070 |
 | `qcommon/net_chan.c` | `code/qcommon/net_chan.c` | modified | +11 −22 |
 | `qcommon/net_ip.c` | `code/qcommon/net_ip.c` | modified | +12 −12 |
 | `qcommon/q_math.c` | `code/qcommon/q_math.c` | modified | +9 −79 |
 | `qcommon/q_platform.h` | `code/qcommon/q_platform.h` | modified | +4 −49 |
 | `qcommon/q_shared.c` | `code/qcommon/q_shared.c` | modified | +10 −69 |
-| `qcommon/q_shared.h` | `code/qcommon/q_shared.h` | modified | +124 −285 |
+| `qcommon/q_shared.h` | `code/qcommon/q_shared.h` | modified | +2161 −2321 |
 | `qcommon/q_version.h` | `code/qcommon/q_version.h` | modified | +5 −3 |
 | `qcommon/qcommon.h` | `code/qcommon/qcommon.h` | modified | +53 −174 |
 | `qcommon/qfiles.h` | `code/qcommon/qfiles.h` | modified | +1 −29 |
@@ -91,10 +103,10 @@ Chunk 1.1 copied `code/qcommon`, `code/server`, `code/sys`, `code/sdl` and `code
 | `sdl/sdl_snd.c` | `code/sdl/sdl_snd.c` | modified | +61 −225 |
 | `sdl/sdl_window.c` | — | new |  |
 | `sdl/sdl_window.h` | — | new |  |
-| `server/bg_public.h` | `code/fgame/bg_public.h` | modified | +35 −834 |
+| `server/bg_public.h` | `code/fgame/bg_public.h` | modified | +38 −833 |
 | `server/g_public.h` | `code/fgame/g_public.h` | modified | +17 −957 |
-| `server/server.h` | `code/server/server.h` | modified | +45 −112 |
-| `server/sv_ccmds.c` | `code/server/sv_ccmds.c` | modified | +11 −1182 |
+| `server/server.h` | `code/server/server.h` | modified | +45 −118 |
+| `server/sv_ccmds.c` | `code/server/sv_ccmds.c` | modified | +11 −1184 |
 | `server/sv_client.c` | `code/server/sv_client.c` | modified | +41 −502 |
 | `server/sv_game.c` | `code/server/sv_game.c` | modified | +44 −1024 |
 | `server/sv_init.c` | `code/server/sv_init.c` | modified | +18 −739 |
@@ -110,9 +122,10 @@ Chunk 1.1 copied `code/qcommon`, `code/server`, `code/sys`, `code/sdl` and `code
 | `sys/con_win32.c` | `code/sys/con_win32.c` | modified | +8 −3 |
 | `sys/fakkded_main.c` | — | new |  |
 | `sys/new/sys_local_new.h` | `code/sys/new/sys_local_new.h` | modified | +5 −8 |
-| `sys/new/sys_main_new.c` | `code/sys/new/sys_main_new.c` | modified | +74 −30 |
+| `sys/new/sys_main_new.c` | `code/sys/new/sys_main_new.c` | modified | +82 −31 |
 | `sys/new/sys_unix_new.c` | `code/sys/new/sys_unix_new.c` | modified | +3 −3 |
 | `sys/new/sys_win32_new.c` | `code/sys/new/sys_win32_new.c` | unchanged |  |
+| `sys/openfakk2_main.c` | — | new |  |
 | `sys/sys_loadlib.h` | `code/sys/sys_loadlib.h` | modified | +7 −12 |
 | `sys/sys_local.h` | `code/sys/sys_local.h` | modified | +12 −16 |
 | `sys/sys_main.c` | `code/sys/sys_main.c` | modified | +49 −174 |
@@ -166,12 +179,12 @@ Chunk 5.2 copied Quake3e's Vulkan renderer (`code/renderervk` at the commit abov
 | `renderer/tr_image.c` | `quake3e/code/renderervk/tr_image.c` | modified | +85 −435 |
 | `renderer/tr_imagefile.cpp` | — | new |  |
 | `renderer/tr_imagefile.h` | — | new |  |
-| `renderer/tr_init.c` | `quake3e/code/renderervk/tr_init.c` | modified | +145 −899 |
+| `renderer/tr_init.c` | `quake3e/code/renderervk/tr_init.c` | modified | +146 −899 |
 | `renderer/tr_light.c` | `quake3e/code/renderervk/tr_light.c` | unchanged |  |
-| `renderer/tr_local.h` | `quake3e/code/renderervk/tr_local.h` | modified | +163 −144 |
+| `renderer/tr_local.h` | `quake3e/code/renderervk/tr_local.h` | modified | +164 −144 |
 | `renderer/tr_main.c` | `quake3e/code/renderervk/tr_main.c` | modified | +100 −25 |
 | `renderer/tr_marks.c` | `quake3e/code/renderervk/tr_marks.c` | modified | +1 −1 |
-| `renderer/tr_model.c` | `quake3e/code/renderervk/tr_model.c` | modified | +395 −961 |
+| `renderer/tr_model.c` | `quake3e/code/renderervk/tr_model.c` | modified | +409 −959 |
 | `renderer/tr_noise.c` | `openmohaa/code/renderercommon/tr_noise.c` | unchanged |  |
 | `renderer/tr_pipelines.c` | — | new |  |
 | `renderer/tr_public.h` | — | new |  |

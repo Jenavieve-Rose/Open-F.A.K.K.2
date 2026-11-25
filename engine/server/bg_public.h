@@ -35,6 +35,10 @@
 #define CS_LOCATIONS		( CS_AMMO + MAX_AMMO )
 #define CS_MAX				( CS_LOCATIONS + MAX_LOCATIONS )
 
+/* playerState_t stats the client reads (Ritual bg_public.h, playerstat_t):
+ * set while a cinematic runs, so escape sends "skipcinematic" */
+#define STAT_CINEMATIC		14
+
 /* playerState_t pm_flags the server reads (Ritual bg_public.h) */
 #define PMF_CAMERA_VIEW		( 1<<8 )	/* use camera view instead of ps view */
 

@@ -24,6 +24,13 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 
 #include "../sys_loadlib.h"
 
+#ifndef DEDICATED
+#  include <SDL3/SDL.h>
+
+// the last clipboard text Sys_GetWholeClipboard handed out
+static char *clipboard_text;
+#endif
+
 
 
 
@@ -156,7 +163,7 @@ const char* Sys_GetWholeClipboard(void)
                 clipboard_text = NULL;
             }
 
-            data = clipboard_text = Z_Malloc(bufsize);
+            data = clipboard_text = Z_Malloc((int)bufsize);
             // Changed in OPM:
             // original game skips the Windows-specific '\r' (carriage return) char here!
             Q_strncpyz(data, cliptext, bufsize);

@@ -994,6 +994,7 @@ void		R_ModelInit (void);
 model_t		*R_GetModelByHandle( qhandle_t hModel );
 void		R_ModelBounds( qhandle_t handle, vec3_t mins, vec3_t maxs );
 float		R_ModelRadius( qhandle_t handle );
+const char	*R_ModelName( qhandle_t handle );
 void		R_ModelShutdown( void );
 
 // tr_vbo.c: the world's static geometry

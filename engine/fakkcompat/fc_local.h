@@ -56,6 +56,12 @@ orientation_t Tag_OrientationEx( int modelindex, int anim, int frame, int num, f
                                  qboolean uselegs, qboolean usetorso, int torso_anim, int torso_frame,
                                  int torso_crossblend_anim, int torso_crossblend_frame, float torso_crossblend_lerp );
 
+// The client game's model queries (chunk 6.1).
+int           Anim_CrossblendTime( int modelindex, int animnum );
+float         Frame_Radius( int modelindex, int animnum, int framenum );
+orientation_t Tag_NamedOrientation( int modelindex, int anim, int frame, float scale, const char *tagName,
+                                    int *bone_tag, vec4_t *bone_quat );
+orientation_t Tag_LerpedOrientation( int modelindex, const refEntity_t *ent, int tagnum );
 // Per-model alias lists (fc_alias.c holds the list code).
 qboolean    Alias_Add( int modelindex, const char *alias, const char *name, const char *parameters );
 const char *Alias_FindRandom( int modelindex, const char *alias );

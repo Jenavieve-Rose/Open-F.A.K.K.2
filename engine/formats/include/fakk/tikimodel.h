@@ -28,6 +28,9 @@ struct TikiAnimData {
     // The .tik server commands with "first", "last" and "end" resolved
     // against the frame count (openmohaa's TIKI_FixFrameNum).
     std::vector<TikiCommand> commands;
+    // The client frame commands, resolved the same way (cgame's
+    // Frame_Commands, chunk 6.1).
+    std::vector<TikiCommand> clientCommands;
 
     int numFrames() const;
 };

@@ -93,6 +93,15 @@ std::string ReleaseFakkview()
         XCTSkip("fakkview is not built (cmake/Renderer.cmake)");                                                   \
     }
 
+// The fly-through tests (T5.6, T5.7, T5.15, T5.16) fly the camera through
+// every retail map and take most of the suite's time. They run only when
+// FAKK2_RUN_FLYTHROUGHS=1; phase 5's gate recorded them, and later phases
+// leave them out unless asked.
+#define FAKK_REQUIRE_FLYTHROUGHS()                                                                                 \
+    if (EnvInt("FAKK2_RUN_FLYTHROUGHS", 0) != 1) {                                                                 \
+        XCTSkip("fly-through tests run only with FAKK2_RUN_FLYTHROUGHS=1");                                        \
+    }
+
 // A home folder with fakk/, and the example maps in fakk/maps when wanted.
 std::string MakeHome(const char *label, bool exampleMaps = false)
 {
@@ -590,6 +599,7 @@ std::vector<std::string> RetailMaps()
 
 void FlyThroughs(const char *backEnd)
 {
+    FAKK_REQUIRE_FLYTHROUGHS();
     FAKK_REQUIRE_FAKKVIEW();
     FAKK_REQUIRE_RETAIL_DATA(dataDir);
     (void)dataDir;
@@ -720,6 +730,7 @@ FAKK_TEST(RendererTests, testValidationOverFlyThroughs) { FlyThroughs("vulkan");
 
 FAKK_TEST(RendererTests, testSpeedTarget) // T5.7
 {
+    FAKK_REQUIRE_FLYTHROUGHS();
     FAKK_REQUIRE_FAKKVIEW();
     FAKK_REQUIRE_RETAIL_DATA(dataDir);
     (void)dataDir;
@@ -849,6 +860,7 @@ FAKK_TEST(RendererTests, testMetalEveryRetailShaderGetsItsPipelines) { AllShader
 // MoltenVK on the heaviest map (within 3%, the runs' own spread).
 FAKK_TEST(RendererTests, testMetalSpeed)
 {
+    FAKK_REQUIRE_FLYTHROUGHS();
     FAKK_REQUIRE_FAKKVIEW();
     FAKK_REQUIRE_RETAIL_DATA(dataDir);
     (void)dataDir;

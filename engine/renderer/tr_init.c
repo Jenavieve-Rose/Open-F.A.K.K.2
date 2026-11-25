@@ -1335,6 +1335,7 @@ refexport_t *GetRefAPI( int apiVersion, refimport_t *rimp, rbKind_t kind ) {
 	re.MarkFragments = R_MarkFragments;
 	re.ModelBounds = R_ModelBounds;
 	re.ModelRadius = R_ModelRadius;
+	re.ModelName = R_ModelName;
 	re.ModelAnimNumForName = R_ModelAnimNumForName;
 	re.ModelAnimNumFrames = R_ModelAnimNumFrames;
 	re.GetEntityToken = RE_GetEntityToken;

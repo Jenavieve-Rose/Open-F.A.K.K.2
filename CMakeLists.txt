@@ -221,6 +221,7 @@ endif()
 
 if(FAKK2_BUILD_SDL)
     include(cmake/Renderer.cmake)
+    include(cmake/Client.cmake)
 endif()
 
 # ---------------------------------------------------------------------------
@@ -243,12 +244,18 @@ if(FAKK2_BUILD_TESTS)
     fakk2_test_warnings(fakktests)
     # Suite T5 (RendererTests) opens windows and needs a GPU: CTest's
     # "renderer" test, where fakkview is built (cmake/Renderer.cmake)
-    add_test(NAME unit COMMAND fakktests -RendererTests)
+    add_test(NAME unit COMMAND fakktests -RendererTests -ClientTests)
     set_tests_properties(unit PROPERTIES TIMEOUT 1800)
     if(TARGET fakkview)
         add_dependencies(fakktests fakkview)
         add_test(NAME renderer COMMAND fakktests RendererTests)
         set_tests_properties(renderer PROPERTIES TIMEOUT 14400 LABELS "window;gpu")
+    endif()
+    # Suite T6 (ClientTests) runs the game itself, with a window
+    if(TARGET openfakk2)
+        add_dependencies(fakktests openfakk2)
+        add_test(NAME client COMMAND fakktests ClientTests)
+        set_tests_properties(client PROPERTIES TIMEOUT 3600 LABELS "window;gpu")
     endif()
     # T2.16, headless part: fakkded boots to its console and quits. A
     # synthetic data folder (one default.cfg, no retail bytes) stands in for

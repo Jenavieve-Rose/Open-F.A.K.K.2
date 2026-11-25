@@ -19,6 +19,7 @@
 #pragma warning(disable : 4244 4267)
 #endif
 #include "../qcommon/q_shared.h"
+#include "../../game/cgame/tr_types.h"
 #include "../qcommon/qcommon.h"
 #ifdef __cplusplus
 extern "C" {

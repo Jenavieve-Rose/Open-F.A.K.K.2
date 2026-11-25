@@ -354,6 +354,22 @@ int R_ModelAnimNumFrames( qhandle_t handle, int anim ) {
 
 /*
 ====================
+R_ModelName
+
+The file a model handle was registered from, or NULL for an unused handle
+(Open-F.A.K.K.2, chunk 6.1: cgame's TIKI_GetHandle names models by file).
+====================
+*/
+const char *R_ModelName( qhandle_t handle ) {
+	if ( handle < 1 || handle >= tr.numModels ) {
+		return NULL;
+	}
+	return tr.models[handle]->name;
+}
+
+
+/*
+====================
 R_ModelRadius
 ====================
 */

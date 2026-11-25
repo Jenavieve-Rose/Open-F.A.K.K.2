@@ -55,6 +55,17 @@ int FC_SavedLevelTime( const char *qpath );
 // in bounds (engine/formats ParseLevelSave). Otherwise false, with the reason.
 qboolean FC_CheckLevelArchive( const char *qpath, char *why, int whySize );
 
+/* The client game (chunk 6.1): its version 3 import table, filled once and
+ * valid for the process; the tiki handle for a model file name (TIKI_GetHandle:
+ * -1 for anything but a .tik); and forgetting those handles when cgame shuts
+ * down. */
+void *FC_CGameImports( void );
+int FC_NumCGameImports( void );
+int FC_NumFilledCGameImports( void );
+void FC_PrintCGameImportCalls( void );
+int FC_ClientTikiHandle( const char *name );
+void FC_ClearClientModels( void );
+
 /* Validation the model table does on every handle the game passes (A4.2):
  * the number of stale or out-of-range handles seen so far. */
 int FC_BadHandleCount( void );

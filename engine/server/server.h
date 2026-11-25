@@ -27,9 +27,6 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include "../qcommon/qcommon.h"
 #include "bg_public.h"
 #include "g_public.h"
-#ifndef DEDICATED
-#  include "../client/snd_local.h"
-#endif
 
 //=============================================================================
 
@@ -272,9 +269,6 @@ typedef struct {
 	int				tm_loopcount;
 	int				tm_offset;
 
-#ifndef DEDICATED
-	soundsystemsavegame_t	soundSystem;
-#endif
 	// Added in 2.0
 	netprofclient_t netprofile;
 } serverStatic_t;

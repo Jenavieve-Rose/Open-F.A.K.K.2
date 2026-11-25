@@ -100,6 +100,8 @@ typedef struct {
                           vec3_t pointBuffer, int maxFragments, markFragment_t *fragmentBuffer );
     void (*ModelBounds)( qhandle_t model, vec3_t mins, vec3_t maxs );
     float (*ModelRadius)( qhandle_t model );
+    /* the file a model was registered from, NULL for an unused handle */
+    const char *(*ModelName)( qhandle_t model );
     /* Open-F.A.K.K.2: a TIKI model's animations, for hosts that pose models
        without the game (fakkview): the index of an alias (-1 if none), and
        an animation's frame count (-1 past the last animation) */

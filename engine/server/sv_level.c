@@ -466,6 +466,14 @@ static qboolean SV_SpawnLevel( const char *server, spawnMode_t mode, const char 
 	gameClients = sv.gameClients;
 	gameClientSize = sv.gameClientSize;
 
+#ifndef DEDICATED
+	// the game itself (phase 6): CL_MapLoading connects the local client to
+	// this server, and the client's hunk users (cgame, the renderer's world)
+	// let go before the hunk is cleared; they start again from the gamestate
+	CL_MapLoading( qtrue, mapname );
+	CL_ShutdownAll( qfalse );
+#endif
+
 	Hunk_Clear();
 	FC_ClearModels();
 	CM_LoadMap( filename, qfalse, &checksum );
