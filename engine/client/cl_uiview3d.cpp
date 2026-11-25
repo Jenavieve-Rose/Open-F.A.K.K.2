@@ -141,6 +141,9 @@ void View3D::Draw2D(void)
 
 void View3D::CenterPrint(void)
 {
+    // FAKK2 laid its prints out for 640 by 480: the text grows with the
+    // screen's height, as the positions already do
+    const float printScale[2] = {uid.vidHeight / 480.f, uid.vidHeight / 480.f};
     float       alpha;
     const char *p;
     qhandle_t   mat;
@@ -173,14 +176,14 @@ void View3D::CenterPrint(void)
             m_iFontAlignmentHorizontal,
             m_iFontAlignmentVertical,
             p,
-            getVirtualScale()
+            printScale
         );
 
         m_font->setColor(UColor(1, 1, 1, alpha));
 
         frame = getClientFrame();
 
-        m_font->PrintJustified(frame, m_iFontAlignmentHorizontal, m_iFontAlignmentVertical, p, getVirtualScale());
+        m_font->PrintJustified(frame, m_iFontAlignmentHorizontal, m_iFontAlignmentVertical, p, printScale);
 
         m_font->setColor(UBlack);
     } else if ((mat = m_print_mat->GetMaterial())) {
@@ -205,6 +208,9 @@ void View3D::CenterPrint(void)
 
 void View3D::LocationPrint(void)
 {
+    // FAKK2 laid its prints out for 640 by 480: the text grows with the
+    // screen's height, as the positions already do
+    const float printScale[2] = {uid.vidHeight / 480.f, uid.vidHeight / 480.f};
     fonthorzjustify_t horiz;
     fontvertjustify_t vert;
     int               x, y;
@@ -232,7 +238,7 @@ void View3D::LocationPrint(void)
     alpha = Q_clamp_float(alpha, 0, 1);
 
     x = m_x_coord / 640.f * m_screenframe.size.width;
-    y = (480 - m_font->getHeight(getHighResScale()) - m_y_coord) / 480.f * m_screenframe.size.height;
+    y = (480 - m_font->getHeight() - m_y_coord) / 480.f * m_screenframe.size.height;
 
     if (m_x_coord == -1) {
         horiz = FONT_JUSTHORZ_CENTER;
@@ -251,7 +257,7 @@ void View3D::LocationPrint(void)
         horiz,
         vert,
         p,
-        getVirtualScale()
+        printScale
     );
 
     m_font->setColor(UColor(1, 1, 1, alpha));
@@ -262,7 +268,7 @@ void View3D::LocationPrint(void)
         horiz,
         vert,
         p,
-        getVirtualScale()
+        printScale
     );
 
     m_font->setColor(UBlack);

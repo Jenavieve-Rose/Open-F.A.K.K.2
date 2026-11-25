@@ -72,30 +72,32 @@ public:
     int                barheight;
     int                baroffsetY;
     int                baroffsetX;
-    float              modelWindowX;
-    float              modelWindowY;
-    float              modelWindowWidth;
-    float              modelWindowHeight;
-    bool               selShaderOnTop;
-    bool               checkammo;
+    float              modelWindowX = 0.0f;
+    float              modelWindowY = 0.0f;
+    float              modelWindowWidth  = 1.0f;
+    float              modelWindowHeight = 1.0f;
+    bool               selShaderOnTop = false;
+    bool               checkammo      = false;
     str                command;
     inv_hudangles_type anglesType;
     item_properties_t  hudprops;
     item_properties_t  invprops;
-    UIReggedMaterial  *bgshader;
-    UIReggedMaterial  *barshader;
-    UIReggedMaterial  *selshader;
+    UIReggedMaterial  *bgshader = nullptr;
+    UIReggedMaterial  *barshader = nullptr;
+    UIReggedMaterial  *selshader = nullptr;
 };
 
 class inventory_type_t
 {
 public:
+    // Open-F.A.K.K.2: a type with no button, hover or selected shader in
+    // global/inventory.scr has none (openmohaa left these unset)
     str                           name;
-    bool                          bg_tile;
-    UIReggedMaterial             *texture;
-    UIReggedMaterial             *bg;
-    UIReggedMaterial             *hoverTexture;
-    UIReggedMaterial             *selTexture;
+    bool                          bg_tile      = false;
+    UIReggedMaterial             *texture      = nullptr;
+    UIReggedMaterial             *bg           = nullptr;
+    UIReggedMaterial             *hoverTexture = nullptr;
+    UIReggedMaterial             *selTexture   = nullptr;
     Container<inventory_item_t *> items;
 
     int IndexOfItemPtr(inventory_item_t *item);

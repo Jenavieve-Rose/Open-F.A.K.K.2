@@ -478,8 +478,10 @@ void *Hunk_Alloc( int size, ha_pref preference ) {
 			size, mem_tagBytes[ TAG_STATIC ], hunk_budget );
 	}
 
-	ptr = Z_TagMalloc( size, TAG_STATIC );
-	if( ptr ) {
+	// a zero-size request is valid (Quake 3's hunk returned a pointer for
+	// it; the renderer asks for empty lumps): give it one byte
+	ptr = Z_TagMalloc( size > 0 ? size : 1, TAG_STATIC );
+	if( ptr && size > 0 ) {
 		memset( ptr, 0, size );
 	}
 

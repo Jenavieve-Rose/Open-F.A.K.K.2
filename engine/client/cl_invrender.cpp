@@ -223,7 +223,7 @@ bool CL_DoIHaveThisItem(const char *name)
 
 static void ProcessType(inventory_type_t *type)
 {
-    for (int i = 1; i < type->items.NumObjects(); i++) {
+    for (int i = 1; i <= type->items.NumObjects(); i++) {
         const inventory_item_t *item = type->items.ObjectAt(i);
 
         if (!CL_DoIHaveThisItem(item->name)) {
@@ -232,8 +232,46 @@ static void ProcessType(inventory_type_t *type)
     }
 }
 
+// The inventory the screen shows: the loaded one (client_inv, from
+// global/inventory.scr) with only what Julie carries. Open-F.A.K.K.2: the
+// copy is made here each time; openmohaa never filled it, MOHAA having no
+// inventory screen.
 static void ProcessInventory()
 {
+    for (int i = 1; i <= s_processed_inv.types.NumObjects(); i++) {
+        delete s_processed_inv.types.ObjectAt(i);
+    }
+    s_processed_inv.types.ClearObjectList();
+
+    // in pixels: global/inventory.scr is laid out on the menus' grid
+    // (cl_ui.cpp UI_SetMenuScale) and scales as they do
+    s_processed_inv.typewidth   = (int)(client_inv.typewidth * uid.scaleRes[1]);
+    s_processed_inv.typeheight  = (int)(client_inv.typeheight * uid.scaleRes[1]);
+    s_processed_inv.horizoffset = (int)(client_inv.horizoffset * uid.scaleRes[1]);
+    s_processed_inv.vertoffset  = (int)(client_inv.vertoffset * uid.scaleRes[1]);
+    s_processed_inv.align       = client_inv.align;
+    s_processed_inv.cascade     = client_inv.cascade;
+    s_processed_inv.selectsound = client_inv.selectsound;
+    s_processed_inv.rejectsound = client_inv.rejectsound;
+    s_processed_inv.changesound = client_inv.changesound;
+    for (int i = 1; i <= client_inv.types.NumObjects(); i++) {
+        // the items themselves stay client_inv's (a Container copies
+        // shallowly, so the list is built item by item)
+        const inventory_type_t *from = client_inv.types.ObjectAt(i);
+        inventory_type_t       *type = new inventory_type_t;
+
+        type->name         = from->name;
+        type->bg_tile      = from->bg_tile;
+        type->texture      = from->texture;
+        type->bg           = from->bg;
+        type->hoverTexture = from->hoverTexture;
+        type->selTexture   = from->selTexture;
+        for (int j = 1; j <= from->items.NumObjects(); j++) {
+            type->items.AddObject(from->items.ObjectAt(j));
+        }
+        s_processed_inv.types.AddObject(type);
+    }
+
     for (int i = 1; i <= s_processed_inv.types.NumObjects(); i++) {
         inventory_type_t *type = s_processed_inv.types.ObjectAt(i);
 
@@ -303,22 +341,22 @@ void UI_DoInventory(qboolean activate_mouse)
     s_main_inv = new FakkInventory();
     s_main_inv->setInventory(&s_processed_inv);
 
-    if (client_inv.align == INV_ALIGN_RIGHT) {
+    if (s_processed_inv.align == INV_ALIGN_RIGHT) {
         s_main_inv->InitFrame(
             NULL,
-            client_inv.horizoffset + uid.vidWidth - client_inv.typewidth,
-            client_inv.vertoffset,
-            client_inv.typewidth,
-            client_inv.typeheight * client_inv.types.NumObjects(),
+            s_processed_inv.horizoffset + uid.vidWidth - s_processed_inv.typewidth,
+            s_processed_inv.vertoffset,
+            s_processed_inv.typewidth,
+            s_processed_inv.typeheight * s_processed_inv.types.NumObjects(),
             0
         );
-    } else if (client_inv.align == INV_ALIGN_LEFT) {
+    } else if (s_processed_inv.align == INV_ALIGN_LEFT) {
         s_main_inv->InitFrame(
             NULL,
-            client_inv.horizoffset,
-            client_inv.vertoffset,
-            client_inv.typewidth,
-            client_inv.typeheight * client_inv.types.NumObjects(),
+            s_processed_inv.horizoffset,
+            s_processed_inv.vertoffset,
+            s_processed_inv.typewidth,
+            s_processed_inv.typeheight * s_processed_inv.types.NumObjects(),
             0
         );
     }
@@ -350,7 +388,7 @@ FakkInventory::FakkInventory()
 {
     m_currenttype = NULL;
     AllowActivate(false);
-    UIWidget::setBackgroundColor(UColor(), true);
+    UIWidget::setBackgroundColor(UClear, true); // see-through (UColor() is opaque black)
 }
 
 FakkInventory::~FakkInventory()
@@ -518,8 +556,10 @@ void FakkInventory::VerifyTypeUp(inventory_type_t *t, qboolean warpmouse)
     PostEvent(new Event(FakkInventory_Timeout), 5);
 
     if (m_currenttype != t) {
-        if (m_currenttype) {
-            delete m_currenttype;
+        // Open-F.A.K.K.2: the previous type's item list goes (openmohaa
+        // deleted the type itself, which the inventory still holds)
+        if (m_currentlist) {
+            delete m_currentlist;
         }
 
         m_currenttype = t;
@@ -566,7 +606,10 @@ void FakkInventory::WarpTo(int slotnum)
     for (i = slotnum; i > 0 && i <= m_inv->types.NumObjects(); i++) {
         inventory_type_t *t = m_inv->types.ObjectAt(i);
         if (t) {
+            // the first type from the slot on (openmohaa went on through
+            // every later one, ending on the last)
             VerifyTypeUp(t, true);
+            return;
         }
     }
 }
@@ -753,7 +796,7 @@ FakkItemList::FakkItemList()
     m_hoveritem    = NULL;
     m_lastmenuitem = NULL;
     m_parent       = NULL;
-    UIWidget::setBackgroundColor(UColor(), true);
+    UIWidget::setBackgroundColor(UClear, true); // see-through (UColor() is opaque black)
 }
 
 FakkItemList::~FakkItemList() {}
@@ -766,11 +809,11 @@ void FakkItemList::Create(float x, float y, FakkInventory *parent)
 
     for (i = 1; i <= type->items.NumObjects(); i++) {
         inventory_item_t *item = type->items.ObjectAt(i);
-        if (maxWidth <= item->width) {
-            maxWidth = item->width;
+        if (maxWidth <= item->width * uid.scaleRes[1]) {
+            maxWidth = item->width * uid.scaleRes[1];
         }
 
-        rect.size.height += item->height;
+        rect.size.height += item->height * uid.scaleRes[1];
     }
 
     if (client_inv.cascade == INV_CASCADE_RIGHT) {
@@ -785,9 +828,10 @@ void FakkItemList::Create(float x, float y, FakkInventory *parent)
         rect.size.width = maxWidth;
 
         InitFrame(NULL, rect, 0);
+    } else {
+        Com_DPrintf("FakkItemList::Create : Invalid cascade for inventory list\n");
     }
 
-    Com_DPrintf("FakkItemList::Create : Invalid cascade for inventory list\n");
     if (parent) {
         m_parent = parent;
     }
@@ -808,7 +852,121 @@ bool FakkItemList::HasAnyItems(void)
     return false;
 }
 
-void FakkItemList::Draw(void) {}
+// Open-F.A.K.K.2 (chunk 6.4): openmohaa left this empty, MOHAA having no
+// inventory screen. Each item of the type, top to bottom, in its
+// global/inventory.scr size: its background, its model in its model window
+// (invprops: model, angles, offset, bob or spin), its ammo bar, and the
+// selected shader on the item under the cursor or chosen by key.
+void FakkItemList::Draw(void)
+{
+    float     total = 0;
+    float     top   = 0;
+    float     scale;
+    UIPoint2D mouse = getLocalPoint(UIPoint2D(uid.mouseX, uid.mouseY));
+
+    if (!type) {
+        return;
+    }
+    for (int i = 1; i <= type->items.NumObjects(); i++) {
+        total += type->items.ObjectAt(i)->height;
+    }
+    // the list's frame holds the items' grid heights, scaled
+    scale = total > 0 ? m_frame.size.height / total : 1.0f;
+
+    for (int i = 1; i <= type->items.NumObjects(); i++) {
+        inventory_item_t *item = type->items.ObjectAt(i);
+        const float       w    = item->width * scale;
+        const float       h    = item->height * scale;
+        const bool        over = mouse.x >= 0 && mouse.x < w && mouse.y >= top && mouse.y < top + h;
+
+        if (over) {
+            m_hoveritem = item;
+            m_hovertop  = top;
+        }
+        const bool selected = item == m_hoveritem;
+
+        uii.Rend_SetColor(UWhite);
+        if (item->bgshader) {
+            uii.Rend_DrawPicStretched(0, top, w, h, 0, 0, 1, 1, item->bgshader->GetMaterial());
+        }
+        if (selected && item->selshader && !item->selShaderOnTop) {
+            uii.Rend_DrawPicStretched(0, top, w, h, 0, 0, 1, 1, item->selshader->GetMaterial());
+        }
+
+        // the ammo bar, filling with what is left
+        if (item->barshader && item->ammoname.length()) {
+            int ammo, maxAmmo;
+
+            CL_AmmoCount(item->ammoname, &ammo, &maxAmmo);
+            if (maxAmmo > 0) {
+                const float frac = Q_clamp_float((float)ammo / maxAmmo, 0, 1);
+                const float bh   = item->barheight * scale;
+
+                uii.Rend_DrawPicStretched(
+                    item->baroffsetX * scale,
+                    top + item->baroffsetY * scale + bh * (1 - frac),
+                    item->barwidth * scale,
+                    bh * frac,
+                    0,
+                    1 - frac,
+                    1,
+                    1,
+                    item->barshader->GetMaterial()
+                );
+            }
+        }
+
+        if (selected && item->selshader && item->selShaderOnTop) {
+            uii.Rend_DrawPicStretched(0, top, w, h, 0, 0, 1, 1, item->selshader->GetMaterial());
+        }
+
+        // the model, last, in its window of the item
+        if (item->invprops.model.length()) {
+            const qhandle_t handle = re->RegisterModel(item->invprops.model);
+
+            if (handle) {
+                vec3_t      mins, maxs, origin, angles, offset, rotateoffset;
+                vec3_t      color = {1, 1, 1};
+                const float frac  = uid.time / 600.0f;
+                float       size;
+
+                re->ModelBounds(handle, mins, maxs);
+                size = Q_max(Q_max(maxs[0] - mins[0], maxs[1] - mins[1]), maxs[2] - mins[2]);
+                origin[0] = size * item->invprops.scale * 0.5f / 0.268f;
+                origin[1] = (mins[1] + maxs[1]) * 0.5f;
+                origin[2] = (mins[2] + maxs[2]) * -0.5f;
+
+                VectorCopy(item->invprops.angles, angles);
+                for (int axis = 0; axis < 3; axis++) {
+                    if (item->invprops.move == INV_MOVE_BOB) {
+                        angles[axis] += sin(frac) * item->invprops.angledeltas[axis];
+                    } else if (item->invprops.move == INV_MOVE_SPIN) {
+                        angles[axis] += frac * item->invprops.angledeltas[axis];
+                    }
+                }
+                VectorCopy(item->invprops.offset, offset);
+                VectorCopy(item->invprops.rotateoffset, rotateoffset);
+
+                CL_Draw3DModel(
+                    m_screenframe.pos.x + item->modelWindowX * w,
+                    m_screenframe.pos.y + top + item->modelWindowY * h,
+                    item->modelWindowWidth * w,
+                    item->modelWindowHeight * h,
+                    handle,
+                    origin,
+                    rotateoffset,
+                    offset,
+                    angles,
+                    color,
+                    item->invprops.anim
+                );
+                set2D();
+            }
+        }
+
+        top += h;
+    }
+}
 
 void FakkItemList::OnMouseEnter(Event *ev)
 {
