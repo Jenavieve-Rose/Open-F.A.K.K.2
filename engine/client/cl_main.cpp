@@ -34,6 +34,9 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include "../server/server.h"
 #include "../sys/sys_local.h"
 #include "../fakkcompat/fakkcompat.h"
+extern "C" {
+#include "../sdl/sdl_window.h"
+}
 
 cvar_t	*cl_nodelta;
 cvar_t	*cl_debugMove;
@@ -170,6 +173,19 @@ void CL_AddReliableCommand( const char *cmd, qboolean isDisconnectCmd ) {
 CL_ShutdownAll
 =====================
 */
+/*
+=================
+CL_DestroyWindow
+
+Closes the renderer and its window, and the input that reads that window
+(sdl_input.c, started in CL_InitRef).
+=================
+*/
+static void CL_DestroyWindow( void ) {
+	IN_Shutdown();
+	CLR_Shutdown( REF_DESTROY_WINDOW );
+}
+
 void CL_ShutdownAll( qboolean shutdownRef ) {
 	// shutdown CGame
 	CL_ShutdownCGame();
@@ -180,7 +196,7 @@ void CL_ShutdownAll( qboolean shutdownRef ) {
 	// (a renderer CL_FlushMemory already shut down, keeping the window, must
 	// not be shut down twice)
 	if ( shutdownRef ) {
-		CLR_Shutdown( REF_DESTROY_WINDOW );
+		CL_DestroyWindow();
 	} else if ( re && cls.rendererRegistered ) {
 		CLR_Shutdown( REF_KEEP_WINDOW );		// don't destroy window or context
 	}
@@ -557,7 +573,7 @@ void CL_Vid_Restart_f( void ) {
 	// shutdown the CGame
 	CL_ShutdownCGame();
 	// shutdown the renderer and clear the renderer interface
-	CLR_Shutdown( REF_DESTROY_WINDOW );
+	CL_DestroyWindow();
 
 	cls.rendererRegistered = qfalse;
 	cls.uiStarted = qfalse;
@@ -1014,6 +1030,64 @@ void CL_FinishedStartStage( void ) {
 CL_Frame
 ==================
 */
+/*
+==================
+after / afterframes
+
+Open-F.A.K.K.2 (suites T6, chunk 6.7): "after <ms> <command>" and
+"afterframes <frames> <command>" run one command later without holding up
+the command buffer the way wait does, so what a key or controller button
+binds runs at once, as in play, while a test script waits for its next step.
+Times count from when the command runs; frames are client frames.
+==================
+*/
+struct afterCommand_t {
+	int			time;		// cls.realtime, or cls.framecount for frames
+	qboolean	frames;
+	char		text[ MAX_STRING_CHARS ];
+};
+static afterCommand_t	cl_after[ 64 ];
+static int				cl_numAfter;
+
+static void CL_After( qboolean frames ) {
+	afterCommand_t *a;
+
+	if ( Cmd_Argc() < 3 ) {
+		Com_Printf( "usage: %s <%s> <command>\n", Cmd_Argv( 0 ), frames ? "frames" : "ms" );
+		return;
+	}
+	if ( cl_numAfter == ARRAY_LEN( cl_after ) ) {
+		Com_Printf( "%s: too many waiting\n", Cmd_Argv( 0 ) );
+		return;
+	}
+	a = &cl_after[ cl_numAfter++ ];
+	a->frames = frames;
+	a->time = atoi( Cmd_Argv( 1 ) ) + ( frames ? cls.framecount : cls.realtime );
+	Q_strncpyz( a->text, Cmd_ArgsFrom( 2 ), sizeof( a->text ) );
+}
+
+static void CL_After_f( void ) {
+	CL_After( qfalse );
+}
+
+static void CL_AfterFrames_f( void ) {
+	CL_After( qtrue );
+}
+
+static void CL_RunAfterCommands( void ) {
+	int i = 0;
+
+	while ( i < cl_numAfter ) {
+		afterCommand_t *a = &cl_after[ i ];
+		if ( ( a->frames ? cls.framecount : cls.realtime ) >= a->time ) {
+			Cbuf_AddText( va( "%s\n", a->text ) );
+			cl_after[ i ] = cl_after[ --cl_numAfter ];
+		} else {
+			i++;
+		}
+	}
+}
+
 void CL_Frame( int msec ) {
 	if ( !com_cl_running->integer ) {
 		return;
@@ -1037,6 +1111,8 @@ void CL_Frame( int msec ) {
 	cls.frametime = msec;
 
 	cls.realtime += cls.frametime;
+
+	CL_RunAfterCommands();
 
 	if ( cl_timegraph->integer ) {
 		SCR_DebugGraph( cls.realFrametime * 0.25f );
@@ -1090,7 +1166,7 @@ CL_ShutdownRef
 ============
 */
 void CL_ShutdownRef( void ) {
-	CLR_Shutdown( REF_DESTROY_WINDOW );
+	CL_DestroyWindow();
 }
 
 /*
@@ -1161,6 +1237,9 @@ void CL_InitRef( void ) {
 	if ( !CLR_Start( kind ) ) {
 		Com_Error( ERR_FATAL, "Couldn't initialize the %s renderer", cl_renderer->string );
 	}
+
+	// keyboard, mouse and game controllers read the window CLR_Start opened
+	IN_Init( SDLW_Window() );
 
 	// CLR_Start begins the renderer's registration
 	cls.rendererRegistered = qtrue;
@@ -1294,8 +1373,13 @@ void CL_Init( void ) {
 	Cmd_AddCommand( "reconnect", CL_Reconnect_f );
 	Cmd_AddCommand( "cgimportcalls", FC_PrintCGameImportCalls );
 	Cmd_AddCommand( "cgimportexercise", FC_CGameExerciseCommand );
+	Cmd_AddCommand( "after", CL_After_f );
+	Cmd_AddCommand( "afterframes", CL_AfterFrames_f );
 
 	CL_InitRef();
+
+	// after the configs: controller binds where none are set
+	Key_SetDefaultPadBinds();
 
 	SCR_Init();
 
@@ -1352,6 +1436,8 @@ void CL_Shutdown( const char *finalmsg, qboolean disconnect, qboolean quit ) {
 	Cmd_RemoveCommand( "reconnect" );
 	Cmd_RemoveCommand( "cgimportcalls" );
 	Cmd_RemoveCommand( "cgimportexercise" );
+	Cmd_RemoveCommand( "after" );
+	Cmd_RemoveCommand( "afterframes" );
 
 	CL_ShutdownInput();
 

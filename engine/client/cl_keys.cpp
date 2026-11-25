@@ -965,6 +965,50 @@ void Key_KeynameCompletion(void (*callback)(const char *s))
 
 /*
 ===================
+Key_SetDefaultPadBinds
+
+Open-F.A.K.K.2 (chunk 6.3): FAKK2 knew no game controllers, so default.cfg
+binds none. When no controller key is bound after the configs ran (a first
+start, or a retail config.cfg), these are: the left stick moves, the right
+stick turns and looks (analog through in_joystickUseAnalog), the triggers
+are the two hands, and the rest follows default.cfg's keyboard commands. A
+config.cfg that binds any controller key keeps its own.
+===================
+*/
+void Key_SetDefaultPadBinds(void)
+{
+    static const char *const binds[][2] = {
+        {"PAD0_LEFTSTICK_UP",    "+forward"     }, {"PAD0_LEFTSTICK_DOWN",   "+back"        },
+        {"PAD0_LEFTSTICK_LEFT",  "+moveleft"    }, {"PAD0_LEFTSTICK_RIGHT",  "+moveright"   },
+        {"PAD0_RIGHTSTICK_LEFT", "+left"        }, {"PAD0_RIGHTSTICK_RIGHT", "+right"       },
+        {"PAD0_RIGHTSTICK_UP",   "+lookup"      }, {"PAD0_RIGHTSTICK_DOWN",  "+lookdown"    },
+        {"PAD0_LEFTTRIGGER",     "+attackleft"  }, {"PAD0_RIGHTTRIGGER",     "+attackright" },
+        {"PAD0_A",               "+moveup"      }, {"PAD0_B",                "+movedown"    },
+        {"PAD0_X",               "+use"         }, {"PAD0_Y",                "holster"      },
+        {"PAD0_LEFTSHOULDER",    "previnv"      }, {"PAD0_RIGHTSHOULDER",    "nextinv"      },
+        {"PAD0_DPAD_UP",         "warpinv swords"}, {"PAD0_DPAD_RIGHT",      "warpinv guns" },
+        {"PAD0_DPAD_DOWN",       "warpinv health"}, {"PAD0_DPAD_LEFT",       "warpinv defense"},
+        {"PAD0_LEFTSTICK_CLICK", "+speed"       }, {"PAD0_RIGHTSTICK_CLICK", "centerview"   },
+        {"PAD0_BACK",            "+cameralook"  }, {"PAD0_START",            "togglemenu"   },
+    };
+    size_t i;
+
+    for (i = 0; i < sizeof(binds) / sizeof(binds[0]); i++) {
+        const int key = Key_StringToKeynum(binds[i][0]);
+        if (key >= 0 && keys[key].binding && keys[key].binding[0]) {
+            return;
+        }
+    }
+    for (i = 0; i < sizeof(binds) / sizeof(binds[0]); i++) {
+        const int key = Key_StringToKeynum(binds[i][0]);
+        if (key >= 0) {
+            Key_SetBinding(key, binds[i][1]);
+        }
+    }
+}
+
+/*
+===================
 CL_InitKeyCommands
 ===================
 */

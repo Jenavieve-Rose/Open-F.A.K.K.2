@@ -41,6 +41,7 @@ extern	int			chat_playerNum;
 #if defined(APP_MODULE)
 
 int Key_StringToKeynum( const char *str );
+void Key_SetDefaultPadBinds( void );
 void Key_WriteBindings( fileHandle_t f );
 void Key_SetBinding( int keynum, const char *binding );
 const char *Key_GetBinding( int keynum );

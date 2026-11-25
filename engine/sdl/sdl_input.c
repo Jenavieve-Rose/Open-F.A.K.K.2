@@ -186,11 +186,49 @@ static qboolean IN_IsConsoleKey( keyNum_t key, int character )
 IN_TranslateSDLToQ3Key
 ===============
 */
+/*
+===============
+IN_ScancodeToUSKey
+
+Open-F.A.K.K.2 (chunk 6.3, audit A6.3): binds follow the key's place on the
+keyboard, not the letter the layout prints on it, so default.cfg's "w" moves
+forward from the same key on QWERTY, AZERTY or Dvorak. The names are those
+of a US keyboard, which is what FAKK2's binds were written for; typed text
+still comes from SDL's text events in the user's layout.
+===============
+*/
+static int IN_ScancodeToUSKey( SDL_Scancode scancode )
+{
+	if( scancode >= SDL_SCANCODE_A && scancode <= SDL_SCANCODE_Z )
+		return 'a' + ( scancode - SDL_SCANCODE_A );
+
+	switch( scancode )
+	{
+		case SDL_SCANCODE_SPACE:        return ' ';
+		case SDL_SCANCODE_MINUS:        return '-';
+		case SDL_SCANCODE_EQUALS:       return '=';
+		case SDL_SCANCODE_LEFTBRACKET:  return '[';
+		case SDL_SCANCODE_RIGHTBRACKET: return ']';
+		case SDL_SCANCODE_BACKSLASH:    return '\\';
+		case SDL_SCANCODE_SEMICOLON:    return ';';
+		case SDL_SCANCODE_APOSTROPHE:   return '\'';
+		case SDL_SCANCODE_COMMA:        return ',';
+		case SDL_SCANCODE_PERIOD:       return '.';
+		case SDL_SCANCODE_SLASH:        return '/';
+		default:                        return 0;
+	}
+}
+
 static keyNum_t IN_TranslateSDLToQ3Key( const SDL_KeyboardEvent *keysym, qboolean down )
 {
 	keyNum_t key = 0;
+	const int usKey = IN_ScancodeToUSKey( keysym->scancode );
 
-	if( keysym->scancode >= SDL_SCANCODE_1 && keysym->scancode <= SDL_SCANCODE_0 )
+	if( usKey )
+	{
+		key = usKey;
+	}
+	else if( keysym->scancode >= SDL_SCANCODE_1 && keysym->scancode <= SDL_SCANCODE_0 )
 	{
 		// Always map the number keys as such even if they actually map
 		// to other characters (eg, "1" is "&" on an AZERTY keyboard).
@@ -523,10 +561,11 @@ static void IN_InitJoystick( void )
 	if( in_joystickNo->integer < 0 || in_joystickNo->integer >= total )
 		Cvar_Set( "in_joystickNo", "0" );
 
-	in_joystickUseAnalog = Cvar_Get( "in_joystickUseAnalog", "0", CVAR_ARCHIVE );
+	// Open-F.A.K.K.2 (chunk 6.3): sticks move and turn in proportion
+	in_joystickUseAnalog = Cvar_Get( "in_joystickUseAnalog", "1", CVAR_ARCHIVE );
 
 	if (total == 0) {
-		Com_DPrintf( "No joystick connected.\n" );
+		Com_Printf( "Game controller: none\n" );
 		SDL_free(ids);
 		return;
 	}
@@ -543,6 +582,7 @@ static void IN_InitJoystick( void )
 	if (SDL_IsGamepad(id))
 		gamepad = SDL_OpenGamepad(id);
 
+	Com_Printf( "Game controller: %s%s\n", SDL_GetJoystickName( stick ), gamepad ? "" : " (no gamepad mapping)" );
 	Com_DPrintf( "Joystick %d opened\n", in_joystickNo->integer );
 	Com_DPrintf( "Name:       %s\n", SDL_GetJoystickName(stick) );
 	Com_DPrintf( "Axes:       %d\n", SDL_GetNumJoystickAxes(stick) );
@@ -1254,6 +1294,10 @@ void IN_Frame( void )
 {
 	qboolean loading;
 
+	// Open-F.A.K.K.2: nothing to read before CL_InitRef opens the window
+	if( !SDL_window )
+		return;
+
 	IN_JoyMove( );
 
 	// If not DISCONNECTED (main menu) or ACTIVE (in game), we're loading
@@ -1294,6 +1338,170 @@ void IN_Frame( void )
 
 /*
 ===============
+IN_VirtualPad_f
+
+Open-F.A.K.K.2 (chunk 6.3, suite T6.7): a gamepad that exists only in SDL,
+for tests that plug one in, press its buttons, move its sticks and pull it
+out again, through the same events a real one sends:
+
+  in_virtualpad attach
+  in_virtualpad button <a|b|x|y|back|guide|start|leftstick|rightstick|
+                        leftshoulder|rightshoulder|dpup|dpdown|dpleft|
+                        dpright> <0|1>
+  in_virtualpad axis <leftx|lefty|rightx|righty|lefttrigger|righttrigger>
+                     <-32768..32767>
+
+(SDL's names. A virtual trigger rests at -32768: 0 is half pulled.)
+  in_virtualpad detach
+===============
+*/
+static SDL_JoystickID virtualPadId;
+static SDL_Joystick *virtualPad;
+
+static void IN_VirtualPad_f( void )
+{
+	const char *what = Cmd_Argv( 1 );
+
+	if( !Q_stricmp( what, "attach" ) )
+	{
+		SDL_VirtualJoystickDesc desc;
+
+		if( virtualPad )
+			return;
+		if( !SDL_WasInit( SDL_INIT_GAMEPAD ) && !SDL_InitSubSystem( SDL_INIT_GAMEPAD ) )
+		{
+			Com_Printf( "in_virtualpad: %s\n", SDL_GetError() );
+			return;
+		}
+		// a test's window may not have focus, and SDL drops controller
+		// presses then; a real controller still follows the focus
+		SDL_SetHint( SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1" );
+		SDL_INIT_INTERFACE( &desc );
+		desc.type = SDL_JOYSTICK_TYPE_GAMEPAD;
+		desc.naxes = SDL_GAMEPAD_AXIS_COUNT;
+		desc.nbuttons = SDL_GAMEPAD_BUTTON_DPAD_RIGHT + 1;
+		desc.button_mask = ( 1u << ( SDL_GAMEPAD_BUTTON_DPAD_RIGHT + 1 ) ) - 1;
+		desc.axis_mask = ( 1u << SDL_GAMEPAD_AXIS_COUNT ) - 1;
+		desc.name = "Open-F.A.K.K.2 virtual gamepad";
+		virtualPadId = SDL_AttachVirtualJoystick( &desc );
+		virtualPad = virtualPadId ? SDL_OpenJoystick( virtualPadId ) : NULL;
+		if( !virtualPad )
+		{
+			Com_Printf( "in_virtualpad: %s\n", SDL_GetError() );
+			return;
+		}
+		// triggers at rest (a virtual axis starts at 0, a half-pulled trigger)
+		SDL_SetJoystickVirtualAxis( virtualPad, SDL_GAMEPAD_AXIS_LEFT_TRIGGER, SDL_JOYSTICK_AXIS_MIN );
+		SDL_SetJoystickVirtualAxis( virtualPad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, SDL_JOYSTICK_AXIS_MIN );
+		return;
+	}
+	if( !virtualPad )
+	{
+		Com_Printf( "in_virtualpad: attach first\n" );
+		return;
+	}
+	if( !Q_stricmp( what, "detach" ) )
+	{
+		SDL_CloseJoystick( virtualPad );
+		SDL_DetachVirtualJoystick( virtualPadId );
+		virtualPad = NULL;
+		virtualPadId = 0;
+		SDL_ResetHint( SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS );
+	}
+	else if( !Q_stricmp( what, "button" ) )
+	{
+		const SDL_GamepadButton button = SDL_GetGamepadButtonFromString( Cmd_Argv( 2 ) );
+		if( button == SDL_GAMEPAD_BUTTON_INVALID )
+			Com_Printf( "in_virtualpad: no button %s\n", Cmd_Argv( 2 ) );
+		else if( !SDL_SetJoystickVirtualButton( virtualPad, button, atoi( Cmd_Argv( 3 ) ) != 0 ) )
+			Com_Printf( "in_virtualpad: %s\n", SDL_GetError() );
+	}
+	else if( !Q_stricmp( what, "axis" ) )
+	{
+		const SDL_GamepadAxis axis = SDL_GetGamepadAxisFromString( Cmd_Argv( 2 ) );
+		if( axis == SDL_GAMEPAD_AXIS_INVALID )
+			Com_Printf( "in_virtualpad: no axis %s\n", Cmd_Argv( 2 ) );
+		else
+			SDL_SetJoystickVirtualAxis( virtualPad, axis, (Sint16)atoi( Cmd_Argv( 3 ) ) );
+	}
+}
+
+/*
+===============
+IN_Event_f
+
+Open-F.A.K.K.2 (suites T6.6, T6.7, chunk 6.7): keyboard and mouse events
+pushed into SDL's queue, so they take the same path as the user's:
+
+  in_event key <SDL scancode name, as "W" or "Left Ctrl"> <0|1>
+  in_event button <1 left|2 middle|3 right|4|5> <0|1>
+  in_event wheel <up|down>
+  in_event motion <dx> <dy>
+
+Motion goes straight to the client: SDL reads the mouse only while the
+window has focus, which a test's window may not.
+===============
+*/
+static void IN_Event_f( void )
+{
+	const char *what = Cmd_Argv( 1 );
+	SDL_Event e;
+
+	SDL_zero( e );
+	if( !Q_stricmp( what, "key" ) )
+	{
+		// the name may have spaces ("Left Ctrl"): every word but the last
+		char name[ 64 ] = "";
+		int i;
+		SDL_Scancode scancode;
+		for( i = 2; i < Cmd_Argc() - 1; i++ )
+		{
+			if( i > 2 )
+				Q_strcat( name, sizeof( name ), " " );
+			Q_strcat( name, sizeof( name ), Cmd_Argv( i ) );
+		}
+		scancode = SDL_GetScancodeFromName( name );
+		if( scancode == SDL_SCANCODE_UNKNOWN )
+		{
+			Com_Printf( "in_event: no key %s\n", name );
+			return;
+		}
+		e.type = atoi( Cmd_Argv( Cmd_Argc() - 1 ) ) ? SDL_EVENT_KEY_DOWN : SDL_EVENT_KEY_UP;
+		e.key.windowID = SDL_GetWindowID( SDL_window );
+		e.key.scancode = scancode;
+		e.key.key = SDL_GetKeyFromScancode( scancode, SDL_KMOD_NONE, false );
+		e.key.down = e.type == SDL_EVENT_KEY_DOWN;
+	}
+	else if( !Q_stricmp( what, "button" ) )
+	{
+		e.type = atoi( Cmd_Argv( 3 ) ) ? SDL_EVENT_MOUSE_BUTTON_DOWN : SDL_EVENT_MOUSE_BUTTON_UP;
+		e.button.windowID = SDL_GetWindowID( SDL_window );
+		e.button.button = (Uint8)atoi( Cmd_Argv( 2 ) );
+		e.button.down = e.type == SDL_EVENT_MOUSE_BUTTON_DOWN;
+		e.button.clicks = 1;
+	}
+	else if( !Q_stricmp( what, "wheel" ) )
+	{
+		e.type = SDL_EVENT_MOUSE_WHEEL;
+		e.wheel.windowID = SDL_GetWindowID( SDL_window );
+		e.wheel.y = !Q_stricmp( Cmd_Argv( 2 ), "down" ) ? -1.0f : 1.0f;
+	}
+	else if( !Q_stricmp( what, "motion" ) )
+	{
+		Com_QueueEvent( Sys_Milliseconds(), SE_MOUSE, atoi( Cmd_Argv( 2 ) ), atoi( Cmd_Argv( 3 ) ), 0, NULL );
+		return;
+	}
+	else
+	{
+		Com_Printf( "usage: in_event <key|button|wheel|motion> ...\n" );
+		return;
+	}
+	if( !SDL_PushEvent( &e ) )
+		Com_Printf( "in_event: %s\n", SDL_GetError() );
+}
+
+/*
+===============
 IN_Init
 ===============
 */
@@ -1317,7 +1525,8 @@ void IN_Init( void *windowData )
 	in_mouse = Cvar_Get( "in_mouse", "1", CVAR_ARCHIVE );
 	in_nograb = Cvar_Get( "in_nograb", "0", CVAR_ARCHIVE );
 
-	in_joystick = Cvar_Get( "in_joystick", "0", CVAR_ARCHIVE|CVAR_LATCH );
+	// Open-F.A.K.K.2 (chunk 6.3): game controllers work out of the box
+	in_joystick = Cvar_Get( "in_joystick", "1", CVAR_ARCHIVE|CVAR_LATCH );
 	in_joystickThreshold = Cvar_Get( "joy_threshold", "0.15", CVAR_ARCHIVE );
 
 #if defined(PROTOCOL_HANDLER) && defined(__APPLE__)
@@ -1334,6 +1543,8 @@ void IN_Init( void *windowData )
 	Cvar_SetValue( "com_minimized", ( appState & SDL_WINDOW_MINIMIZED ) ? 1 : 0 );
 
 	IN_InitJoystick( );
+	Cmd_AddCommand( "in_virtualpad", IN_VirtualPad_f );
+	Cmd_AddCommand( "in_event", IN_Event_f );
 	Com_DPrintf( "------------------------------------\n" );
 }
 
@@ -1349,6 +1560,15 @@ void IN_Shutdown( void )
 	IN_DeactivateMouse( CL_IsFullscreen( ) );
 	mouseAvailable = qfalse;
 
+	Cmd_RemoveCommand( "in_virtualpad" );
+	Cmd_RemoveCommand( "in_event" );
+	if( virtualPad )
+	{
+		SDL_CloseJoystick( virtualPad );
+		SDL_DetachVirtualJoystick( virtualPadId );
+		virtualPad = NULL;
+		virtualPadId = 0;
+	}
 	IN_ShutdownJoystick( );
 
 	SDL_window = NULL;

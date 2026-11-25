@@ -1016,7 +1016,23 @@ void CL_SendCmd( void ) {
 CL_InitInput
 ============
 */
+/*
+=================
+CL_ClientCmd_f
+
+Open-F.A.K.K.2 (suite T6.6, T6.7): the newest user command, as sent:
+"clientcmd buttons <bits> forward <n> right <n> up <n> yaw <deg> pitch <deg>".
+=================
+*/
+static void CL_ClientCmd_f( void ) {
+	const usercmd_t *cmd = &cl.cmds[ cl.cmdNumber & CMD_MASK ];
+
+	Com_Printf( "clientcmd buttons %d forward %d right %d up %d yaw %.2f pitch %.2f\n", cmd->buttons,
+		cmd->forwardmove, cmd->rightmove, cmd->upmove, cl.viewangles[ YAW ], cl.viewangles[ PITCH ] );
+}
+
 void CL_InitInput( void ) {
+	Cmd_AddCommand( "clientcmd", CL_ClientCmd_f );
 	Cmd_AddCommand("centerview", IN_CenterView);
 
 	Cmd_AddCommand("+moveup", IN_UpDown);
@@ -1084,6 +1100,7 @@ CL_ShutdownInput
 */
 void CL_ShutdownInput(void)
 {
+	Cmd_RemoveCommand("clientcmd");
 	Cmd_RemoveCommand("centerview");
 
 	Cmd_RemoveCommand("+moveup");

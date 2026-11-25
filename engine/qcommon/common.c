@@ -1539,7 +1539,7 @@ Com_ConfigExists
 qboolean Com_ConfigExists(const char* configname) {
 	fileHandle_t handle = (fileHandle_t)0;
 
-    if (FS_FOpenFileRead(va("configs/%s", configname), &handle, qfalse, qfalse) == -1) {
+    if (FS_FOpenFileRead(configname, &handle, qfalse, qfalse) == -1) {
 		return qfalse;
     }
 
@@ -1558,7 +1558,6 @@ void Com_Init( char *commandLine ) {
 	const char	*s;
 	char		configname[ 128 ];
 	int			qport;
-	qboolean	configExists;
 
 	Com_Printf( "--- Common Initialization ---\n" );
 
@@ -1626,67 +1625,29 @@ void Com_Init( char *commandLine ) {
 	Cbuf_Execute( 0 );
 	cvar_global_force = qfalse;
 
+	// Open-F.A.K.K.2 (chunk 6.3): FAKK2's config.cfg, in the game folder (the
+	// retail install keeps one in fakk/), read through the search path, so
+	// the player's own copy under the home path wins; openmohaa's
+	// configs/<name>.cfg, its MOHAA template and the registry entry are gone
 	strncpy( configname, Q3CONFIG_CFG, sizeof( configname ) );
 
 	// override anything from the config files with command line args
 	Com_StartupVariable( "config" );
 
 	config = Cvar_Get( "config", configname, 0 );
-
-	if( strlen( config->string ) > 1 )
-	{
-		size_t len = strlen( config->string );
-
-		Q_strncpyz( configname, config->string, len >= sizeof( configname ) ? sizeof( configname ) : len );
-		COM_StripExtension( configname, configname, sizeof( configname ) );
-		Q_strcat( configname, sizeof( configname ), ".cfg" );
-		SaveRegistryInfo( 1, "config", configname, sizeof( configname ) );
-	}
-	else
-	{
-		long size = sizeof( configname );
-		LoadRegistryInfo(1, "config", configname, &size );
+	if ( strlen( config->string ) > 1 ) {
+		Q_strncpyz( configname, config->string, sizeof( configname ) );
 		COM_DefaultExtension( configname, sizeof( configname ), ".cfg" );
 	}
-
-	SaveRegistryInfo( 1, "config", configname, sizeof( configname ) );
 
 	Cvar_Set( "config", configname );
 	Com_Printf( "Config: %s\n", configname );
 
-    // Look if a config file exists whether in main or expansion
-	configExists = Com_ConfigExists(configname);
-
-	if ( configExists ) {
-		// Look if the config specific to the game exists
-		com_firstConfig = !FS_FileExists_HomeConfig(va("configs/%s", configname));
-
-		if ( com_firstConfig ) {
-			//
-			// Create an empty file to prevent expansions from inheriting the base file
-			// and inheriting from variables such as cg_crosshair_friend
-			//FS_WriteFile(va("configs/%s", configname), "", 0);
-		}
-
-		Cbuf_AddText( va( "exec configs/%s\n", configname ) );
-	} else if ( Com_ConfigExists( "unnamedsoldier.cfg" ) ) {
-		Com_Printf( "The config file '%s' doesn't exist, using unnamedsoldier.cfg as a template\n", configname );
-		// Grab the config file from the original game
-		Cbuf_AddText( "exec configs/unnamedsoldier.cfg\n" );
-		com_gotOriginalConfig = qtrue;
+	if ( Com_ConfigExists( configname ) ) {
+		com_firstConfig = !FS_FileExists_HomeConfig( configname );
+		Cbuf_AddText( va( "exec %s\n", configname ) );
 	} else {
-        // Neither original or home config exist
 		com_firstConfig = qtrue;
-    }
-
-	if( Com_SafeMode() )
-	{
-		Cbuf_AddText( "exec safemode.cfg\n" );
-	}
-	else if( IsFirstRun() || IsNewConfig() )
-	{
-		Cbuf_AddText( "exec newconfig.cfg\n" );
-		cvar_modifiedFlags |= CVAR_ARCHIVE;
 	}
 
 	Cbuf_AddText( "exec localized.cfg\n" );
@@ -1898,10 +1859,10 @@ void Com_WriteConfigToFile( const char *filename ) {
 	fileHandle_t	f;
 	char			szFullName[ 256 ];
 
-	memcpy( szFullName, "configs/", 9 );
-	strcat( szFullName, filename );
+	// FAKK2 writes it in the game folder (see Com_Init)
+	Q_strncpyz( szFullName, filename, sizeof( szFullName ) );
 	COM_StripExtension( szFullName, szFullName, sizeof( szFullName ) );
-	strcat( szFullName, ".cfg" );
+	Q_strcat( szFullName, sizeof( szFullName ), ".cfg" );
 
 	f = FS_FOpenFileWrite_HomeConfig( szFullName );
 	if ( !f ) {
