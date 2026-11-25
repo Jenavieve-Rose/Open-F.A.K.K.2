@@ -24,6 +24,7 @@
 #include "../client/client.h"
 #include "fc_cgame_layout.h"
 
+#include <cmath>
 #include <cstddef>
 #include <map>
 #include <string>
@@ -326,8 +327,31 @@ void CG_R_ClearScene( void )
     re->ClearScene();
 }
 
+// Open-F.A.K.K.2 (chunk 6.6): widescreen field of view. FAKK2's cgame
+// (cg_view.c, CG_CalcFov) keeps the horizontal angle (camera_fov, 90 in
+// play) and derives the vertical from the window, so a window wider than 4:3
+// loses picture at the top and bottom. With cl_widescreenFov 1 (the
+// default) the angle is read as a 4:3 one and the view widens instead
+// ("Hor+"); 0 keeps retail's view. Ritual's code is unchanged.
 void CG_R_RenderScene( const refdef_t *fd )
 {
+    static cvar_t *cl_widescreenFov;
+
+    if ( !cl_widescreenFov ) {
+        cl_widescreenFov = Cvar_Get( "cl_widescreenFov", "1", CVAR_ARCHIVE );
+    }
+    if ( cl_widescreenFov->integer && fd->height > 0 && fd->width * 3 > fd->height * 4 && fd->fov_x > 0
+         && fd->fov_x < 170 ) {
+        refdef_t     wide   = *fd;
+        const double toRad  = M_PI / 360.0;
+        const double tanY   = tan( fd->fov_x * toRad ) * 0.75; // the 4:3 view's vertical half angle
+        const double aspect = (double)fd->width / fd->height;
+
+        wide.fov_y = (float)( atan( tanY ) / toRad );
+        wide.fov_x = (float)( atan( tanY * aspect ) / toRad );
+        re->RenderScene( &wide );
+        return;
+    }
     re->RenderScene( fd );
 }
 

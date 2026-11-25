@@ -738,12 +738,9 @@ FAKK_TEST(ServerGameTests, testActorsWalkTheirPathsToTheirGoals)
     XCTAssertGreaterThan(highest - lowest, 500.0f, "the creeper did not patrol");
 }
 
-// T4.10: scripted camera sequences run to completion. Needs the client's
-// camera (chunk 6.5).
-FAKK_TEST(ServerGameTests, testCameraSequencesRunToCompletion)
-{
-    XCTSkip("DEFERRED: needs chunk 6.5 (scripted cameras on the client)");
-}
+// T4.10 (scripted camera sequences run to completion) needs the client's
+// cameras: it runs in suite T6, ClientTests.cpp
+// testCameraSequencesRunToCompletion (T6.9).
 
 // T4.11, with T3.12's byte half: each retail save slot loads in fakkded and
 // runs 600 frames with no new problem lines and the player alive in the

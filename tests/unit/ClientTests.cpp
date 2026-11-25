@@ -20,7 +20,12 @@
 
 #include "TestSupport.h"
 
+#include <algorithm>
+#include <cmath>
 #include <cstdio>
+#include <fstream>
+#include <iterator>
+#include <set>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -245,4 +250,561 @@ FAKK_TEST(ClientTests, testControllerMappingAndHotPlug)
     XCTAssertTrue(cmds[4].yaw != cmds[3].yaw, "right stick did not turn");
     XCTAssertEqual(cmds[5].buttons & (kAttackLeft | kAttackRight), 0, "a button held after unplugging");
     XCTAssertEqual(cmds[6].buttons & (kAttackLeft | kAttackRight), kAttackLeft, "left trigger after plugging in");
+}
+
+namespace {
+
+// Runs openfakk2 on a script: `lines` go into <home>/fakk/t6.cfg, which runs
+// from the command line (no level: the menus) or, with `map`, once the
+// client is first active. The home folder comes back for the screenshots.
+Game RunScript(const std::string &dataDir, const char *label, int width, int height,
+               const std::vector<std::string> &lines, const std::string &map, std::string *homeOut,
+               const std::vector<std::string> &extra = {})
+{
+    Game              game;
+    const std::string home = fakktest::MakeTempDirectory(label);
+    fakktest::MakeDirectories(home + "/fakk");
+    {
+        std::ofstream cfg(home + "/fakk/t6.cfg");
+        for (const std::string &line : lines) {
+            cfg << line << "\n";
+        }
+    }
+    std::vector<std::string> args = {"+set", "net_enabled", "0", "+set", "developer", "1",
+                                     "+set", "fs_homepath", home, "+set", "r_fullscreen", "0",
+                                     "+set", "r_width", std::to_string(width), "+set", "r_height", std::to_string(height),
+                                     "+set", "config", "t6-none.cfg"};
+    args.insert(args.end(), extra.begin(), extra.end());
+    if (map.empty()) {
+        args.insert(args.end(), {"+exec", "t6.cfg"});
+    } else {
+        args.insert(args.end(), {"+set", "activeAction", "exec t6.cfg", "+map", map});
+    }
+    game.status = fakktest::RunProcess(fakktest::FindTool("openfakk2"), args,
+                                       {{"FAKK2_DATA_DIR", dataDir}, {"FAKK2_NO_DIALOGS", "1"}}, &game.log);
+    XCTAssertEqual(game.status, 0, "openfakk2 %s exited with %d:\n%s", label, game.status,
+                   game.log.size() > 3000 ? game.log.substr(game.log.size() - 3000).c_str() : game.log.c_str());
+    if (homeOut) {
+        *homeOut = home;
+    }
+    return game;
+}
+
+// The log from `marker` on (the lines the script caused)
+std::string LogFrom(const std::string &log, const std::string &marker)
+{
+    const std::size_t at = log.find(marker);
+    return at == std::string::npos ? std::string() : log.substr(at);
+}
+
+// A screenshot the renderer wrote: 24-bit uncompressed TGA
+struct Tga {
+    int                  width = 0, height = 0;
+    std::vector<uint8_t> bgr;
+};
+
+bool ReadTga(const std::string &path, Tga &out)
+{
+    std::ifstream        in(path, std::ios::binary);
+    std::vector<uint8_t> b((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    if (b.size() < 18 || b[2] != 2 || b[16] != 24) {
+        return false;
+    }
+    out.width  = b[12] | (b[13] << 8);
+    out.height = b[14] | (b[15] << 8);
+    if (b.size() < 18 + std::size_t(out.width) * out.height * 3) {
+        return false;
+    }
+    out.bgr.assign(b.begin() + 18, b.begin() + 18 + std::size_t(out.width) * out.height * 3);
+    return true;
+}
+
+// Distinct colours among a grid of samples: a blank screen has one
+std::size_t SampledColours(const Tga &t)
+{
+    std::set<uint32_t> colours;
+    for (int y = 0; y < t.height; y += std::max(1, t.height / 64)) {
+        for (int x = 0; x < t.width; x += std::max(1, t.width / 64)) {
+            const uint8_t *p = &t.bgr[(std::size_t(y) * t.width + x) * 3];
+            colours.insert(uint32_t(p[0]) | uint32_t(p[1]) << 8 | uint32_t(p[2]) << 16);
+        }
+    }
+    return colours.size();
+}
+
+// Lines in the scripted part of a log that tell of a problem
+std::vector<std::string> ProblemLines(const std::string &log, const std::set<std::string> &allowedUnknown)
+{
+    std::vector<std::string> out;
+    std::istringstream       lines(log);
+    std::string              line;
+    while (std::getline(lines, line)) {
+        if (line.rfind("Unknown command \"", 0) == 0) {
+            const std::string name = line.substr(17, line.find('"', 17) - 17);
+            if (!allowedUnknown.count(name)) {
+                out.push_back(line);
+            }
+        } else if (line.find("WARNING") != std::string::npos || line.find("ERROR") != std::string::npos
+                   || line.find("Couldn't find") != std::string::npos || line.find("Could not") != std::string::npos
+                   || line.find("Backtrace") != std::string::npos) {
+            out.push_back(line);
+        }
+    }
+    return out;
+}
+
+} // namespace
+
+// T6.3: client prediction. With one input held (walking, strafing, a jump)
+// on cliff1, every miss cgame reports between its predicted player and the
+// server's (cg_showmiss) while the input is held is under a unit, and the
+// player does move. Pressing, releasing or changing input can miss by a few
+// units: Ritual's server sets
+// the player's speed from the animation state machine each think
+// (player.cpp, Player::ClientMove: ps.speed = animspeed), which the client
+// learns a snapshot later; the gate record (docs/audit-phase6.md) says so.
+FAKK_TEST(ClientTests, testPredictionStaysWithinOneUnit)
+{
+    FAKK_REQUIRE_OPENFAKK2();
+    FAKK_REQUIRE_RETAIL_DATA(dataDir);
+
+    struct Move {
+        const char *name, *key;
+        bool        travels;
+    };
+    for (const Move &move : {Move{"forward", "W", true}, Move{"strafe", "D", true}, Move{"jump", "Space", false}}) {
+        const std::vector<std::string> lines = {
+            "set cg_showmiss 1",
+            "clientorigin",
+            std::string("after 300 in_event key ") + move.key + " 1",
+            "after 1300 echo t63-steady",
+            "after 2700 echo t63-end",
+            std::string("after ") + (move.travels ? "2800" : "400") + " in_event key " + move.key + " 0",
+            "after 3300 clientorigin",
+            "after 3400 quit",
+        };
+        const Game game = RunScript(dataDir, "t6-predict", 1280, 720, lines, "cliff1", nullptr);
+
+        const std::vector<std::string> origins = LinesStartingWith(game.log, "clientorigin ");
+        XCTAssertEqual(origins.size(), std::size_t(2), "%s: origins", move.name);
+        if (origins.size() == 2 && move.travels) {
+            float a[3] = {}, b[3] = {};
+            std::sscanf(origins[0].c_str(), "clientorigin %f %f %f", &a[0], &a[1], &a[2]);
+            std::sscanf(origins[1].c_str(), "clientorigin %f %f %f", &b[0], &b[1], &b[2]);
+            const float moved = std::sqrt((a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1]));
+            XCTAssertGreaterThan(moved, 64.0f, "%s: moved %.1f", move.name, moved);
+        }
+        // the misses while the input is held and settled (a second after the
+        // press, until just before the release), and all of them
+        float             steady = 0, worst = 0;
+        const std::string held   = LogFrom(game.log, "t63-steady");
+        const std::string during = held.substr(0, held.find("t63-end"));
+        for (const std::string &line : LinesStartingWith(during, "Prediction miss: ")) {
+            steady = std::max(steady, std::stof(line.substr(17)));
+        }
+        for (const std::string &line : LinesStartingWith(game.log, "Prediction miss: ")) {
+            worst = std::max(worst, std::stof(line.substr(17)));
+        }
+        XCTAssertLessThan(steady, 1.0f, "%s: prediction miss %.3f while held", move.name, steady);
+        std::printf("T6.3 %s: worst miss %.3f units held, %.3f at the press or release\n", move.name, steady, worst);
+    }
+}
+
+// T6.4: every menu the URC files define (36 files after pak overrides: 29
+// in pak1, 7 in pak4, 17 in pak5, 53 in all) becomes current, draws, and
+// says nothing amiss, at 4:3, 16:10 and 16:9. forcemenu shows each in turn
+// (pushmenu waits out a menu's transition). The game's own commands, which
+// Ritual's developer menus send (zound's "snd", animate2's "viewsetanim"),
+// are unknown with no level loaded. Screenshots are checked to be the
+// window's shape and not blank; how they compare with retail is in the gate
+// record (the retail footage shows the main menu only).
+FAKK_TEST(ClientTests, testEveryMenuShowsAtThreeAspects)
+{
+    FAKK_REQUIRE_OPENFAKK2();
+    FAKK_REQUIRE_RETAIL_DATA(dataDir);
+
+    const Game listing = RunScript(dataDir, "t6-menus", 1280, 720,
+                                   {"after 500 echo t64-begin", "after 500 listmenus", "after 500 echo t64-end",
+                                    "after 600 quit"},
+                                   "", nullptr);
+    std::vector<std::string> menus;
+    {
+        const std::string  from = LogFrom(listing.log, "t64-begin");
+        std::istringstream lines(from);
+        std::string        line;
+        std::getline(lines, line);
+        while (std::getline(lines, line) && line != "t64-end") {
+            menus.push_back(line);
+        }
+    }
+    XCTAssertEqual(menus.size(), std::size_t(36), "menus listed: %zu", menus.size());
+    std::sort(menus.begin(), menus.end());
+    menus.erase(std::unique(menus.begin(), menus.end()), menus.end()); // main.urc and main_bu.urc are both "main"
+
+    const std::set<std::string> hudMenus = {"healthhud", "weaphud", "dualweaphud", "bosshud"};
+    struct Size {
+        int w, h;
+    };
+    for (const Size size : {Size{1024, 768}, Size{1280, 800}, Size{1280, 720}}) {
+        std::vector<std::string> lines = {"echo t64-scan"};
+        int                      t     = 1000;
+        for (std::size_t i = 0; i < menus.size(); i++) {
+            lines.push_back("after " + std::to_string(t) + " forcemenu " + menus[i]);
+            lines.push_back("after " + std::to_string(t + 400) + " ui_currentmenu");
+            lines.push_back("after " + std::to_string(t + 450) + " screenshot t64-" + std::to_string(i));
+            t += 500;
+        }
+        lines.push_back("after " + std::to_string(t + 200) + " quit");
+        std::string home;
+        const Game  game = RunScript(dataDir, "t6-menus", size.w, size.h, lines, "", &home);
+        const std::string scan = LogFrom(game.log, "t64-scan");
+
+        const std::vector<std::string> current = LinesStartingWith(scan, "ui_currentmenu ");
+        XCTAssertEqual(current.size(), menus.size(), "%dx%d", size.w, size.h);
+        for (std::size_t i = 0; i < std::min(current.size(), menus.size()); i++) {
+            XCTAssertEqual(current[i], "ui_currentmenu " + menus[i], "%dx%d", size.w, size.h);
+        }
+        for (const std::string &line : ProblemLines(scan, {"snd", "viewsetanim"})) {
+            XCTFail("%dx%d: %s", size.w, size.h, line.c_str());
+        }
+        for (std::size_t i = 0; i < menus.size(); i++) {
+            Tga shot;
+            XCTAssertTrue(ReadTga(home + "/fakk/screenshots/t64-" + std::to_string(i) + ".tga", shot), "%dx%d %s",
+                          size.w, size.h, menus[i].c_str());
+            if (shot.width == 0) {
+                continue;
+            }
+            XCTAssertEqual(shot.width * size.h, shot.height * size.w, "%s: %dx%d", menus[i].c_str(), shot.width,
+                           shot.height);
+            // the HUD menus show only in a level (UI_Update hides them
+            // otherwise): T6.5 sees healthhud and weaphud in one
+            if (hudMenus.count(menus[i])) {
+                continue;
+            }
+            XCTAssertGreaterThan(SampledColours(shot), std::size_t(1), "%dx%d %s is blank", size.w, size.h,
+                                 menus[i].c_str());
+        }
+        std::printf("T6.4 %dx%d: %zu menus shown\n", size.w, size.h, current.size());
+    }
+}
+
+// T6.5: from the main menu to a level, by scripted input: the pointer onto
+// New Game (ui/main.urc: its button's centre, 1313 by 176 on the
+// 1920-by-1080 grid) and a click start the intro level; Escape skips its
+// cinematic and the next level's; the loading picture shows for both levels
+// and the HUD (healthhud, weaphud) comes up on fakkhouse. Escape is pressed
+// every two seconds, as a player would until the game answers: once in the
+// level it opens and closes the main menu, and the HUD is sampled between.
+FAKK_TEST(ClientTests, testMenuToLevelFlow)
+{
+    FAKK_REQUIRE_OPENFAKK2();
+    FAKK_REQUIRE_RETAIL_DATA(dataDir);
+
+    std::vector<std::string> lines = {"after 1000 ui_currentmenu", "after 1500 in_event pointer 0.684 0.1625",
+                                      "after 1700 in_event button 1 1", "after 1750 in_event button 1 0"};
+    for (int t = 6000; t <= 40000; t += 2000) {
+        lines.push_back("after " + std::to_string(t) + " in_event key Escape 1");
+        lines.push_back("after " + std::to_string(t + 50) + " in_event key Escape 0");
+        lines.push_back("after " + std::to_string(t + 1000) + " mapname");
+        lines.push_back("after " + std::to_string(t + 1010) + " ui_huds");
+    }
+    lines.push_back("after 42000 quit");
+    const Game game = RunScript(dataDir, "t6-flow", 1280, 720, lines, "", nullptr);
+
+    XCTAssertEqual(LinesStartingWith(game.log, "ui_currentmenu main").size(), std::size_t(1), "no main menu");
+    const std::size_t intro     = game.log.find("loading screen: intro");
+    const std::size_t fakkhouse = game.log.find("loading screen: fakkhouse");
+    XCTAssertTrue(intro != std::string::npos, "New Game did not load the intro");
+    XCTAssertTrue(fakkhouse != std::string::npos && fakkhouse > intro, "the intro did not go on to fakkhouse");
+    bool hud = false;
+    if (fakkhouse != std::string::npos) {
+        for (const std::string &line : LinesStartingWith(game.log.substr(fakkhouse), "ui_huds ")) {
+            hud = hud || line == "ui_huds healthhud weaphud";
+        }
+    }
+    XCTAssertTrue(hud, "no HUD on fakkhouse");
+    for (const std::string &line : ProblemLines(LogFrom(game.log, "ui_currentmenu main"), {})) {
+        if (line.find("WARNING: reused image") == std::string::npos) {
+            XCTFail("%s", line.c_str());
+        }
+    }
+}
+
+// T6.6, first half (the re-run of T1.7 with the client running): every
+// command default.cfg binds resolves. With a level loaded, cmdlist lists
+// the engine's and interface's commands; the one bound command it leaves
+// out, holster, goes to the game, which runs it (an unknown one would come
+// back as chat, "Julie: holster").
+FAKK_TEST(ClientTests, testEveryDefaultBindResolves)
+{
+    FAKK_REQUIRE_OPENFAKK2();
+    FAKK_REQUIRE_RETAIL_DATA(dataDir);
+
+    std::set<std::string> bound;
+    {
+        std::ifstream cfg(dataDir + "/default.cfg");
+        std::string   line;
+        XCTAssertTrue(bool(cfg), "no default.cfg");
+        while (std::getline(cfg, line)) {
+            std::istringstream words(line);
+            std::string        verb, key, rest;
+            words >> verb;
+            if (verb != "bind" && verb != "altbind" && verb != "ctrlbind") {
+                continue;
+            }
+            words >> key;
+            std::getline(words, rest);
+            rest.erase(std::remove(rest.begin(), rest.end(), '"'), rest.end());
+            std::istringstream parts(rest);
+            std::string        part;
+            while (std::getline(parts, part, ';')) {
+                std::istringstream first(part);
+                std::string        name;
+                if (first >> name) {
+                    bound.insert(name);
+                }
+            }
+        }
+    }
+    XCTAssertGreaterThan(bound.size(), std::size_t(30));
+
+    const Game game = RunScript(dataDir, "t6-binds", 1280, 720, {"echo t66-begin", "cmdlist", "holster", "after 1500 quit"},
+                                "cliff1", nullptr);
+    std::set<std::string> registered;
+    {
+        std::istringstream lines(LogFrom(game.log, "t66-begin"));
+        std::string        line;
+        while (std::getline(lines, line)) {
+            registered.insert(line);
+        }
+    }
+    const std::set<std::string> forwarded = {"holster"};
+    for (const std::string &name : bound) {
+        XCTAssertTrue(registered.count(name) || forwarded.count(name), "%s is bound but not a command", name.c_str());
+    }
+    XCTAssertTrue(game.log.find("Julie: holster") == std::string::npos, "the game did not know holster");
+}
+
+// T6.10: the console opens (the ` key), completes a command (cvarli + Tab
+// gives cvarlist), runs it, scrolls (Page Up a page, the wheel down) and
+// logs to the file (logfile 1: qconsole.log). ui_consolestate reads it.
+FAKK_TEST(ClientTests, testConsoleOpensCompletesScrollsAndLogs)
+{
+    FAKK_REQUIRE_OPENFAKK2();
+    FAKK_REQUIRE_RETAIL_DATA(dataDir);
+
+    const std::vector<std::string> lines = {
+        "ui_consolestate",
+        "in_event key ` 1",           "in_event key ` 0",
+        "after 500 ui_consolestate",  "after 600 in_event text cvarli",
+        "after 700 in_event key Tab 1", "after 750 in_event key Tab 0",
+        "after 800 ui_consolestate",  "after 900 in_event key Return 1",
+        "after 950 in_event key Return 0", "after 1200 ui_consolestate",
+        "after 1300 in_event key PageUp 1", "after 1350 in_event key PageUp 0",
+        "after 1500 ui_consolestate", "after 1600 in_event wheel down",
+        "after 1700 ui_consolestate", "after 1800 quit",
+    };
+    std::string home;
+    const Game  game = RunScript(dataDir, "t6-console", 1280, 720, lines, "landersroost", &home, {"+set", "logfile", "1"});
+
+    struct State {
+        int         open = -1, top = -1, items = -1, page = -1;
+        std::string line;
+    };
+    std::vector<State> states;
+    for (const std::string &text : LinesStartingWith(game.log, "ui_consolestate ")) {
+        State s;
+        char  rest[512] = {};
+        if (std::sscanf(text.c_str(), "ui_consolestate open %d top %d items %d page %d line%511[^\n]", &s.open, &s.top,
+                        &s.items, &s.page, rest) >= 4) {
+            s.line = rest[0] == ' ' ? rest + 1 : rest;
+            states.push_back(s);
+        }
+    }
+    XCTAssertEqual(states.size(), std::size_t(6));
+    if (states.size() != 6) {
+        return;
+    }
+    XCTAssertEqual(states[0].open, 0, "open before the key");
+    XCTAssertEqual(states[1].open, 1, "the ` key did not open it");
+    XCTAssertEqual(states[2].line, std::string("cvarlist "), "Tab gave '%s'", states[2].line.c_str());
+    XCTAssertTrue(game.log.find(" total cvars") != std::string::npos, "cvarlist did not run");
+    XCTAssertEqual(states[4].top, states[3].top - states[3].page, "Page Up");
+    XCTAssertGreaterThan(states[5].top, states[4].top, "the wheel");
+
+    std::ifstream logFile(home + "/fakk/qconsole.log");
+    std::string   logged((std::istreambuf_iterator<char>(logFile)), std::istreambuf_iterator<char>());
+    XCTAssertTrue(logged.find(" total cvars") != std::string::npos, "qconsole.log lacks the cvarlist output");
+}
+
+// T6.9 runs T4.10, deferred from phase 4: scripted camera sequences run to
+// completion. With no input, the intro level's camera sequence plays to its
+// end and the level script loads fakkhouse (about 112 seconds here); and
+// fakkhouse's opening cinematic, ten camera paths, ends and hands control
+// back: the cinematic flag (STAT_CINEMATIC, stats[14]) and the letterbox
+// (STAT_LETTERBOX, stats[16]) clear (about 100 seconds).
+FAKK_TEST(ClientTests, testCameraSequencesRunToCompletion)
+{
+    FAKK_REQUIRE_OPENFAKK2();
+    FAKK_REQUIRE_RETAIL_DATA(dataDir);
+
+    {
+        std::vector<std::string> lines;
+        for (int t = 2000; t <= 160000; t += 2000) {
+            lines.push_back("after " + std::to_string(t) + " echo t49-" + std::to_string(t));
+        }
+        lines.push_back("after 161000 quit");
+        const Game        game  = RunScript(dataDir, "t6-cams", 1280, 720, lines, "intro", nullptr);
+        const std::size_t next  = game.log.find("Server: fakkhouse");
+        XCTAssertTrue(next != std::string::npos, "the intro did not end in fakkhouse");
+        XCTAssertTrue(game.log.find("Loading camera path from 'cams/space_intro") != std::string::npos);
+        if (next != std::string::npos) {
+            const std::vector<std::string> ticks = LinesStartingWith(game.log.substr(0, next), "t49-");
+            std::printf("T4.10 intro: fakkhouse after about %s ms\n", ticks.empty() ? "0" : ticks.back().substr(4).c_str());
+        }
+    }
+    {
+        std::vector<std::string> lines;
+        for (int t = 5000; t <= 160000; t += 5000) {
+            lines.push_back("after " + std::to_string(t) + " clientstats");
+        }
+        lines.push_back("after 161000 quit");
+        const Game game = RunScript(dataDir, "t6-cams", 1280, 720, lines, "fakkhouse", nullptr);
+        std::vector<int> cinematic, letterbox;
+        for (const std::string &line : LinesStartingWith(game.log, "clientstats ")) {
+            std::istringstream words(line.substr(line.find(" stats ") + 7));
+            std::vector<int>   stats((std::istream_iterator<int>(words)), std::istream_iterator<int>());
+            if (stats.size() > 16) {
+                cinematic.push_back(stats[14]);
+                letterbox.push_back(stats[16]);
+            }
+        }
+        XCTAssertEqual(cinematic.size(), std::size_t(32));
+        if (cinematic.empty()) {
+            return;
+        }
+        XCTAssertTrue(cinematic.front() & 1, "fakkhouse did not open with a cinematic");
+        XCTAssertEqual(cinematic.back(), 0, "the cinematic did not end");
+        XCTAssertEqual(letterbox.back(), 0, "the letterbox stayed");
+        const auto ended = std::find(cinematic.begin(), cinematic.end(), 0);
+        std::printf("T4.10 fakkhouse: cinematic over by %d ms\n", int(ended - cinematic.begin() + 1) * 5000);
+    }
+}
+
+// T6.9 runs T5.9, deferred from phase 5: particle, beam and swipe effects.
+// The retail footage (t5-references/video, 854 by 480) is too small to
+// compare effects frame by frame, so, as T5.5 did for the levels, the test
+// checks what can be measured and keeps pictures for review by eye: on
+// homes1 the chimney and water emitters emit (cg_showemitters) and their
+// particles live (cg_showtempmodels prints the count each frame); on
+// cliff1 a sword swing draws its swipe and the chaingun its tracers,
+// with no problem lines; the screenshots stay in the home folder printed.
+FAKK_TEST(ClientTests, testEffectsEmitAndDraw)
+{
+    FAKK_REQUIRE_OPENFAKK2();
+    FAKK_REQUIRE_RETAIL_DATA(dataDir);
+
+    {
+        const Game game = RunScript(dataDir, "t6-effects", 1280, 720,
+                                    {"after 1000 set cg_showtempmodels 1", "after 1000 set cg_showemitters 1",
+                                     "after 1500 set cg_showtempmodels 0", "after 1500 set cg_showemitters 0",
+                                     "after 1600 quit"},
+                                    "homes1", nullptr);
+        int most = 0;
+        for (const std::string &line : LinesStartingWith(game.log, "TC:")) {
+            most = std::max(most, std::atoi(line.c_str() + 3));
+        }
+        std::set<std::string> emitters;
+        std::istringstream    lines(game.log);
+        for (std::string line; std::getline(lines, line);) {
+            const std::size_t end = line.find(" tempmodels emitted");
+            const std::size_t a   = line.find(':');
+            const std::size_t b   = a == std::string::npos ? a : line.find(':', a + 1);
+            if (end != std::string::npos && b != std::string::npos) {
+                emitters.insert(line.substr(a + 1, b - a - 1));
+            }
+        }
+        XCTAssertGreaterThan(most, 20, "temp models alive on homes1: %d", most);
+        XCTAssertGreaterThanOrEqual(emitters.size(), std::size_t(3), "emitters emitting: %zu", emitters.size());
+        std::printf("T5.9 homes1: %d temp models alive, %zu emitters emitting\n", most, emitters.size());
+    }
+    {
+        std::string home;
+        const Game  game = RunScript(dataDir, "t6-effects", 1280, 720,
+                                     {"echo t59-begin", "give all", "after 500 use GreenSword right",
+                                      "after 2000 in_event button 3 1", "after 2250 screenshot t59-swipe",
+                                      "after 2300 in_event button 3 0", "after 3500 use Chaingun dual",
+                                      "after 5500 in_event button 3 1", "after 6000 screenshot t59-beam",
+                                      "after 6100 in_event button 3 0", "after 6600 quit"},
+                                     "cliff1", &home, {"+set", "sv_cheats", "1"});
+        for (const char *name : {"t59-swipe", "t59-beam"}) {
+            Tga shot;
+            XCTAssertTrue(ReadTga(home + "/fakk/screenshots/" + name + ".tga", shot), "%s", name);
+        }
+        for (const std::string &line : ProblemLines(LogFrom(game.log, "t59-begin"), {})) {
+            if (line.find("WARNING: reused image") == std::string::npos) {
+                XCTFail("%s", line.c_str());
+            }
+        }
+        std::printf("T5.9 swipe and beam screenshots for review: %s/fakk/screenshots\n", home.c_str());
+    }
+}
+
+// T6.9 runs T5.10, deferred from phase 5: the HUD overlay. On cliff1, with
+// the HUD and without (ui_hud 0), at 4:3 and 16:9: the HUD draws, and what
+// it draws sits in the top corners as the HUD menus anchor it (healthhud
+// "align top left", weaphud "align top right", the patch's 1080 grid). The
+// screenshots stay in the home folder printed, for review against the
+// footage.
+FAKK_TEST(ClientTests, testHudDrawsInItsCorners)
+{
+    FAKK_REQUIRE_OPENFAKK2();
+    FAKK_REQUIRE_RETAIL_DATA(dataDir);
+
+    struct Size {
+        int w, h;
+    };
+    for (const Size size : {Size{1024, 768}, Size{1280, 720}}) {
+        std::string home;
+        RunScript(dataDir, "t6-hud", size.w, size.h,
+                  {"after 2000 screenshot t510-on", "after 2100 ui_hud 0", "after 2600 screenshot t510-off",
+                   "after 2700 ui_hud 1", "after 2800 quit"},
+                  "cliff1", &home);
+        Tga on, off;
+        XCTAssertTrue(ReadTga(home + "/fakk/screenshots/t510-on.tga", on));
+        XCTAssertTrue(ReadTga(home + "/fakk/screenshots/t510-off.tga", off));
+        if (on.width == 0 || on.width != off.width || on.height != off.height) {
+            continue;
+        }
+        // where the two differ in the top third of the screen (TGA rows go
+        // bottom up), left and right halves apart
+        int left[4]  = {on.width, on.height, -1, -1}; // min x, min y from the top, max x, max y
+        int right[4] = {on.width, on.height, -1, -1};
+        for (int row = on.height * 2 / 3; row < on.height; row++) {
+            const int y = on.height - 1 - row;
+            for (int x = 0; x < on.width; x++) {
+                const uint8_t *a = &on.bgr[(std::size_t(row) * on.width + x) * 3];
+                const uint8_t *b = &off.bgr[(std::size_t(row) * on.width + x) * 3];
+                if (std::abs(a[0] - b[0]) + std::abs(a[1] - b[1]) + std::abs(a[2] - b[2]) < 60) {
+                    continue;
+                }
+                int *box = x < on.width / 2 ? left : right;
+                box[0]   = std::min(box[0], x);
+                box[1]   = std::min(box[1], y);
+                box[2]   = std::max(box[2], x);
+                box[3]   = std::max(box[3], y);
+            }
+        }
+        const int slack = on.width / 50;
+        XCTAssertTrue(left[2] >= 0, "%dx%d: no health HUD", size.w, size.h);
+        XCTAssertTrue(right[2] >= 0, "%dx%d: no weapon HUD", size.w, size.h);
+        XCTAssertLessThanOrEqual(left[0], slack, "%dx%d: health HUD starts at x %d", size.w, size.h, left[0]);
+        XCTAssertLessThanOrEqual(left[1], slack, "%dx%d: health HUD starts at y %d", size.w, size.h, left[1]);
+        XCTAssertGreaterThanOrEqual(right[2], on.width - 1 - slack, "%dx%d: weapon HUD ends at x %d", size.w, size.h,
+                                    right[2]);
+        XCTAssertLessThanOrEqual(right[1], slack, "%dx%d: weapon HUD starts at y %d", size.w, size.h, right[1]);
+        std::printf("T5.10 %dx%d: health HUD %d..%d x %d..%d, weapon HUD %d..%d x %d..%d (%s/fakk/screenshots)\n",
+                    size.w, size.h, left[0], left[2], left[1], left[3], right[0], right[2], right[1], right[3],
+                    home.c_str());
+    }
 }

@@ -587,13 +587,10 @@ void CL_Vid_Restart_f( void ) {
 	// initialize the renderer interface
 	CL_InitRef();
 
-	// startup all the client stuff
+	// startup all the client stuff; this starts the cgame again when
+	// connected (Open-F.A.K.K.2, chunk 6.6: openmohaa then started it a
+	// second time, which loaded the world twice and dropped the level)
 	CL_StartHunkUsers( qfalse );
-
-	// start the cgame if connected
-	if ( clc.state > CA_CONNECTED && clc.state != CA_CINEMATIC ) {
-		CL_InitCGame();
-	}
 }
 
 /*
@@ -1089,7 +1086,10 @@ static void CL_RunAfterCommands( void ) {
 		afterCommand_t *a = &cl_after[ i ];
 		if ( ( a->frames ? cls.framecount : cls.realtime ) >= a->time ) {
 			Cbuf_AddText( va( "%s\n", a->text ) );
-			cl_after[ i ] = cl_after[ --cl_numAfter ];
+			// keep the rest in order: commands due in the same frame run
+			// in the order they were queued
+			memmove( &cl_after[ i ], &cl_after[ i + 1 ], ( cl_numAfter - i - 1 ) * sizeof( cl_after[ 0 ] ) );
+			cl_numAfter--;
 		} else {
 			i++;
 		}
@@ -1121,6 +1121,16 @@ void CL_Frame( int msec ) {
 	cls.realtime += cls.frametime;
 
 	CL_RunAfterCommands();
+
+	// Open-F.A.K.K.2 (chunk 6.6): Alt+Enter and the video menu change
+	// r_fullscreen; the window takes it when made again (SDL 3's full screen
+	// is the desktop's, borderless)
+	if ( cl_r_fullscreen->modified ) {
+		cl_r_fullscreen->modified = qfalse;
+		if ( cls.rendererRegistered ) {
+			Cbuf_AddText( "vid_restart\n" );
+		}
+	}
 
 	// what the interface posted for later (fades, menu moves)
 	L_ProcessPendingEvents();
@@ -1256,6 +1266,7 @@ void CL_InitRef( void ) {
 	IN_Init( SDLW_Window() );
 
 	// CLR_Start begins the renderer's registration
+	cl_r_fullscreen->modified = qfalse; // the window was made with it
 	cls.rendererRegistered = qtrue;
 	cls.refSequence++;
 	cls.glconfig = *re->GetConfig();
