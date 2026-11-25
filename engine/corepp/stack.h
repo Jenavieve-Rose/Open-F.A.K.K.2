@@ -80,7 +80,7 @@ private:
 
 public:
     Stack();
-    ~Stack<Type>();
+    ~Stack(); // Open-F.A.K.K.2: no template-id on a destructor (C++20)
     void     Clear(void);
     qboolean Empty(void);
     void     Push(Type data);

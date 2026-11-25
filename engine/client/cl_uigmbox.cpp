@@ -21,7 +21,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 */
 
 #include "cl_ui.h"
-#include "../qcommon/localization.h"
+#include "cl_lv.h"
 
 Event EV_GMBox_Goin
 (

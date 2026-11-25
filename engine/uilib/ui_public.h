@@ -142,7 +142,6 @@ typedef struct glconfig_t;*/
         void (*Key_GetKeysForCommand)(const char *command, int *key1, int *key2);
         const char *(*Key_KeynumToString)(int keynum);
         const char *(*GetConfigstring)(int index);
-        void (*UI_CloseDMConsole)(void);
         void (*GetClipboardData)(char *buf, int buflen);
 
         //

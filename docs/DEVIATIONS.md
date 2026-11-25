@@ -90,3 +90,19 @@ Phase 5 changed no Ritual code. Ritual's renderer was never released: the new on
 | Bloom and the screen map (`r_bloom`, the screen-map stage) | Not in FAKK2 | Quake3e's, on Vulkan only; off by default | FAKK2's shaders do not use them |
 | Flare surfaces (`r_flares`) on Metal | — | Always drawn at full brightness; Vulkan tests their visibility on the GPU (Quake3e's dot pipeline) | The Metal back end has no storage-buffer readback. No content is affected: none of the 49 retail and 32 example maps has a flare surface |
 
+
+## Client and interface (phase 6)
+
+Phase 6 changed no Ritual code. FAKK2's interface executable was never released; the client is openmohaa's, and the interface is openmohaa's `uilib` running FAKK2's menus (`ui/*.urc`), inventory (`global/inventory.scr`) and HUD. Where FAKK2's exact behaviour is not known, or a choice was made for today's displays, it is listed here; the retail footage (`t5-references/video`) and the strings in `fakk2.exe` are the references.
+
+| Where | Retail | Now | Why |
+| --- | --- | --- | --- |
+| Menu size | 1.02 draws the 640-by-480 menus at their own size in the middle of the screen (footage); the 1.4 patch's menus in `pak5.pk3` are laid out on a 1920-by-1080 grid | One scale fits the menu grid (`ui/main.urc`) to the window, keeping its shape, centred (`cl_ui.cpp`, `UI_SetMenuScale`); 4:3 windows show the 16:9 menus with bars | The patch's menus are made for wide screens; drawn at their own size they would not fit smaller windows |
+| Field of view | `cg_view.c` keeps the horizontal angle (90) and derives the vertical from the window, so a wide window loses picture at the top and bottom | `cl_widescreenFov 1` (default): the angle is read as a 4:3 one and wide windows widen the view ("Hor+"), in the engine's cgame seam (`fc_cgame.cpp`, `CG_R_RenderScene`); `cl_widescreenFov 0` gives retail's | 16:9 and 16:10 windows are the norm; Ritual's code is unchanged |
+| Start-up logos | `dointro` shows `textures/menu/ritual` then `textures/menu/gathering`, chained with `wait %d; _intro` (frames) | The same commands and pictures, each timed in milliseconds: a second's fade in, three held, a second's fade out (measured from the footage); any key skips; once (`com_introplayed`, archived), not when the command line starts something | A frame count depends on the frame rate |
+| Cursor | Drawn by the game (`gfx/2d/mouse_arrow`) | The system cursor, made from the same picture | openmohaa's way; the pointer stays smooth whatever the frame rate |
+| Loading screen | `textures/menu/loading` (the executable's string; the footage shows it small and centred) | Drawn centred at its own size on the menu grid | No loading menus exist in FAKK2's data |
+| Controls menu | Lists the keys bound to each action | Keyboard and mouse keys only; controller buttons keep their binds but take no slot | Default controller binds (chunk 6.3) would otherwise fill the Alternate column |
+| Inventory and HUD | Not documented; behaviour from the executable's strings and the data | Number keys open a column and step through it, the attack buttons equip the highlighted item (right hand, left hand, two-handed), the inventory closes after equipping from a number key and when a full-screen menu opens; HUD models take `hudangles` and bob or spin by `hudangledeltas` | openmohaa's `FakkInventory` with its bugs fixed (`docs/audit-phase6.md`, Findings) |
+| Full screen | Exclusive full screen at `r_mode`'s size | The desktop's full screen, borderless (SDL 3); Alt+Enter and the video menu remake the window | macOS has no exclusive full-screen mode for this kind of app |
+| Prediction | The same game code | Unchanged: Ritual's server sets the player's speed from the animation state machine each think, so pressing or releasing a movement key can miss by a few units for a snapshot | Measured in T6.3; the engine does not change it |

@@ -1248,15 +1248,9 @@ on macOS), opening the window.
 ============
 */
 void CL_InitRef( void ) {
-	rbKind_t kind = RB_VULKAN;
+	const rbKind_t kind = CLR_KindForName( cl_renderer->string );
 
 	Com_Printf( "----- Initializing Renderer ----\n" );
-
-#ifdef __APPLE__
-	if ( !Q_stricmp( cl_renderer->string, "metal" ) ) {
-		kind = RB_METAL;
-	}
-#endif
 
 	if ( !CLR_Start( kind ) ) {
 		Com_Error( ERR_FATAL, "Couldn't initialize the %s renderer", cl_renderer->string );

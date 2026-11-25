@@ -25,7 +25,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include "../server/server.h"
 #include "cl_renderer.h"
 
-#include "../qcommon/localization.h"
+#include "cl_lv.h"
 #include "../qcommon/q_version.h"
 
 #include "cl_ui.h"

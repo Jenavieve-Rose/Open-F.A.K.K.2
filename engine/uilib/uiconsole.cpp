@@ -146,9 +146,7 @@ void UIConsole::DrawBottomLine(void)
 		m_caret = m_currentline.length();
 	}
 
-	if (m_caret < 0) {
-		m_caret = 0;
-	}
+	// Open-F.A.K.K.2: m_caret is a size_t, never below 0 (openmohaa clamped it)
 
 	widthbeforecaret = promptwidth + m_font->getWidth(m_currentline.c_str(), (int)m_caret);
 
@@ -515,9 +513,7 @@ void UIConsole::CharEvent(int ch)
 		m_caret = m_currentline.length();
 	}
 
-	if (m_caret < 0) {
-		m_caret = 0;
-	}
+	// Open-F.A.K.K.2: m_caret is a size_t, never below 0 (openmohaa clamped it)
 
 	if (m_currentline.length() == m_caret) {
 		m_currentline.append(str(char(ch)));

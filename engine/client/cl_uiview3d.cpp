@@ -21,7 +21,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 */
 
 #include "cl_ui.h"
-#include "../qcommon/localization.h"
+#include "cl_lv.h"
 
 #include "../server/server.h"
 
@@ -143,7 +143,9 @@ void View3D::CenterPrint(void)
 {
     // FAKK2 laid its prints out for 640 by 480: the text grows with the
     // screen's height, as the positions already do
-    const float printScale[2] = {uid.vidHeight / 480.f, uid.vidHeight / 480.f};
+    float printScale[2];
+    SCR_VirtualScale(printScale);
+    printScale[0] = printScale[1];
     float       alpha;
     const char *p;
     qhandle_t   mat;
@@ -210,7 +212,9 @@ void View3D::LocationPrint(void)
 {
     // FAKK2 laid its prints out for 640 by 480: the text grows with the
     // screen's height, as the positions already do
-    const float printScale[2] = {uid.vidHeight / 480.f, uid.vidHeight / 480.f};
+    float printScale[2];
+    SCR_VirtualScale(printScale);
+    printScale[0] = printScale[1];
     fonthorzjustify_t horiz;
     fontvertjustify_t vert;
     int               x, y;
@@ -237,8 +241,9 @@ void View3D::LocationPrint(void)
 
     alpha = Q_clamp_float(alpha, 0, 1);
 
-    x = m_x_coord / 640.f * m_screenframe.size.width;
-    y = (480 - m_font->getHeight() - m_y_coord) / 480.f * m_screenframe.size.height;
+    // the game's 640-by-480 position, in pixels (the view fills the screen)
+    x = m_x_coord * printScale[0] * uid.vidWidth / uid.vidHeight * 0.75f;
+    y = (480 - m_font->getHeight() - m_y_coord) * printScale[1];
 
     if (m_x_coord == -1) {
         horiz = FONT_JUSTHORZ_CENTER;

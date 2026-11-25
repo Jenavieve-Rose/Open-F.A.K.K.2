@@ -21,7 +21,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 */
 
 #include "ui_local.h"
-#include "../qcommon/localization.h"
+#include "../client/cl_lv.h"
 
 CLASS_DECLARATION(UIWidget, UIWindowSizer, NULL) {
     {&W_LeftMouseDown,    &UIWindowSizer::MouseDown   },

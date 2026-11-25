@@ -16,6 +16,8 @@ qboolean CLR_Start( rbKind_t kind );
 // Stops the renderer; REF_DESTROY_WINDOW also closes the window.
 void     CLR_Shutdown( refShutdownCode_t code );
 rbKind_t CLR_BackEnd( void );
+// the back end r_renderer names: "metal" on macOS, Vulkan otherwise
+rbKind_t CLR_KindForName( const char *name );
 
 #ifdef __cplusplus
 }

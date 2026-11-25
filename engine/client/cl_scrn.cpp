@@ -43,13 +43,20 @@ SCR_AdjustFrom640
 Adjusted for resolution and screen aspect ratio
 ================
 */
+void SCR_VirtualScale( float scale[2] ) {
+	scale[0] = cls.glconfig.vidWidth / 640.0f;
+	scale[1] = cls.glconfig.vidHeight / 480.0f;
+}
+
 void SCR_AdjustFrom640( float *x, float *y, float *w, float *h ) {
+	float	scale[2];
 	float	xscale;
 	float	yscale;
 
 	// scale for screen sizes
-	xscale = cls.glconfig.vidWidth / 640.0f;
-	yscale = cls.glconfig.vidHeight / 480.0f;
+	SCR_VirtualScale( scale );
+	xscale = scale[0];
+	yscale = scale[1];
 	if ( x ) {
 		*x *= xscale;
 	}

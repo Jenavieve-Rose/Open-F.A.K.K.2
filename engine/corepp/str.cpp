@@ -29,11 +29,6 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include <stdio.h>
 #include <stdarg.h>
 
-#ifdef _WIN32
-#    pragma warning(disable : 4244) // 'conversion' conversion from 'type1' to 'type2', possible loss of data
-#    pragma warning(disable : 4710) // function 'blah' not inlined
-#endif
-
 static const int STR_ALLOC_GRAN = 20;
 
 char *str::tolower(char *s1)
@@ -608,10 +603,6 @@ char *strlwc(char *string)
     return s;
 }
 
-#ifdef _WIN32
-#    pragma warning(disable : 4189) // local variable is initialized but not referenced
-#endif
-
 /*
 =================
 TestStringClass
@@ -745,7 +736,3 @@ str GetCapitalized(const str& value)
     return newValue;
 }
 
-#ifdef _WIN32
-#    pragma warning(default : 4189) // local variable is initialized but not referenced
-#    pragma warning(disable : 4514) // unreferenced inline function has been removed
-#endif

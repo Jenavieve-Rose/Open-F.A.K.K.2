@@ -23,10 +23,10 @@ find_sources() {
 # Files forked from openmohaa and Quake3e keep their upstream licence notice
 # instead of an SPDX line (docs/UPSTREAM.md lists them). A file in a forked
 # folder that carries an SPDX line is new code and follows every rule.
-FORKED_DIRS="engine/client engine/qcommon engine/server engine/sys engine/null engine/sdl"
+FORKED_DIRS="engine/client engine/qcommon engine/server engine/sys engine/null engine/sdl engine/uilib engine/corepp engine/script"
 is_upstream_file() {
     case "$1" in
-        engine/client/*|engine/qcommon/*|engine/server/*|engine/sys/*|engine/null/*|engine/sdl/*|engine/renderer/*|engine/renderer_vk/*)
+        engine/client/*|engine/qcommon/*|engine/server/*|engine/sys/*|engine/null/*|engine/sdl/*|engine/renderer/*|engine/renderer_vk/*|engine/uilib/*|engine/corepp/*|engine/script/*)
             head -n 3 "$1" | grep -q 'SPDX-License-Identifier' && return 1
             return 0 ;;
         game/fgame/*|game/cgame/*|game/shared/*)   # Ritual's game code (phase 3)

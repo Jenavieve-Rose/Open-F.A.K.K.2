@@ -24,7 +24,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 //
 // Open-F.A.K.K.2 (chunk 6.1): openmohaa's parser for the messages our server
 // writes (engine/server): plain strings rather than MOHAA's scrambled ones,
-// FAKK2 entity and player states (msg.cpp), no downloads, VoIP, radar or
+// FAKK2 entity and player states (msg.cpp), no downloads, voice, radar or
 // cgame messages. A gamestate goes straight to loading the client game.
 
 #include "client.h"
@@ -359,17 +359,6 @@ void CL_SystemInfoChanged( void ) {
 	// in some cases, outdated cp commands might get sent with this news serverId
 	cl.serverId = atoi( Info_ValueForKey( systemInfo, "sv_serverid" ) );
 
-#ifdef USE_VOIP
-#ifdef LEGACY_PROTOCOL
-	if(clc.compat)
-		clc.voipEnabled = qfalse;
-	else
-#endif
-	{
-		s = Info_ValueForKey( systemInfo, "sv_voipProtocol" );
-		clc.voipEnabled = !Q_stricmp(s, "opus");
-	}
-#endif
 
 	s = Info_ValueForKey( systemInfo, "cheats" );
 	cl_connectedToCheatServer = atoi( s );

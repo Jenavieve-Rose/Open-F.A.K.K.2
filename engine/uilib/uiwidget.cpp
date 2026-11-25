@@ -21,7 +21,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 */
 
 #include "ui_local.h"
-#include "../qcommon/localization.h"
+#include "../client/cl_lv.h"
 
 Event W_Destroyed
 (
@@ -2441,8 +2441,7 @@ void UIWidget::SetVirtualScale(vec2_t out)
         out[0] = uid.vidWidth / minWidth * m_scaleCvar->value;
         out[1] = uid.vidHeight / minHeight * m_scaleCvar->value;
     } else {
-        out[0] = uid.vidWidth / 640.0;
-        out[1] = uid.vidHeight / 480.0;
+        SCR_VirtualScale(out);
     }
 }
 

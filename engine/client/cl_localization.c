@@ -15,7 +15,7 @@ This file is part of Open-F.A.K.K.2, under the GNU General Public License,
 version 2 or later.
 ===========================================================================
 */
-#include "../qcommon/localization.h"
+#include "cl_lv.h"
 
 void Sys_InitLocalization( void ) {}
 

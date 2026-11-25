@@ -20,7 +20,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 ===========================================================================
 */
 
-#include "../qcommon/localization.h"
+#include "../client/cl_lv.h"
 #include "ui_local.h"
 
 Event EV_Pulldown_ChildKilled

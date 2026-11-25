@@ -21,7 +21,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 */
 
 #include "ui_local.h"
-#include "../qcommon/localization.h"
+#include "../client/cl_lv.h"
 
 Event EV_UIFakkBindList_Filename
 (
@@ -743,8 +743,7 @@ void UIFakkBindList::Realign(void)
     if (m_bVirtual) {
         float vNewVirtualScale[2];
 
-        vNewVirtualScale[0] = uid.vidWidth / 640.f;
-        vNewVirtualScale[1] = uid.vidHeight / 480.f;
+        SCR_VirtualScale(vNewVirtualScale);
         bVirtualChanged     = VectorCompare2D(m_vVirtualScale, vNewVirtualScale) == 0;
     }
 

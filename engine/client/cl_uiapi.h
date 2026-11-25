@@ -52,6 +52,9 @@ qboolean UI_BindActive( void );
 void     UI_ToggleConsole( void );
 void     UI_KeyEvent( int key, unsigned int time );
 void     UI_StartStageKeyEvent( void );
+// Open-F.A.K.K.2 (audit A6.5): FAKK2's 640-by-480 virtual screen to pixels,
+// the one place it is worked out (cl_scrn.cpp)
+void     SCR_VirtualScale( float scale[2] );
 qboolean UI_InventoryKeyEvent( int key, unsigned int time );
 void     UI_NextIntroStage( void );
 void     UI_CharEvent( int ch );

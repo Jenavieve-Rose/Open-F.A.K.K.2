@@ -22,7 +22,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 // client.h -- primary header for client
 //
 // Open-F.A.K.K.2 (chunk 6.1): openmohaa's client state, trimmed to a single
-// player client of a local server. Demos, downloads, cURL, VoIP, the server
+// player client of a local server. Demos, downloads, voice chat, the server
 // browser, pings, the CD key and the MOTD are gone; the renderer is reached
 // through cl_renderer.h (a pointer, phase 5) and cgame through Ritual's
 // interface (cg_public.h, version 3).

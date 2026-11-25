@@ -25,8 +25,8 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include "client.h"
 
 // Open-F.A.K.K.2 (chunk 6.1): no XOR encoding of the packets. openmohaa's
-// server applied it only under LEGACY_PROTOCOL, which phase 1 removed from
-// ours (engine/server/sv_net_chan.c), so the client sends and reads the
+// server applied it only for the old network protocol, which phase 1
+// removed from ours (engine/server/sv_net_chan.c), so the client sends and reads the
 // netchan data as it is.
 
 /*

@@ -507,3 +507,23 @@ rbKind_t CLR_BackEnd( void )
 {
 	return clr_kind;
 }
+
+/*
+============
+CLR_KindForName
+
+Open-F.A.K.K.2 (audit A2.6): the back end r_renderer names; Metal exists
+on macOS only.
+============
+*/
+rbKind_t CLR_KindForName( const char *name )
+{
+#ifdef __APPLE__
+	if ( name && !Q_stricmp( name, "metal" ) ) {
+		return RB_METAL;
+	}
+#else
+	(void)name;
+#endif
+	return RB_VULKAN;
+}

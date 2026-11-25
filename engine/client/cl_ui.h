@@ -70,7 +70,6 @@ void     UI_HideMenu(const char *name, qboolean bForce);
 void     UI_ForceMenu(const char *name);
 void     UI_SetReturnMenuToCurrent(void);
 void     UI_ActivateView3D(void);
-void     UI_CreateScoreboard(void);
 void     UI_DrawConnect(void);
 void     UI_CreateDialog(
         const char *title,
@@ -83,24 +82,8 @@ void     UI_CreateDialog(
         const char *okshader,
         const char *cancelshader
     );
-void UI_ToggleDMConsole(int iMode);
-void UI_ShowScoreboard_f(const char *pszMenuName);
-void UI_HideScoreboard_f(void);
-void UI_SetScoreBoardItem(
-    int          iItemNumber,
-    const char  *pszData1,
-    const char  *pszData2,
-    const char  *pszData3,
-    const char  *pszData4,
-    const char  *pszData5,
-    const char  *pszData6,
-    const char  *pszData7,
-    const char  *pszData8,
-    const vec4_t pTextColor,
-    const vec4_t pBackColor,
-    qboolean     bIsHeader
-);
-void UI_DeleteScoreBoardItems(int iMaxIndex);
+// Open-F.A.K.K.2 (audit A6.2): openmohaa's scoreboard and deathmatch console
+// declarations are gone with their code
 
 //
 // ressources
@@ -124,9 +107,6 @@ void UI_DeactiveFloatingWindows(void);
 // console
 //
 qboolean UI_ConsoleIsVisible(void);
-void     UI_OpenDMConsole(int iMode);
-void     UI_CloseDMConsole(void);
-void     UI_ToggleDMConsole(int iMode);
 void     UI_OpenDeveloperConsole(void);
 void     UI_CloseDeveloperConsole(void);
 

@@ -58,7 +58,7 @@ unsigned int cLZ77::CompressData(unsigned char *in, size_t in_len, unsigned char
         while (this->ip < this->ip_end) {
             // Primary hash index
             this->dindex =
-                ((33 * (this->ip[0] ^ (32 * ((32 * ((this->ip[3] << 6) ^ this->ip[2])) ^ (unsigned int)this->ip[1]))))
+                ((33 * (this->ip[0] ^ (32 * ((32 * ((this->ip[3] << 6) ^ this->ip[2])) ^ static_cast<unsigned int>(this->ip[1])))))
                  >> 5)
                 & 0x3FFF;
             this->m_off = cLZ77::m_pDictionary[this->dindex];
