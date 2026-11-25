@@ -177,9 +177,11 @@ void CL_ShutdownAll( qboolean shutdownRef ) {
 	CL_ShutdownUI();
 
 	// shutdown the renderer
+	// (a renderer CL_FlushMemory already shut down, keeping the window, must
+	// not be shut down twice)
 	if ( shutdownRef ) {
 		CLR_Shutdown( REF_DESTROY_WINDOW );
-	} else if ( re ) {
+	} else if ( re && cls.rendererRegistered ) {
 		CLR_Shutdown( REF_KEEP_WINDOW );		// don't destroy window or context
 	}
 
@@ -201,6 +203,12 @@ void CL_FlushMemory( void ) {
 	// shutdown all the client stuff
 	CL_ShutdownCGame();
 	UI_ClearState();
+	// This renderer's BeginRegistration is a full R_Init (ioquake3's way, not
+	// openmohaa's), so registering again needs the shutdown CL_ShutdownAll
+	// does on a map load; otherwise every image and descriptor leaks.
+	if ( re && cls.rendererRegistered ) {
+		CLR_Shutdown( REF_KEEP_WINDOW );
+	}
 	cls.rendererRegistered = qfalse;
 }
 
@@ -1285,6 +1293,7 @@ void CL_Init( void ) {
 	Cmd_AddCommand( "connect", CL_Connect_f );
 	Cmd_AddCommand( "reconnect", CL_Reconnect_f );
 	Cmd_AddCommand( "cgimportcalls", FC_PrintCGameImportCalls );
+	Cmd_AddCommand( "cgimportexercise", FC_CGameExerciseCommand );
 
 	CL_InitRef();
 
@@ -1342,6 +1351,7 @@ void CL_Shutdown( const char *finalmsg, qboolean disconnect, qboolean quit ) {
 	Cmd_RemoveCommand( "connect" );
 	Cmd_RemoveCommand( "reconnect" );
 	Cmd_RemoveCommand( "cgimportcalls" );
+	Cmd_RemoveCommand( "cgimportexercise" );
 
 	CL_ShutdownInput();
 

@@ -1175,6 +1175,16 @@ static void RE_Shutdown( refShutdownCode_t code ) {
 	//}
 	ri.Printf( PRINT_ALL, "RE_Shutdown( %i )\n", code );
 
+	// Open-F.A.K.K.2 (chunk 6.2): already shut down, keeping the window (the
+	// client's map loads and error drops): only the window is left to close
+	if ( !tr.inited ) {
+		if ( code == REF_DESTROY_WINDOW || code == REF_UNLOAD_DLL ) {
+			ri.Window_Shutdown( qtrue );
+			Com_Memset( &glConfig, 0, sizeof( glConfig ) );
+		}
+		return;
+	}
+
 	ri.Cmd_RemoveCommand( "modellist" );
 	ri.Cmd_RemoveCommand( "screenshot" );
 	ri.Cmd_RemoveCommand( "imagelist" );

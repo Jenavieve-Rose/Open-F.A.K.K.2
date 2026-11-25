@@ -27,6 +27,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 // draw over it, end the frame.
 
 #include "client.h"
+#include "../fakkcompat/fakkcompat.h"
 
 static qboolean	scr_initialized;		// ready to draw
 
@@ -202,6 +203,7 @@ static void SCR_DrawScreenField( void ) {
 	case CA_ACTIVE:
 		CL_CGameRendering( STEREO_CENTER );
 		CL_CGame2D();
+		FC_CGameExerciseDraw();
 		break;
 	default:
 		break;

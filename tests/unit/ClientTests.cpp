@@ -17,7 +17,7 @@
 
 #include "TestSupport.h"
 
-#include <map>
+#include <cstdio>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -69,32 +69,40 @@ std::vector<std::string> LinesStartingWith(const std::string &log, const std::st
 
 } // namespace
 
-// T6.1, first half: every entry of the client game import table is filled.
+// T6.1: every entry of the client game import table is filled and called.
 // Ritual's clientGameImport_t (version 3) has 123 functions after apiversion
 // (the design doc's "129" was a miscount; tests/cgame/CGameLayoutTests and
-// fc_cgame_layout.h pin the table's size).
+// fc_cgame_layout.h pin the table's size). A level start calls about half;
+// cgimportexercise (engine/fakkcompat/fc_cgame_exercise.cpp) calls the rest
+// through the same table and checks their answers, and its "error" form calls
+// Error, which drops the client to disconnected with the renderer intact.
 FAKK_TEST(ClientTests, testImportTableIsComplete)
 {
     FAKK_REQUIRE_OPENFAKK2();
     FAKK_REQUIRE_RETAIL_DATA(dataDir);
 
-    const Game game = RunGame(dataDir, "t6-imports", "training", "cgimportcalls;quit");
+    // say: the server answers with a print, a reliable command to fetch again
+    const Game game = RunGame(dataDir, "t6-imports", "training",
+                              "say t6;wait 1000;cgimportexercise a b;wait 1000;cgimportexercise error;wait 1000;"
+                              "cgimportcalls;clientstate;quit");
+    for (const std::string &line : LinesStartingWith(game.log, "cgimportexercise fail ")) {
+        XCTFail("%s", line.c_str());
+    }
+    XCTAssertEqual(LinesStartingWith(game.log, "cgimportexercise done 0").size(), std::size_t(1),
+                   "the exercise did not finish");
+    XCTAssertTrue(game.log.find("ERROR: cgimportexercise: Error through the import table") != std::string::npos);
+    XCTAssertEqual(LinesStartingWith(game.log, "clientstate 1 disconnected").size(), std::size_t(1),
+                   "Error did not drop the client");
+    XCTAssertTrue(game.log.find("Validation Error") == std::string::npos, "Vulkan validation errors");
+
     const std::vector<std::string> calls = LinesStartingWith(game.log, "cgimportcalls ");
     XCTAssertEqual(calls.size(), std::size_t(123), "cgimportcalls listed %zu imports", calls.size());
-
-    // The ones every level start exercises: the snapshot, renderer and
-    // model paths the client and cgame depend on.
-    std::map<std::string, long> count;
     for (const std::string &line : calls) {
         std::istringstream in(line.substr(14));
         std::string        name;
         long               n = 0;
         in >> name >> n;
-        count[name] = n;
-    }
-    for (const char *name : {"GetGameState", "GetGlconfig", "CM_LoadMap", "R_LoadWorldMap", "R_RegisterModel",
-                             "TIKI_GetHandle", "InitCommands", "Alias_Add"}) {
-        XCTAssertTrue(count[name] > 0, "cgame never called %s", name);
+        XCTAssertTrue(n > 0, "nothing called %s", name.c_str());
     }
 }
 

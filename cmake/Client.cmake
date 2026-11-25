@@ -18,7 +18,8 @@ file(GLOB FAKK2_CLIENT_SOURCES CONFIGURE_DEPENDS engine/client/*.c engine/client
 
 add_library(fakkcompatcl OBJECT
     engine/fakkcompat/fc_alias.c engine/fakkcompat/fc_tiki.cpp engine/fakkcompat/fc_game.cpp
-    engine/fakkcompat/fc_commands.cpp engine/fakkcompat/fc_cgame.cpp)
+    engine/fakkcompat/fc_commands.cpp engine/fakkcompat/fc_cgame.cpp
+    engine/fakkcompat/fc_cgame_exercise.cpp)
 target_include_directories(fakkcompatcl PRIVATE engine/qcommon engine/server engine/sys engine/fakkcompat
     engine/client engine/renderer)
 target_compile_definitions(fakkcompatcl PRIVATE APP_MODULE)

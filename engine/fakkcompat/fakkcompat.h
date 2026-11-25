@@ -63,6 +63,10 @@ void *FC_CGameImports( void );
 int FC_NumCGameImports( void );
 int FC_NumFilledCGameImports( void );
 void FC_PrintCGameImportCalls( void );
+/* T6.1's exercise (fc_cgame_exercise.cpp): the cgimportexercise command,
+ * and its drawing half, which the screen runs after cgame draws a frame. */
+void FC_CGameExerciseCommand( void );
+void FC_CGameExerciseDraw( void );
 int FC_ClientTikiHandle( const char *name );
 void FC_ClearClientModels( void );
 

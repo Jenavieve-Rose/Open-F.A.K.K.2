@@ -186,9 +186,16 @@ void CG_FS_WriteFile( const char *qpath, const void *buffer, int size )
     FS_WriteFile( qpath, buffer, size );
 }
 
+// FAKK2's text files go where its other files go, in the game folder under
+// the home path (cgame's emitter dump, "dump/emitter.txt"); openmohaa's
+// FS_WriteTextFile writes beside the game folders instead. cgame passes the
+// length with the terminating NUL, which a text file leaves out.
 void CG_FS_WriteTextFile( const char *qpath, const void *buffer, int size )
 {
-    FS_WriteTextFile( qpath, buffer, size );
+    if ( size > 0 && buffer && static_cast<const char *>( buffer )[ size - 1 ] == '\0' ) {
+        size--;
+    }
+    FS_WriteFile( qpath, buffer, size );
 }
 
 void CG_SendConsoleCommand( const char *text )
