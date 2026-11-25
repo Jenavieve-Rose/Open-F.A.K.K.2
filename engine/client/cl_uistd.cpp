@@ -545,7 +545,12 @@ void UIFakkLabel::DrawStatbar(float frac)
             case L_STATBAR_VERTICAL_STAGGER_EVEN:
             case L_STATBAR_VERTICAL_STAGGER_ODD:
                 {
+                    // Open-F.A.K.K.2 (chunk 6.4): the texture stays put and the
+                    // bar is cut from the top (openmohaa drew the whole texture
+                    // from the fill line down, so a part-full bar, FAKK2's water,
+                    // slid the crescent down out of the HUD ring)
                     float y = m_frame.size.height * (1.0 - frac);
+                    float barHeight = m_frame.size.height * frac;
 
                     fvWidth = m_frame.size.width / m_vVirtualScale[0]
                             / uii.Rend_GetShaderWidth(m_statbar_material->GetMaterial());
@@ -556,9 +561,9 @@ void UIFakkLabel::DrawStatbar(float frac)
                         0.0,
                         y,
                         m_frame.size.width,
-                        m_frame.size.height,
+                        barHeight,
                         0,
-                        0,
+                        fvHeight * (1.0 - frac),
                         fvWidth,
                         fvHeight,
                         m_statbar_material->GetMaterial()
@@ -577,9 +582,9 @@ void UIFakkLabel::DrawStatbar(float frac)
                             0.0,
                             y,
                             m_frame.size.width,
-                            m_frame.size.height,
+                            barHeight,
                             0,
-                            0,
+                            fvHeight * (1.0 - frac),
                             fvWidth,
                             fvHeight,
                             m_statbar_material_flash->GetMaterial()

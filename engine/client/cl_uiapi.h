@@ -51,6 +51,8 @@ qboolean UI_MenuUp( void );
 qboolean UI_BindActive( void );
 void     UI_ToggleConsole( void );
 void     UI_KeyEvent( int key, unsigned int time );
+void     UI_StartStageKeyEvent( void );
+void     UI_NextIntroStage( void );
 void     UI_CharEvent( int ch );
 
 // server text: centre prints and positioned prints

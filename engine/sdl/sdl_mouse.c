@@ -27,8 +27,6 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 
 static SDL_Cursor *cursor = NULL;
 static SDL_Surface *cursor_surface = NULL;
-static byte *cursor_image_data = NULL;
-static pCursorFree cursor_free = NULL;
 
 void IN_GetMousePosition(int *x, int *y) {
     float fx = 0, fy = 0;
@@ -40,9 +38,21 @@ void IN_GetMousePosition(int *x, int *y) {
 }
 
 qboolean IN_SetCursorFromImage(const byte *pic, int width, int height, pCursorFree cursorFreeFn) {
+    SDL_Surface *src;
+
     IN_FreeCursor();
 
-    cursor_surface = SDL_CreateSurfaceFrom(width, height, SDL_PIXELFORMAT_ABGR8888, (void *)pic, 4 * width);
+    // Open-F.A.K.K.2 (chunk 6.4): copy the pixels into a surface SDL owns and
+    // free the image now (openmohaa kept a surface over the renderer's
+    // memory, which a renderer restart frees, and never freed the image)
+    src = SDL_CreateSurfaceFrom(width, height, SDL_PIXELFORMAT_ABGR8888, (void *)pic, 4 * width);
+    if (src) {
+        cursor_surface = SDL_DuplicateSurface(src);
+        SDL_DestroySurface(src);
+    }
+    if (cursorFreeFn) {
+        cursorFreeFn((byte *)pic);
+    }
     if (!cursor_surface) {
         return qfalse;
     }
@@ -50,19 +60,17 @@ qboolean IN_SetCursorFromImage(const byte *pic, int width, int height, pCursorFr
     cursor = SDL_CreateColorCursor(cursor_surface, 0, 0);
     SDL_SetCursor(cursor);
 
-    return qtrue;
+    return cursor ? qtrue : qfalse;
 }
 
 void IN_FreeCursor() {
     if (cursor) {
         SDL_DestroyCursor(cursor);
+        cursor = NULL;
     }
     if (cursor_surface) {
         SDL_DestroySurface(cursor_surface);
-    }
-    if (cursor_image_data) {
-        cursor_free(cursor_image_data);
-        cursor_image_data = NULL;
+        cursor_surface = NULL;
     }
 }
 

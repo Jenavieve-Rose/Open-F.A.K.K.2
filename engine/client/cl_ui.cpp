@@ -42,8 +42,8 @@ typedef struct {
     UIReggedMaterial *material;
 } intro_stage_t;
 
-// FAKK2's HUD switch, a cvar the options menu links to (openmohaa had a
-// "ui_hud" command the MOHAA game sent)
+// FAKK2's HUD switch: a cvar the options menu links to, and the retail
+// "ui_hud [1|0]" command that sets it
 static cvar_t              *ui_hud;
 static class UIFont        *globalFont;
 static UIFloatingConsole   *fakk_console;
@@ -826,47 +826,45 @@ void UI_ActivateView3D(void)
 /*
 ====================
 UI_DrawIntro
+
+Open-F.A.K.K.2 (chunk 6.5): one start-up logo, drawn as retail does in the
+footage (t5-references, NA-pSY20bKd7pE at 2-12 s): centred on black at its
+own size on the menu grid, a second's fade in, three seconds held, a second's
+fade out.
 ====================
 */
 void UI_DrawIntro(void)
 {
-    if (clc.state == CA_CINEMATIC) {
-        view3d->setShow(true);
-        return;
-    }
+    qhandle_t shader;
 
     view3d->setShow(false);
     UI_ClearBackground();
 
-    if (cls.startStage < 3 || cls.startStage >= 12) {
+    if (!intro_stage.material || cls.realtime >= intro_stage.endtime) {
+        UI_NextIntroStage();
         return;
     }
 
-    if (intro_stage.material->GetMaterial()) {
-        float  swidth;
-        float  sheight;
-        vec4_t color;
+    shader = intro_stage.material->GetMaterial();
+    if (shader) {
+        const float t = cls.realtime - intro_stage.starttime;
+        const float w = re->GetShaderWidth(shader) * uid.scaleRes[0];
+        const float h = re->GetShaderHeight(shader) * uid.scaleRes[1];
+        float       frac = 1.0f;
+        vec4_t      color;
 
-        VectorSet4(color, 1, 1, 1, 1);
-        if (intro_stage.fadetime) {
-            float frac;
-
-            frac     = Q_clamp_float((cls.realtime - intro_stage.starttime) / intro_stage.fadetime, 0, 1);
-            color[0] = color[1] = color[2] =
-                intro_stage.alpha_start + frac * (intro_stage.alpha_end - intro_stage.alpha_start);
+        if (t < intro_stage.fadetime) {
+            frac = t / intro_stage.fadetime;
+        } else if (t > intro_stage.endtime - intro_stage.starttime - intro_stage.fadetime) {
+            frac = (intro_stage.endtime - cls.realtime) / intro_stage.fadetime;
         }
+        frac = Q_clamp_float(frac, 0, 1);
 
-        swidth  = view3d->getFrame().getMaxX();
-        sheight = view3d->getFrame().getMaxY();
-
+        VectorSet4(color, frac, frac, frac, 1);
+        re->Set2DWindow(0, 0, uid.vidWidth, uid.vidHeight, 0, uid.vidWidth, uid.vidHeight, 0, -1, 1);
         re->SetColor(color);
-
-        re->DrawStretchPic(0.0, 0.0, swidth, sheight, 0.0, 0.0, 1.0, 1.0, intro_stage.material->GetMaterial());
+        re->DrawStretchPic((uid.vidWidth - w) * 0.5f, (uid.vidHeight - h) * 0.5f, w, h, 0, 0, 1, 1, shader);
         re->SetColor(NULL);
-    }
-
-    if (cls.realtime >= intro_stage.endtime) {
-        CL_FinishedStartStage();
     }
 }
 
@@ -1048,8 +1046,8 @@ void UI_Update(void)
 
     // Open-F.A.K.K.2 (chunk 6.4): FAKK2's HUD, from what the game puts in the
     // player state (Ritual's player.cpp, Player::UpdateStats): healthhud
-    // always; dualweaphud while a two-handed weapon is held, weaphud while
-    // either hand holds one; bosshud while a boss has health. openmohaa's
+    // always; dualweaphud while a two-handed weapon is held, weaphud (the two
+    // hand slots) otherwise, even with empty hands; bosshud while a boss has health. openmohaa's
     // weapons bar, item bar, per-weapon ammo menus, compass and scoreboard
     // are MOHAA's.
     if (!ui_hud || !ui_hud->integer || clc.state != CA_ACTIVE || view3d->LetterboxActive()
@@ -1070,8 +1068,6 @@ void UI_Update(void)
         UI_HideHudList();
     } else {
         const qboolean dual = cl.snap.ps.activeItems[ITEM_NAME_WEAPON_DUAL] >= 0;
-        const qboolean hands =
-            cl.snap.ps.activeItems[ITEM_NAME_WEAPON_LEFT] >= 0 || cl.snap.ps.activeItems[ITEM_NAME_WEAPON_RIGHT] >= 0;
 
         if (hud_health) {
             hud_health->ForceShow();
@@ -1085,7 +1081,9 @@ void UI_Update(void)
             }
         }
         if (hud_weapons) {
-            if (!dual && hands) {
+            // the two hand slots are always up, empty or not, unless a
+            // two-handed weapon swaps in dualweaphud
+            if (!dual) {
                 hud_weapons->ForceShow();
             } else {
                 hud_weapons->ForceHide();
@@ -2120,20 +2118,22 @@ void UI_CreateDialog(
 
 /*
 ====================
-UI_MenuGridHeight
+UI_MenuGrid
 
-The height of the grid the menus are laid out on: the size ui/main.urc
-gives its menu ("menu "main" 640 480" in the retail paks), or 480.
+The grid the menus are laid out on: the size ui/main.urc gives its menu
+("menu "main" 640 480" in the retail paks, 1920 1080 in a patch made for
+1080p), or 640 by 480.
 ====================
 */
-static float UI_MenuGridHeight(void)
+static void UI_MenuGrid(float *width, float *height)
 {
-    static float height;
+    static float w, h;
 
-    if (!height) {
+    if (!h) {
         char *text = NULL;
 
-        height = 480;
+        w = 640;
+        h = 480;
         if (FS_ReadFile("ui/main.urc", (void **)&text) > 0 && text) {
             const char *p = text;
             char        token[MAX_TOKEN_CHARS];
@@ -2141,21 +2141,31 @@ static float UI_MenuGridHeight(void)
             Q_strncpyz(token, COM_Parse((char **)&p), sizeof(token));
             if (!Q_stricmp(token, "menu")) {
                 COM_Parse((char **)&p); // the name
-                COM_Parse((char **)&p); // the width
-                const float h = (float)atof(COM_Parse((char **)&p));
-                if (h >= 240) {
-                    height = h;
+                const float mw = (float)atof(COM_Parse((char **)&p));
+                const float mh = (float)atof(COM_Parse((char **)&p));
+                if (mw >= 320 && mh >= 240) {
+                    w = mw;
+                    h = mh;
                 }
             }
             FS_FreeFile(text);
         }
     }
-    return height;
+    *width  = w;
+    *height = h;
 }
 
+// Every widget scales by uid.scaleRes (UIWidget::AlignPosition), keeping the
+// grid's aspect: the whole grid fits the screen, and menus are centred in
+// what is left over (UIWidgetContainer::AlignPosition), as retail FAKK2 left
+// its 640 by 480 menus centred on larger screens.
 static void UI_SetMenuScale(void)
 {
-    const float scale = (float)uid.vidHeight / UI_MenuGridHeight();
+    float gridWidth, gridHeight;
+
+    UI_MenuGrid(&gridWidth, &gridHeight);
+
+    const float scale = Q_min((float)uid.vidWidth / gridWidth, (float)uid.vidHeight / gridHeight);
 
     uid.scaleRes[0]     = scale;
     uid.scaleRes[1]     = scale;
@@ -2175,10 +2185,7 @@ void UI_ResolutionChange(void)
     CL_FillUIDef();
 
     // Open-F.A.K.K.2 (chunk 6.4, audit A6.5): the one place the menus'
-    // coordinate grid becomes pixels. Every widget scales by uid.scaleRes
-    // (UIWidget::AlignPosition). The grid's height is the main menu's
-    // (UI_MenuGridHeight): 480 for the retail menus, 1080 for menus made for
-    // 1080p; the scale keeps the grid's aspect, so 4:3 menus stay 4:3.
+    // grid becomes pixels (UI_SetMenuScale)
     UI_SetMenuScale();
 
     if (!uie.ResolutionChange) {
@@ -2586,18 +2593,82 @@ void UI_ClearConsole_f(void)
 
 /*
 ====================
-UI_StartStageKeyEvent, UI_StartIntro_f, CL_TryStartIntro
+UI_StartIntro_f, UI_NextIntroStage, UI_StartStageKeyEvent, CL_TryStartIntro
 
-Open-F.A.K.K.2 (chunk 6.4): openmohaa played MOHAA's start-up movies, title
-and legal screens here (cls.startStage); FAKK2 starts at its main menu, so
-there are no stages (cl_main.cpp CL_FinishedIntro is always true).
+Open-F.A.K.K.2 (chunk 6.5): FAKK2's start-up logos. The retail executable's
+"dointro" shows textures/menu/ritual, then textures/menu/gathering, with
+music/intro, and sets com_introplayed; "_intro" moves to the next logo
+(retail chains it with "wait %d; _intro"; this times each logo in
+milliseconds instead, so the length does not depend on the frame rate).
+Any key skips to the main menu. Like Quake 3, the logos play once
+(com_introplayed is archived) and not when the command line starts
+something. The music waits for phase 7's sound.
 ====================
 */
-void UI_StartStageKeyEvent(void) {}
+static const char *ui_introLogos[] = { "textures/menu/ritual", "textures/menu/gathering" };
 
-void UI_StartIntro_f(void) {}
+static void UI_SetIntroStage(int stage)
+{
+    cls.startStage = stage;
+    if (stage < 1 || stage > (int)ARRAY_LEN(ui_introLogos)) {
+        cls.startStage = 0;
+        intro_stage.material = NULL;
+        return;
+    }
 
-void CL_TryStartIntro(void) {}
+    intro_stage.material    = uWinMan.RegisterShader(ui_introLogos[stage - 1]);
+    intro_stage.fadetime    = 1000;
+    intro_stage.starttime   = cls.realtime;
+    intro_stage.endtime     = cls.realtime + 5000;
+    intro_stage.alpha_start = 0;
+    intro_stage.alpha_end   = 1;
+}
+
+void UI_NextIntroStage(void)
+{
+    if (cls.startStage) {
+        UI_SetIntroStage(cls.startStage + 1);
+    }
+}
+
+static void UI_NextIntro_f(void)
+{
+    UI_NextIntroStage();
+}
+
+static void UI_Hud_f(void)
+{
+    if (Cmd_Argc() != 2) {
+        Com_Printf("Usage: ui_hud [1|0]\n");
+        return;
+    }
+
+    Cvar_Set("ui_hud", atoi(Cmd_Argv(1)) ? "1" : "0");
+}
+
+void UI_StartIntro_f(void)
+{
+    if (com_dedicated->integer) {
+        return;
+    }
+
+    UI_ForceMenuOff(qtrue);
+    UI_DeactiveFloatingWindows();
+    Cvar_Set("com_introplayed", "1");
+    UI_SetIntroStage(1);
+}
+
+void UI_StartStageKeyEvent(void)
+{
+    UI_SetIntroStage(0);
+}
+
+void CL_TryStartIntro(void)
+{
+    if (!Cvar_Get("com_introplayed", "0", CVAR_ARCHIVE)->integer && !Com_HasStartupCommands()) {
+        UI_StartIntro_f();
+    }
+}
 
 /*
 ====================
@@ -2747,10 +2818,14 @@ void CL_ShutdownUI(void)
     Cmd_RemoveCommand("warpinv");
     Cmd_RemoveCommand("toggleconsole");
     Cmd_RemoveCommand("saveweaps");
+    Cmd_RemoveCommand("ui_currentmenu");
     for (int group = 0; group < 10; group++) {
         Cmd_RemoveCommand(va("weapgroup%d", group));
     }
     Cmd_RemoveCommand("ui_showmouse");
+    Cmd_RemoveCommand("dointro");
+    Cmd_RemoveCommand("ui_hud");
+    Cmd_RemoveCommand("_intro");
     Cmd_RemoveCommand("ui_hidemouse");
     Cmd_RemoveCommand("ui_saveconsolepos");
     Cmd_RemoveCommand("ui_loadconsolepos");
@@ -2843,32 +2918,63 @@ UI_SaveWeapons_f, UI_WeaponGroup_f
 
 FAKK2's weapon groups (default.cfg: ctrl+N "saveweaps N", alt+N
 "weapgroupN"): saveweaps keeps what Julie holds, in each hand or in both,
-as the commands that equip it again, in the archived cvar weapgroupN, and
-weapgroupN runs them.
+as the command that equips it again (the retail executable's command
+strings), in the archived cvar weapgroupN, and weapgroupN runs it.
 ====================
 */
+// Open-F.A.K.K.2 (suite T6.4, T6.5): "ui_currentmenu <name>", or "-" when
+// no menu is up
+static void UI_CurrentMenu_f(void)
+{
+    Menu *menu = menuManager.CurrentMenu();
+
+    Com_Printf("ui_currentmenu %s\n", menu ? menu->m_name.c_str() : "-");
+}
+
+static const char *UI_ActiveItemName(int slot)
+{
+    const int index = cl.snap.ps.activeItems[slot];
+
+    if (index < 0 || index >= MAX_CLIENT_ITEMS) {
+        return NULL;
+    }
+
+    return CL_ConfigString(CS_ITEMS + index);
+}
+
 void UI_SaveWeapons_f(void)
 {
-    const int group = atoi(Cmd_Argv(1));
-    str       equip;
+    const int   group = atoi(Cmd_Argv(1));
+    const char *dual, *left, *right;
+    char        equip[MAX_STRING_CHARS];
 
     if (Cmd_Argc() != 2 || group < 0 || group > 9) {
-        Com_Printf("Usage: saveweaps <0-9>\n");
+        Com_Printf("Usage: saveweaps <groupnum>\n");
         return;
     }
-    if (cl.snap.ps.activeItems[ITEM_NAME_WEAPON_DUAL] > 0) {
-        equip = va("use \"%s\" dual", CL_ConfigString(CS_ITEMS + cl.snap.ps.activeItems[ITEM_NAME_WEAPON_DUAL]));
+
+    // the retail executable's commands: holster, use "%s" right,
+    // use "%s" left, dualwield "%s" "%s" (left, then right: Ritual's
+    // Player::DualWield), use "%s" dual
+    dual  = UI_ActiveItemName(ITEM_NAME_WEAPON_DUAL);
+    left  = UI_ActiveItemName(ITEM_NAME_WEAPON_LEFT);
+    right = UI_ActiveItemName(ITEM_NAME_WEAPON_RIGHT);
+
+    if (dual) {
+        Com_sprintf(equip, sizeof(equip), "use \"%s\" dual", dual);
+    } else if (left && right) {
+        Com_sprintf(equip, sizeof(equip), "dualwield \"%s\" \"%s\"", left, right);
+    } else if (left) {
+        Com_sprintf(equip, sizeof(equip), "use \"%s\" left", left);
+    } else if (right) {
+        Com_sprintf(equip, sizeof(equip), "use \"%s\" right", right);
     } else {
-        if (cl.snap.ps.activeItems[ITEM_NAME_WEAPON_LEFT] > 0) {
-            equip += va("use \"%s\" left;", CL_ConfigString(CS_ITEMS + cl.snap.ps.activeItems[ITEM_NAME_WEAPON_LEFT]));
-        }
-        if (cl.snap.ps.activeItems[ITEM_NAME_WEAPON_RIGHT] > 0) {
-            equip +=
-                va("use \"%s\" right", CL_ConfigString(CS_ITEMS + cl.snap.ps.activeItems[ITEM_NAME_WEAPON_RIGHT]));
-        }
+        Q_strncpyz(equip, "holster", sizeof(equip));
     }
+
     Cvar_Get(va("weapgroup%d", group), "", CVAR_ARCHIVE);
     Cvar_Set(va("weapgroup%d", group), equip);
+    Cbuf_AddText(va("centerprint \"Saved Weapon Group %d\"\n", group));
 }
 
 void UI_WeaponGroup_f(void)
@@ -2989,10 +3095,14 @@ void CL_InitializeUI(void)
     Cmd_AddCommand("warpinv", UI_WarpInventory);
     Cmd_AddCommand("toggleconsole", UI_ToggleConsole);
     Cmd_AddCommand("saveweaps", UI_SaveWeapons_f);
+    Cmd_AddCommand("ui_currentmenu", UI_CurrentMenu_f);
     for (int group = 0; group < 10; group++) {
         Cmd_AddCommand(va("weapgroup%d", group), UI_WeaponGroup_f);
     }
     Cmd_AddCommand("ui_showmouse", UI_ShowMouse_f);
+    Cmd_AddCommand("dointro", UI_StartIntro_f);
+    Cmd_AddCommand("ui_hud", UI_Hud_f);
+    Cmd_AddCommand("_intro", UI_NextIntro_f);
     Cmd_AddCommand("ui_hidemouse", UI_HideMouse_f);
     Cmd_AddCommand("ui_saveconsolepos", SaveConsoleRectangle);
     Cmd_AddCommand("ui_loadconsolepos", LoadConsoleRectangle);

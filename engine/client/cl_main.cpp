@@ -1020,15 +1020,17 @@ void CL_SetFrameNumber( int frameNumber ) {
 ==================
 CL_FinishedIntro
 
-The intro movies are not played (chunk 6.5 decides how cinematics run), so
-the console runs from the first frame.
+Open-F.A.K.K.2 (chunk 6.5): false while FAKK2's start-up logos play
+(cl_ui.cpp UI_StartIntro_f, the retail "dointro" command); the main menu
+comes up when they end.
 ==================
 */
 qboolean CL_FinishedIntro( void ) {
-	return qtrue;
+	return cls.startStage == 0 ? qtrue : qfalse;
 }
 
 void CL_FinishedStartStage( void ) {
+	UI_NextIntroStage();
 }
 
 /*

@@ -683,6 +683,32 @@ qboolean Com_AddStartupCommands( void ) {
 }
 
 
+/*
+=================
+Com_HasStartupCommands
+
+Open-F.A.K.K.2 (chunk 6.5): true when the command line has a "+" command
+other than "+set" (a map, a test hook); the start-up logos are then skipped,
+as Quake 3 skipped its intro when Com_AddStartupCommands added any.
+=================
+*/
+qboolean Com_HasStartupCommands( void ) {
+	int		i;
+
+	for ( i = 0; i < com_numConsoleLines; i++ ) {
+		if ( !com_consoleLines[i] || !com_consoleLines[i][0] ) {
+			continue;
+		}
+		if ( !Q_stricmpn( com_consoleLines[i], "set ", 4 ) ) {
+			continue;
+		}
+		return qtrue;
+	}
+
+	return qfalse;
+}
+
+
 //============================================================================
 
 void Info_Print( const char *s ) {
@@ -2120,11 +2146,11 @@ void Com_Frame( void ) {
     msec = com_frameTime - lastTime;
 
 #ifndef DEDICATED
-	if (com_dedicated->integer || CL_FinishedIntro())
-	{
-		Cbuf_Execute(0);
-		SV_CheckSaveGame();
-	}
+	// Open-F.A.K.K.2 (chunk 6.5): commands run during FAKK2's start-up logos
+	// (openmohaa held them until its intro ended); the logos are skipped when
+	// the command line starts something (Com_HasStartupCommands)
+	Cbuf_Execute(0);
+	SV_CheckSaveGame();
 #else
 	// Fixed in OPM
 	//   On dedicated servers, the client part that runs buffered commands is never run.
@@ -2181,9 +2207,7 @@ void Com_Frame( void ) {
 		timeBeforeEvents = Sys_Milliseconds ();
 	}
 	Com_EventLoop();
-	if (CL_FinishedIntro()) {
-		Cbuf_Execute(msec);
-	}
+	Cbuf_Execute(msec);
 
 
 	//

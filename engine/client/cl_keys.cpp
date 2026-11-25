@@ -1165,6 +1165,13 @@ void CL_KeyEvent(int key, qboolean down, unsigned time)
         }
     }
 
+    // Open-F.A.K.K.2 (chunk 6.5): any key or button skips the start-up logos
+    // (cl_ui.cpp UI_StartIntro_f); the console key was handled above
+    if (down && !CL_FinishedIntro()) {
+        UI_StartStageKeyEvent();
+        return;
+    }
+
     // keys can still be used for bound actions
     if (down && (key <= K_BACKSPACE || key == K_MOUSE4) && clc.state == CA_CINEMATIC && Key_GetCatcher() == 0) {
         key = K_ESCAPE;

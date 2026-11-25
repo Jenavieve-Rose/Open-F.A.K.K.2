@@ -349,8 +349,9 @@ void UIWindowManager::ServiceEvents(void)
     m_oldview     = view;
 
     if (!m_cursor) {
-        // initialize the cursor
-        setCursor("gfx/2d/mouse_cursor.tga");
+        // initialize the cursor: FAKK2's pointer (the retail executable's
+        // gfx/2d/mouse_arrow; openmohaa used gfx/2d/mouse_cursor.tga)
+        setCursor("gfx/2d/mouse_arrow");
     }
 }
 
@@ -987,6 +988,10 @@ void UIWindowManager::refreshCursor()
     }
 
     if (uii.Rend_LoadRawImage(m_cursorname.c_str(), &pic, &width, &height)) {
-        IN_SetCursorFromImage(pic, width, height, uii.Rend_FreeRawImage);
+        if (!IN_SetCursorFromImage(pic, width, height, uii.Rend_FreeRawImage)) {
+            uii.Sys_Printf("Could not make a cursor of '%s'\n", m_cursorname.c_str());
+        }
+    } else {
+        uii.Sys_Printf("Could not load the cursor image '%s'\n", m_cursorname.c_str());
     }
 }
