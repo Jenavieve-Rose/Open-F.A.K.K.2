@@ -80,9 +80,24 @@ typedef struct {
     int (*GetShaderHeight)( qhandle_t hShader );
     fontheader_t *(*LoadFont)( const char *name );
     void (*DrawString)( fontheader_t *font, const char *text, float x, float y, int maxLen,
-                        qboolean virtualScreen );
+                        const float *virtualScreen ); /* NULL: pixels; else the x and y scale, 0 = screen / 640x480 */
     float (*GetFontHeight)( const fontheader_t *font );
     float (*GetFontStringWidth)( const fontheader_t *font, const char *text );
+
+    /* --- the interface's 2D (chunk 6.4): until the next frame, pictures
+     * go into the window Set2DWindow gives (its viewport from the bottom of
+     * the screen, as OpenGL has it, and the coordinates drawn in), clipped
+     * to it and to Scissor's rectangle --- */
+    void (*Set2DWindow)( int x, int y, int w, int h, float left, float right, float bottom, float top, float n,
+                         float f );
+    void (*Scissor)( int x, int y, int width, int height );
+    void (*DrawTilePic)( float x, float y, float w, float h, qhandle_t hShader );
+    void (*DrawTrianglePic)( const vec2_t points[3], const vec2_t texCoords[3], qhandle_t hShader );
+    void (*DrawStretchPic2)( float x, float y, float w, float h, float s1, float t1, float s2, float t2, float sx,
+                             float sy, qhandle_t hShader );
+    qboolean (*ImageExists)( const char *name );
+    qboolean (*LoadRawImage)( const char *name, byte **pic, int *width, int *height );
+    void (*FreeRawImage)( byte *pic );
 
     /* --- effects --- */
     void (*SwipeBegin)( float thistime, float life, qhandle_t shader );

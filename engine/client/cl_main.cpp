@@ -30,7 +30,13 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 // started through cl_renderer.c; the interface (uilib) is behind cl_ui.h.
 
 #include "client.h"
-#include "cl_ui.h"
+#include "cl_uiapi.h"
+
+// the interface's event system (engine/corepp/listener.h, which is donor
+// C++ this file's warnings would trip on)
+bool L_EventSystemStarted( void );
+void L_InitEvents( void );
+void L_ProcessPendingEvents();
 #include "../server/server.h"
 #include "../sys/sys_local.h"
 #include "../fakkcompat/fakkcompat.h"
@@ -1114,6 +1120,9 @@ void CL_Frame( int msec ) {
 
 	CL_RunAfterCommands();
 
+	// what the interface posted for later (fades, menu moves)
+	L_ProcessPendingEvents();
+
 	if ( cl_timegraph->integer ) {
 		SCR_DebugGraph( cls.realFrametime * 0.25f );
 	}
@@ -1195,6 +1204,7 @@ void CL_StartHunkUsers( qboolean rendererOnly ) {
 	if ( !cls.rendererRegistered ) {
 		// after a shutdown that kept the window (CL_ShutdownAll on a map load)
 		cls.rendererRegistered = qtrue;
+		cls.refSequence++;
 		re->BeginRegistration( &cls.glconfig );
 		// the window size is known once the back end is up again
 		cls.glconfig = *re->GetConfig();
@@ -1243,6 +1253,7 @@ void CL_InitRef( void ) {
 
 	// CLR_Start begins the renderer's registration
 	cls.rendererRegistered = qtrue;
+	cls.refSequence++;
 	cls.glconfig = *re->GetConfig();
 	cls.whiteShader = re->RegisterShader( "*white" );
 
@@ -1277,8 +1288,14 @@ void CL_Init( void ) {
 	clc.state = CA_DISCONNECTED;	// no longer CA_UNINITIALIZED
 
 	cls.realtime = 0;
+	Key_SetCatcher( KEYCATCH_UI );
 
 	CL_InitInput();
+
+	// the interface's event system (engine/corepp listener.cpp)
+	if ( !L_EventSystemStarted() ) {
+		L_InitEvents();
+	}
 
 	//
 	// register our variables

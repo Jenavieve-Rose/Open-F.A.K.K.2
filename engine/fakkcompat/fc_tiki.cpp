@@ -1028,6 +1028,21 @@ void FC_ClearModels( void )
     }
 }
 
+int FC_ClientAnimNumForName( int tikiHandle, const char *name )
+{
+    return tikiHandle >= 0 && name ? fc::Anim_NumForName( tikiHandle, name ) : -1;
+}
+
+float FC_ClientAnimTime( int tikiHandle, int anim )
+{
+    return tikiHandle >= 0 && anim >= 0 ? fc::Anim_Time( tikiHandle, anim ) : 0.0f;
+}
+
+int FC_ClientAnimNumFrames( int tikiHandle, int anim )
+{
+    return tikiHandle >= 0 && anim >= 0 ? fc::Anim_NumFrames( tikiHandle, anim ) : 0;
+}
+
 int FC_ClientTikiHandle( const char *name )
 {
     if ( !name || !*name ) {

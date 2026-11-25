@@ -36,8 +36,23 @@
 #define CS_MAX				( CS_LOCATIONS + MAX_LOCATIONS )
 
 /* playerState_t stats the client reads (Ritual bg_public.h, playerstat_t):
- * set while a cinematic runs, so escape sends "skipcinematic" */
+ * STAT_CINEMATIC is set while a cinematic runs, so escape sends
+ * "skipcinematic"; the fade (ps.blend) adds rather than blends while
+ * STAT_ADDFADE is set; STAT_LETTERBOX is the letterbox's height over
+ * MAX_LETTERBOX_SIZE */
+#define STAT_BOSSHEALTH		13		/* a boss's health, 0 to 100 (bosshud) */
 #define STAT_CINEMATIC		14
+#define STAT_ADDFADE		15
+#define STAT_LETTERBOX		16
+#define MAX_LETTERBOX_SIZE	0x7fff
+
+/* playerState_t activeItems: the items in Julie's hands (Ritual bg_public.h),
+ * which choose the HUD (cl_ui.cpp UI_Update); -1 for none */
+#define ITEM_NAME_AMMO_LEFT		0
+#define ITEM_NAME_AMMO_RIGHT	1
+#define ITEM_NAME_WEAPON_LEFT	2
+#define ITEM_NAME_WEAPON_RIGHT	3
+#define ITEM_NAME_WEAPON_DUAL	4
 
 /* playerState_t pm_flags the server reads (Ritual bg_public.h) */
 #define PMF_CAMERA_VIEW		( 1<<8 )	/* use camera view instead of ps view */

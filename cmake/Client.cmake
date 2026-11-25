@@ -15,6 +15,29 @@
 set(FAKK2_CLIENT_ENGINE_SOURCES ${FAKK2_ENGINE_SOURCES})
 list(REMOVE_ITEM FAKK2_CLIENT_ENGINE_SOURCES engine/null/null_client.c)
 file(GLOB FAKK2_CLIENT_SOURCES CONFIGURE_DEPENDS engine/client/*.c engine/client/*.cpp)
+# the interface (chunk 6.4): openmohaa's uilib, its client half (cl_ui*.cpp,
+# cl_inv*.cpp, usignal.cpp), and the part of its C++ core uilib stands on
+# (Listener, Event, str, containers), without the script VM. Donor C++ kept
+# close to openmohaa, so it takes the game modules' warning set: style
+# diagnostics off, the 64-bit ones still errors.
+file(GLOB FAKK2_UI_SOURCES CONFIGURE_DEPENDS engine/uilib/*.cpp engine/client/cl_ui*.cpp engine/client/cl_inv*.cpp
+    engine/client/usignal.cpp)
+list(REMOVE_ITEM FAKK2_CLIENT_SOURCES ${FAKK2_UI_SOURCES})
+list(APPEND FAKK2_UI_SOURCES
+    engine/corepp/class.cpp engine/corepp/con_set.cpp engine/corepp/con_timer.cpp engine/corepp/delegate.cpp
+    engine/corepp/lightclass.cpp engine/corepp/listener.cpp engine/corepp/mem_blockalloc.cpp
+    engine/corepp/mem_tempalloc.cpp engine/corepp/script.cpp engine/corepp/str.cpp
+    engine/script/scriptexception.cpp engine/script/scriptvariable.cpp)
+add_library(fakkuicl OBJECT ${FAKK2_UI_SOURCES})
+target_include_directories(fakkuicl PRIVATE engine/qcommon engine/server engine/sys engine/fakkcompat
+    engine/client engine/corepp engine/uilib engine/renderer)
+target_compile_definitions(fakkuicl PRIVATE APP_MODULE)
+target_link_libraries(fakkuicl PRIVATE fakkformats SDL3::SDL3-static)
+fakk2_game_warnings(fakkuicl)
+if(NOT MSVC)
+    # printf-style wrappers that pass their format along (Class::error, str::printf)
+    target_compile_options(fakkuicl PRIVATE -Wno-format-nonliteral)
+endif()
 
 add_library(fakkcompatcl OBJECT
     engine/fakkcompat/fc_alias.c engine/fakkcompat/fc_tiki.cpp engine/fakkcompat/fc_game.cpp
@@ -52,7 +75,10 @@ target_compile_definitions(fakksdlcl PUBLIC APP_MODULE)
 target_link_libraries(fakksdlcl PUBLIC SDL3::SDL3-static)
 fakk2_engine_warnings(fakksdlcl)
 
-add_executable(openfakk2 engine/sys/openfakk2_main.c)
+# The interface's objects go into the program itself, not the static
+# library: uilib's widget classes register themselves (CLASS_DECLARATION)
+# and nothing else names them, so a linker would leave them out of a library.
+add_executable(openfakk2 engine/sys/openfakk2_main.c $<TARGET_OBJECTS:fakkuicl>)
 if(APPLE OR MSVC)
     target_link_libraries(openfakk2 PRIVATE fakksdlcl fakkenginecl)
 else()

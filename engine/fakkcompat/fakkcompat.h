@@ -68,6 +68,12 @@ void FC_PrintCGameImportCalls( void );
 void FC_CGameExerciseCommand( void );
 void FC_CGameExerciseDraw( void );
 int FC_ClientTikiHandle( const char *name );
+/* A client tiki handle's animations, for the interface's 3D models
+ * (cl_invrender.cpp): the number for a name (-1 if none), and an
+ * animation's length in seconds and its frames. */
+int FC_ClientAnimNumForName( int tikiHandle, const char *name );
+float FC_ClientAnimTime( int tikiHandle, int anim );
+int FC_ClientAnimNumFrames( int tikiHandle, int anim );
 void FC_ClearClientModels( void );
 
 /* Validation the model table does on every handle the game passes (A4.2):

@@ -1,66 +1,135 @@
-/* SPDX-License-Identifier: GPL-2.0-or-later */
 /*
 ===========================================================================
-Open-F.A.K.K.2 - what the client needs from the interface (chunk 6.1).
+Copyright (C) 2023-2024 the OpenMoHAA team
 
-openmohaa's client calls into its uilib-based interface (cl_ui.cpp) from
-the main loop, the parser and the screen code. The interface arrives in
-chunk 6.4; until then the client reaches it only through these functions,
-which cl_ui_stub.cpp implements as a headless interface (no menus, console
-text to the terminal). Chunk 6.4 replaces the stub, not the callers.
+This file is part of OpenMoHAA source code.
 
-This file is part of Open-F.A.K.K.2, under the GNU General Public License,
-version 2 or later.
+OpenMoHAA source code is free software; you can redistribute it
+and/or modify it under the terms of the GNU General Public License as
+published by the Free Software Foundation; either version 2 of the License,
+or (at your option) any later version.
+
+OpenMoHAA source code is distributed in the hope that it will be
+useful, but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with OpenMoHAA source code; if not, write to the Free Software
+Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 ===========================================================================
 */
+
 #pragma once
 
-#include "../qcommon/q_shared.h"
+#include "cl_uiapi.h"
+#include "../uilib/ui_extern.h"
+#include "../uilib/uiwidget.h"
 
-#ifdef __cplusplus
-extern "C" {
-#endif
+typedef struct {
+    UIReggedMaterial *loading;
+} static_media_t;
 
-// lifetime
-void     CL_InitializeUI( void );
-void     CL_ShutdownUI( void );
-void     UI_ResolutionChange( void );
-void     UI_ClearState( void );
+//
+// cvars
+//
+extern cvar_t *ui_health_start;
+extern cvar_t *ui_health_end;
+extern cvar_t *sound_overlay;
+extern cvar_t *cl_movieaudio;
 
-// loading
-void     UI_BeginLoad( const char *pszMapName );
-void     UI_EndLoad( void );
-void     UI_ServerLoaded( void );
-void     UI_UpdateLoadingScreen( void );
+//
+// initialization
+//
+void CL_FillUIDef(void);
 
-// menus
-qboolean UI_MenuActive( void );
-void     UI_MenuEscape( const char *name );
-void     UI_PushMenu( const char *name );
-void     UI_ForceMenuOff( qboolean force );
-void     UI_FocusMenuIfExists( void );
+//
+// general ui stuff
+//
+extern inventory_t  client_inv;
+extern bind_t       client_bind;
+extern cvar_t      *cl_greenfps;
+extern qboolean     server_loading;
+extern const UColor UWhiteChatMessageColor;
+extern const UColor URedChatMessageColor;
+extern const UColor UGreenChatMessageColor;
 
+const char *CvarGetForUI(const char *name, const char *defval);
+void        CL_BeginRegistration(void);
+void        CL_EndRegistration(void);
+float       UI_GetObjectivesTop(void);
+void        UI_GetHighResolutionScale(vec2_t scale);
+
+//
+// menu
+//
+extern Menu *ui_pLoadingMenu;
+
+void     UI_ShowMenu(const char *name, qboolean bForce);
+void     UI_HideMenu(const char *name, qboolean bForce);
+void     UI_ForceMenu(const char *name);
+void     UI_SetReturnMenuToCurrent(void);
+void     UI_ActivateView3D(void);
+void     UI_CreateScoreboard(void);
+void     UI_DrawConnect(void);
+void     UI_CreateDialog(
+        const char *title,
+        char       *cvarname,
+        const char *command,
+        const char *cancelCommand,
+        int         width,
+        int         height,
+        const char *shader,
+        const char *okshader,
+        const char *cancelshader
+    );
+void UI_ToggleDMConsole(int iMode);
+void UI_ShowScoreboard_f(const char *pszMenuName);
+void UI_HideScoreboard_f(void);
+void UI_SetScoreBoardItem(
+    int          iItemNumber,
+    const char  *pszData1,
+    const char  *pszData2,
+    const char  *pszData3,
+    const char  *pszData4,
+    const char  *pszData5,
+    const char  *pszData6,
+    const char  *pszData7,
+    const char  *pszData8,
+    const vec4_t pTextColor,
+    const vec4_t pBackColor,
+    qboolean     bIsHeader
+);
+void UI_DeleteScoreBoardItems(int iMaxIndex);
+
+//
+// ressources
+//
+void     UI_AbortLoad(void);
+int      CL_FontStringWidth(fontheader_t *pFont, const char *pszString, int iMaxLen);
+void     UI_BeginLoadResource(void);
+void     UI_EndLoadResource(void);
+void     UI_EndLoadResource(const char *name);
+qboolean UI_IsResourceLoaded(const char *name);
+void     UI_RegisterLoadResource(const char *name);
+void     UI_ClearResource(void);
+void     UI_LoadResource(const char *name);
+
+//
+// windows
+//
+void UI_DeactiveFloatingWindows(void);
+
+//
 // console
-void     UI_PrintConsole( const char *msg );
-void     UI_PrintDeveloperConsole( const char *msg );
-void     UI_OpenConsole( void );
-void     UI_CloseConsole( void );
-qboolean UI_ConsoleIsOpen( void );
+//
+qboolean UI_ConsoleIsVisible(void);
+void     UI_OpenDMConsole(int iMode);
+void     UI_CloseDMConsole(void);
+void     UI_ToggleDMConsole(int iMode);
+void     UI_OpenDeveloperConsole(void);
+void     UI_CloseDeveloperConsole(void);
 
-// keys and characters while the interface holds the keyboard
-qboolean UI_MenuUp( void );
-qboolean UI_BindActive( void );
-void     UI_ToggleConsole( void );
-void     UI_KeyEvent( int key, unsigned int time );
-void     UI_CharEvent( int ch );
-
-// server text: centre prints and positioned prints
-void     UI_UpdateCenterPrint( const char *s, float alpha );
-void     UI_UpdateLocationPrint( int x, int y, const char *s, float alpha );
-
-// drawing, once per frame after the 3D view
-void     UI_Update( void );
-
-#ifdef __cplusplus
-}
-#endif
+//
+// callbacks
+//

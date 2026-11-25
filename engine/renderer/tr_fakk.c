@@ -2,7 +2,8 @@
 ===========================================================================
 Open-F.A.K.K.2 - the renderer entry points FAKK2 has and Quake 3 does not
 (chunks 5.3 and 5.8): Ritual fonts, swipes, debug lines, sprites added by
-the cgame, shader sizes and the noise function.
+the cgame, shader sizes and the noise function; and the interface's 2D
+(chunk 6.4): windows, clipping, tiled, triangle and rotated pictures.
 
 The font code follows openmohaa's renderergl1/tr_font.cpp (the .RitualFont
 format, Copyright (C) 2024 the OpenMoHAA team); swipes are new code, as
@@ -42,6 +43,191 @@ int RE_GetShaderHeight( qhandle_t hShader ) {
 // A filled rectangle in the current 2D colour (the cgame's R_DrawBox).
 void RE_DrawBox( float x, float y, float w, float h ) {
 	RE_StretchPic( x, y, w, h, 0, 0, 1, 1, tr.whiteShader->index );
+}
+
+/*
+=============================================================================
+
+THE INTERFACE'S 2D (chunk 6.4)
+
+uilib draws each widget in its own window: Set2DWindow gives the widget's
+viewport in pixels (OpenGL's way, from the bottom) and the coordinates its
+drawing uses (an orthographic projection), and Scissor clips to a rectangle.
+openmohaa's renderer set the viewport, scissor and projection; this one maps
+each picture into the window and clips it here, before it reaches either
+back end. Interface pictures are axis-aligned rectangles, so clipping one is
+exact (its texture coordinates are cut in proportion); triangles and rotated
+pictures are only dropped when wholly outside. Every frame starts in screen
+pixels without clipping (RE_BeginFrame), which is what cgame draws in.
+
+=============================================================================
+*/
+
+static struct {
+	qboolean	active;
+	float		ox, oy;			// screen = o + coordinate * s
+	float		sx, sy;
+	float		x0, y0, x1, y1;	// the clip rectangle, screen pixels from the top
+} r2d;
+
+void R_Reset2DWindow( void ) {
+	r2d.active = qfalse;
+}
+
+void RE_Set2DWindow( int x, int y, int w, int h, float left, float right, float bottom, float top, float n, float f ) {
+	const float screenTop = (float)( glConfig.vidHeight - ( y + h ) );
+
+	(void)n;
+	(void)f;
+	if ( right == left || bottom == top ) {
+		return;
+	}
+	r2d.active = qtrue;
+	r2d.sx = (float)w / ( right - left );
+	r2d.sy = (float)h / ( bottom - top );
+	r2d.ox = (float)x - left * r2d.sx;
+	r2d.oy = screenTop - top * r2d.sy;
+	r2d.x0 = (float)x;
+	r2d.y0 = screenTop;
+	r2d.x1 = (float)( x + w );
+	r2d.y1 = screenTop + (float)h;
+}
+
+void RE_Scissor( int x, int y, int width, int height ) {
+	if ( !r2d.active ) {
+		r2d.active = qtrue;
+		r2d.ox = r2d.oy = 0;
+		r2d.sx = r2d.sy = 1;
+	}
+	r2d.x0 = (float)x;
+	r2d.y0 = (float)( glConfig.vidHeight - ( y + height ) );
+	r2d.x1 = r2d.x0 + (float)width;
+	r2d.y1 = r2d.y0 + (float)height;
+}
+
+static void R_2DPoint( float x, float y, float out[2] ) {
+	out[0] = r2d.active ? r2d.ox + x * r2d.sx : x;
+	out[1] = r2d.active ? r2d.oy + y * r2d.sy : y;
+}
+
+// Maps a picture into the window and clips it; qfalse when nothing is left.
+qboolean R_2DWindowPic( float *x, float *y, float *w, float *h, float *s1, float *t1, float *s2, float *t2 ) {
+	float a[2], b[2], ds, dt;
+
+	if ( !r2d.active ) {
+		return qtrue;
+	}
+	R_2DPoint( *x, *y, a );
+	R_2DPoint( *x + *w, *y + *h, b );
+	if ( b[0] <= a[0] || b[1] <= a[1] ) {
+		return qfalse;
+	}
+	ds = ( *s2 - *s1 ) / ( b[0] - a[0] );
+	dt = ( *t2 - *t1 ) / ( b[1] - a[1] );
+	if ( a[0] < r2d.x0 ) { *s1 += ( r2d.x0 - a[0] ) * ds; a[0] = r2d.x0; }
+	if ( a[1] < r2d.y0 ) { *t1 += ( r2d.y0 - a[1] ) * dt; a[1] = r2d.y0; }
+	if ( b[0] > r2d.x1 ) { *s2 -= ( b[0] - r2d.x1 ) * ds; b[0] = r2d.x1; }
+	if ( b[1] > r2d.y1 ) { *t2 -= ( b[1] - r2d.y1 ) * dt; b[1] = r2d.y1; }
+	if ( b[0] <= a[0] || b[1] <= a[1] ) {
+		return qfalse;
+	}
+	*x = a[0];
+	*y = a[1];
+	*w = b[0] - a[0];
+	*h = b[1] - a[1];
+	return qtrue;
+}
+
+static void R_PolyPic( int numVerts, const float xy[][2], const float st[][2], qhandle_t hShader ) {
+	polyPicCommand_t *cmd;
+	float screen[4][2];
+	float minx = 1e9f, miny = 1e9f, maxx = -1e9f, maxy = -1e9f;
+	int i;
+
+	if ( !tr.registered ) {
+		return;
+	}
+	for ( i = 0; i < numVerts; i++ ) {
+		R_2DPoint( xy[i][0], xy[i][1], screen[i] );
+		minx = MIN( minx, screen[i][0] );
+		miny = MIN( miny, screen[i][1] );
+		maxx = MAX( maxx, screen[i][0] );
+		maxy = MAX( maxy, screen[i][1] );
+	}
+	// wholly outside the clip rectangle
+	if ( r2d.active && ( maxx <= r2d.x0 || maxy <= r2d.y0 || minx >= r2d.x1 || miny >= r2d.y1 ) ) {
+		return;
+	}
+	cmd = R_GetCommandBuffer( sizeof( *cmd ) );
+	if ( !cmd ) {
+		return;
+	}
+	cmd->commandId = RC_POLY_PIC;
+	cmd->shader = R_GetShaderByHandle( hShader );
+	cmd->numVerts = numVerts;
+	for ( i = 0; i < numVerts; i++ ) {
+		cmd->xy[i][0] = screen[i][0];
+		cmd->xy[i][1] = screen[i][1];
+		cmd->st[i][0] = st[i][0];
+		cmd->st[i][1] = st[i][1];
+	}
+}
+
+// A picture repeated across the rectangle, its texture anchored to the
+// coordinate origin (openmohaa's Draw_TilePic).
+void RE_DrawTilePic( float x, float y, float w, float h, qhandle_t hShader ) {
+	const image_t *image = R_ShaderImage( hShader );
+	const float pw = image->uploadWidth > 0 ? (float)image->uploadWidth : 1.0f;
+	const float ph = image->uploadHeight > 0 ? (float)image->uploadHeight : 1.0f;
+	const float xy[4][2] = { { x, y }, { x + w, y }, { x + w, y + h }, { x, y + h } };
+	const float st[4][2] = { { x / pw, y / ph }, { ( x + w ) / pw, y / ph }, { ( x + w ) / pw, ( y + h ) / ph },
+		{ x / pw, ( y + h ) / ph } };
+
+	R_PolyPic( 4, xy, st, hShader );
+}
+
+void RE_DrawTrianglePic( const vec2_t points[3], const vec2_t texCoords[3], qhandle_t hShader ) {
+	R_PolyPic( 3, (const float (*)[2])points, (const float (*)[2])texCoords, hShader );
+}
+
+// A picture turned about its centre: sx and sy are the cosine and sine of
+// the angle (openmohaa's Draw_StretchPic2, used for rotating meters).
+void RE_DrawStretchPic2( float x, float y, float w, float h, float s1, float t1, float s2, float t2, float sx, float sy,
+	qhandle_t hShader ) {
+	const float cx = x + w * 0.5f, cy = y + h * 0.5f;
+	const float hw = w * 0.5f, hh = h * 0.5f;
+	const float corner[4][2] = { { -hw, -hh }, { hw, -hh }, { hw, hh }, { -hw, hh } };
+	const float st[4][2] = { { s1, t1 }, { s2, t1 }, { s2, t2 }, { s1, t2 } };
+	float xy[4][2];
+	int i;
+
+	for ( i = 0; i < 4; i++ ) {
+		xy[i][0] = cx + corner[i][0] * sx - corner[i][1] * sy;
+		xy[i][1] = cy + corner[i][0] * sy + corner[i][1] * sx;
+	}
+	R_PolyPic( 4, xy, st, hShader );
+}
+
+// Whether an image file is there, by the names the image loader tries.
+qboolean RE_ImageExists( const char *name ) {
+	static const char *const extensions[] = { "", ".tga", ".jpg", ".png" };
+	char path[MAX_QPATH];
+	int i;
+
+	if ( !name || !name[0] ) {
+		return qfalse;
+	}
+	for ( i = 0; i < ARRAY_LEN( extensions ); i++ ) {
+		Q_strncpyz( path, name, sizeof( path ) );
+		if ( extensions[i][0] ) {
+			COM_StripExtension( name, path, sizeof( path ) );
+			Q_strcat( path, sizeof( path ), extensions[i] );
+		}
+		if ( ri.FS_FileExists( path ) ) {
+			return qtrue;
+		}
+	}
+	return qfalse;
 }
 
 float RE_Noise( float x, float y, float z, float t ) {
@@ -421,9 +607,12 @@ static int R_FontGlyph( const fontheader_t *font, unsigned char c ) {
 	return g;
 }
 
-void RE_DrawString( fontheader_t *font, const char *text, float x, float y, int maxLen, qboolean virtualScreen ) {
-	const float	sx = virtualScreen ? glConfig.vidWidth / 640.0f : 1.0f;
-	const float	sy = virtualScreen ? glConfig.vidHeight / 480.0f : 1.0f;
+// virtualScreen: NULL for pixels, or the horizontal and vertical scale from
+// the coordinates to the screen, a 0 meaning the screen over 640 by 480
+// (openmohaa's R_DrawString)
+void RE_DrawString( fontheader_t *font, const char *text, float x, float y, int maxLen, const float *virtualScreen ) {
+	const float	sx = !virtualScreen ? 1.0f : virtualScreen[0] ? virtualScreen[0] : glConfig.vidWidth / 640.0f;
+	const float	sy = !virtualScreen ? 1.0f : virtualScreen[1] ? virtualScreen[1] : glConfig.vidHeight / 480.0f;
 	const float	startx = x;
 	qhandle_t	shader;
 	int			i;

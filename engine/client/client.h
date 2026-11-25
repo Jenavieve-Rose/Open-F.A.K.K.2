@@ -33,7 +33,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include "cg_public.h"
 #include "cl_renderer.h"
 #include "keys.h"
-#include "cl_ui.h"
+#include "cl_uiapi.h"
 
 #define	RETRANSMIT_TIMEOUT	3000	// time between connection packet retransmits
 
@@ -198,10 +198,22 @@ no client connection is active at all
 ==================================================================
 */
 
+// how the interface shows a level loading (cl_ui.cpp UI_BeginLoad)
+typedef enum loadProgress_e {
+	LOAD_PROGRESS_FALSE,	// not loading
+	LOAD_PROGRESS_DEFAULT,	// loading without a progress bar
+	LOAD_PROGRESS_LOAD,		// loading the map with its resource list (a .min file)
+	LOAD_PROGRESS_SAVE		// loading the map and writing its .min file the first time
+} loadProgress_t;
+
 typedef struct {
-	int			keyCatchers;		// bit flags
+	int				startStage;		// the start-up screens before the menu (cl_ui.cpp)
+	loadProgress_t	loading;
+	int				keyCatchers;	// bit flags
+	qboolean		no_menus;		// a command runs with the interface hidden
 
 	qboolean	rendererRegistered;
+	int			refSequence;	// bumped each time the renderer registers again (the interface's fonts)
 	qboolean	cgameStarted;
 	qboolean	uiStarted;
 	qboolean	timeScaled;
@@ -341,6 +353,7 @@ void CL_ParseServerMessage( msg_t *msg );
 //
 void	SCR_Init( void );
 void	SCR_UpdateScreen( void );
+void	SCR_DrawScreenField( void );
 void	SCR_DebugGraph( float value );
 void	SCR_AdjustFrom640( float *x, float *y, float *w, float *h );
 void	SCR_FillRect( float x, float y, float width, float height, const float *color );

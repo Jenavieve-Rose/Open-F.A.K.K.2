@@ -1123,3 +1123,16 @@ the savegame command runs, so there is nothing pending.
 */
 void SV_CheckSaveGame( void ) {
 }
+
+
+/*
+================
+SV_ServerLoaded
+
+openmohaa's interface calls this once its loading screen is done, to start
+the level's clock. Here SV_SpawnLevel has already put the server in
+SS_GAME (FAKK2 loads a level in one go), so there is nothing left to do.
+================
+*/
+void SV_ServerLoaded( void ) {
+}

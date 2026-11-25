@@ -202,6 +202,64 @@ static void RB_BeginDrawingView( void ) {
 	backEnd.skyRenderedThisView = qfalse;
 }
 
+/*
+=============
+RB_PolyPic
+
+Open-F.A.K.K.2 (chunk 6.4): a 2D triangle or quad (polyPicCommand_t).
+=============
+*/
+static const void *RB_PolyPic( const void *data ) {
+	const polyPicCommand_t *cmd = (const polyPicCommand_t *)data;
+	int numVerts, numIndexes, i;
+
+	if ( cmd->shader != tess.shader ) {
+		RB_EndSurface();
+		backEnd.currentEntity = &backEnd.entity2D;
+		RB_SetGL2D();
+		RB_BeginSurface( cmd->shader, 0 );
+	}
+
+#ifdef USE_VBO
+	VBO_UnBind();
+	VBO_Flush();
+#endif
+
+	RB_SetGL2D();
+
+	RB_CHECKOVERFLOW( 4, 6 );
+
+#ifdef USE_VBO
+	tess.surfType = SF_TRIANGLES;
+#endif
+
+	numVerts = tess.numVertexes;
+	numIndexes = tess.numIndexes;
+	for ( i = 0; i < cmd->numVerts; i++ ) {
+		tess.xyz[numVerts + i][0] = cmd->xy[i][0];
+		tess.xyz[numVerts + i][1] = cmd->xy[i][1];
+		tess.xyz[numVerts + i][2] = 0;
+		tess.texCoords[0][numVerts + i][0] = cmd->st[i][0];
+		tess.texCoords[0][numVerts + i][1] = cmd->st[i][1];
+		tess.vertexColors[numVerts + i] = backEnd.color2D;
+	}
+	tess.indexes[numIndexes + 0] = numVerts + 0;
+	tess.indexes[numIndexes + 1] = numVerts + 1;
+	tess.indexes[numIndexes + 2] = numVerts + 2;
+	if ( cmd->numVerts == 4 ) {
+		tess.indexes[numIndexes + 3] = numVerts + 0;
+		tess.indexes[numIndexes + 4] = numVerts + 2;
+		tess.indexes[numIndexes + 5] = numVerts + 3;
+		tess.numIndexes += 6;
+	} else {
+		tess.numIndexes += 3;
+	}
+	tess.numVertexes += cmd->numVerts;
+
+	return (const void *)( cmd + 1 );
+}
+
+
 #ifdef USE_PMLIGHT
 static void RB_LightingPass( void );
 #endif
@@ -1009,6 +1067,9 @@ void RB_ExecuteRenderCommands( const void *data ) {
 			break;
 		case RC_STRETCH_PIC:
 			data = RB_StretchPic( data );
+			break;
+		case RC_POLY_PIC:
+			data = RB_PolyPic( data );
 			break;
 		case RC_DRAW_SURFS:
 			data = RB_DrawSurfs( data );

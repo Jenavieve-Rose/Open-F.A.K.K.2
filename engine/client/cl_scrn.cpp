@@ -188,7 +188,10 @@ void SCR_Init( void ) {
 SCR_DrawScreenField
 ==================
 */
-static void SCR_DrawScreenField( void ) {
+// The game's 3D view. The interface draws it (cl_uiview3d.cpp View3D::Draw,
+// openmohaa's way), then cgame's 2D, the game's fades and letterbox, and
+// the centre prints over it.
+void SCR_DrawScreenField( void ) {
 	switch ( clc.state ) {
 	case CA_UNINITIALIZED:
 		Com_Error( ERR_FATAL, "SCR_DrawScreenField: clc.state == CA_UNINITIALIZED" );
@@ -202,7 +205,6 @@ static void SCR_DrawScreenField( void ) {
 		break;
 	case CA_ACTIVE:
 		CL_CGameRendering( STEREO_CENTER );
-		CL_CGame2D();
 		FC_CGameExerciseDraw();
 		break;
 	default:
@@ -238,8 +240,8 @@ void SCR_UpdateScreen( void ) {
 
 	CL_StartHunkUsers( qfalse );
 
+	// the interface draws the whole frame, the game's view among its widgets
 	re->BeginFrame( STEREO_CENTER );
-	SCR_DrawScreenField();
 	UI_Update();
 	re->EndFrame( NULL, NULL );
 

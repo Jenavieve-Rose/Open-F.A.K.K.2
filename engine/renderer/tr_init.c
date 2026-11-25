@@ -1330,6 +1330,14 @@ refexport_t *GetRefAPI( int apiVersion, refimport_t *rimp, rbKind_t kind ) {
 	re.GetShaderHeight = RE_GetShaderHeight;
 	re.LoadFont = RE_LoadFont;
 	re.DrawString = RE_DrawString;
+	re.Set2DWindow = RE_Set2DWindow;
+	re.Scissor = RE_Scissor;
+	re.DrawTilePic = RE_DrawTilePic;
+	re.DrawTrianglePic = RE_DrawTrianglePic;
+	re.DrawStretchPic2 = RE_DrawStretchPic2;
+	re.ImageExists = RE_ImageExists;
+	re.LoadRawImage = RE_LoadRawImage;
+	re.FreeRawImage = RE_FreeRawImage;
 	re.GetFontHeight = RE_GetFontHeight;
 	re.GetFontStringWidth = RE_GetFontStringWidth;
 

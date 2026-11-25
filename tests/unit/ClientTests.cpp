@@ -53,7 +53,7 @@ Game RunGame(const std::string &dataDir, const char *label, const std::string &m
                                            "+set", "r_width",     "1280", "+set", "r_height",   "720",
                                            "+set", "config",      "t6-none.cfg",
                                            "+set", "activeAction", action, "+map", map};
-    game.status = fakktest::RunProcess(fakktest::FindTool("openfakk2"), args, {{"FAKK2_DATA_DIR", dataDir}},
+    game.status = fakktest::RunProcess(fakktest::FindTool("openfakk2"), args, {{"FAKK2_DATA_DIR", dataDir}, {"FAKK2_NO_DIALOGS", "1"}},
                                        &game.log);
     XCTAssertEqual(game.status, 0, "openfakk2 %s exited with %d:\n%s", map.c_str(), game.status,
                    game.log.size() > 3000 ? game.log.substr(game.log.size() - 3000).c_str() : game.log.c_str());

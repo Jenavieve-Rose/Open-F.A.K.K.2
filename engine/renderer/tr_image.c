@@ -927,6 +927,28 @@ static const char *R_LoadImage( const char *name, byte **pic, int *width, int *h
 
 
 /*
+=================
+RE_LoadRawImage / RE_FreeRawImage
+
+Open-F.A.K.K.2 (chunk 6.4): an image file as 32-bit pixels, for the
+interface (the save game pictures); RE_FreeRawImage frees what it returns.
+=================
+*/
+qboolean RE_LoadRawImage( const char *name, byte **pic, int *width, int *height )
+{
+	R_LoadImage( name, pic, width, height );
+	return *pic ? qtrue : qfalse;
+}
+
+void RE_FreeRawImage( byte *pic )
+{
+	if ( pic ) {
+		ri.Free( pic );
+	}
+}
+
+
+/*
 ===============
 R_FindImageFile
 

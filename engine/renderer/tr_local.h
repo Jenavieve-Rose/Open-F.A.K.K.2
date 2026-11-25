@@ -1024,7 +1024,20 @@ void		RE_SwipeEnd( void );
 void		R_AddSwipeSurfaces( void );
 void		RB_SurfaceSwipe( const surfaceType_t *surface );
 fontheader_t	*RE_LoadFont( const char *name );
-void		RE_DrawString( fontheader_t *font, const char *text, float x, float y, int maxLen, qboolean virtualScreen );
+void		RE_DrawString( fontheader_t *font, const char *text, float x, float y, int maxLen, const float *virtualScreen );
+
+// the interface's 2D (chunk 6.4, tr_fakk.c)
+void		R_Reset2DWindow( void );
+void		*R_GetCommandBuffer( int bytes );
+qboolean	R_2DWindowPic( float *x, float *y, float *w, float *h, float *s1, float *t1, float *s2, float *t2 );
+void		RE_Set2DWindow( int x, int y, int w, int h, float left, float right, float bottom, float top, float n, float f );
+void		RE_Scissor( int x, int y, int width, int height );
+void		RE_DrawTilePic( float x, float y, float w, float h, qhandle_t hShader );
+void		RE_DrawTrianglePic( const vec2_t points[3], const vec2_t texCoords[3], qhandle_t hShader );
+void		RE_DrawStretchPic2( float x, float y, float w, float h, float s1, float t1, float s2, float t2, float sx, float sy, qhandle_t hShader );
+qboolean	RE_ImageExists( const char *name );
+qboolean	RE_LoadRawImage( const char *name, byte **pic, int *width, int *height );
+void		RE_FreeRawImage( byte *pic );
 float		RE_GetFontHeight( const fontheader_t *font );
 float		RE_GetFontStringWidth( const fontheader_t *font, const char *text );
 void		R_ShutdownFonts( void );
@@ -1927,6 +1940,16 @@ typedef struct {
 	float	s2, t2;
 } stretchPicCommand_t;
 
+// Open-F.A.K.K.2 (chunk 6.4): a triangle or quad in screen pixels, for the
+// interface's triangle pictures, tiled and rotated pictures
+typedef struct {
+	int		commandId;
+	shader_t	*shader;
+	int		numVerts;		// 3 or 4
+	float	xy[4][2];
+	float	st[4][2];
+} polyPicCommand_t;
+
 typedef struct drawSurfsCommand_s {
 	int		commandId;
 	trRefdef_t	refdef;
@@ -1956,6 +1979,7 @@ typedef enum {
 	RC_END_OF_LIST,
 	RC_SET_COLOR,
 	RC_STRETCH_PIC,
+	RC_POLY_PIC,
 	RC_DRAW_SURFS,
 	RC_DRAW_BUFFER,
 	RC_SWAP_BUFFERS,

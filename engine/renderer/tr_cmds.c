@@ -213,6 +213,10 @@ void RE_StretchPic( float x, float y, float w, float h,
 	if ( !tr.registered ) {
 		return;
 	}
+	// the interface's window and clip rectangle (tr_fakk.c)
+	if ( !R_2DWindowPic( &x, &y, &w, &h, &s1, &t1, &s2, &t2 ) ) {
+		return;
+	}
 	cmd = R_GetCommandBuffer( sizeof( *cmd ) );
 	if ( !cmd ) {
 		return;
@@ -255,6 +259,9 @@ void RE_BeginFrame( stereoFrame_t stereoFrame ) {
 	glState.finishCalled = qfalse;
 
 	backEnd.doneBloom = qfalse;
+
+	// every frame starts drawing 2D in screen pixels, unclipped
+	R_Reset2DWindow();
 
 	backEnd.color2D.u32 = ~0U;
 
