@@ -95,7 +95,7 @@ Phase 5 changed no Ritual code. Ritual's renderer was never released: the new on
 
 ## Client and interface (phase 6)
 
-Phase 6 changed no Ritual code. FAKK2's interface executable was never released; the client is openmohaa's, and the interface is openmohaa's `uilib` running FAKK2's menus (`ui/*.urc`), inventory (`global/inventory.scr`) and HUD. Where FAKK2's exact behaviour is not known, or a choice was made for today's displays, it is listed here; the retail footage (`t5-references/video`) and the strings in `fakk2.exe` are the references.
+Phase 6 changed Ritual's code only where the sanitizers found undefined behaviour in the client game (`Q_rand` under Arithmetic, the light-style picture loader under Memory) and to bound the client game's last `sprintf` calls (Printed text, the row on formatted text). FAKK2's interface executable was never released; the client is openmohaa's, and the interface is openmohaa's `uilib` running FAKK2's menus (`ui/*.urc`), inventory (`global/inventory.scr`) and HUD. Where FAKK2's exact behaviour is not known, or a choice was made for today's displays, it is listed here; the retail footage (`t5-references/video`) and the strings in `fakk2.exe` are the references.
 
 | Where | Retail | Now | Why |
 | --- | --- | --- | --- |

@@ -439,8 +439,13 @@ void FakkInventory::ChangeItem(int sign)
     int               groupindex;
     inventory_item_t *selitem;
 
-    if (!m_currenttype && !m_currentlist) {
+    // Open-F.A.K.K.2 (S2): either one missing is enough to start over
+    // (openmohaa tested both, so one null pointer got through)
+    if (!m_currenttype || !m_currentlist) {
         WarpTo(1);
+    }
+    if (!m_currenttype || !m_currentlist) {
+        return;
     }
 
     itemindex = m_currenttype->IndexOfItemPtr(m_currentlist->getHoverItem());

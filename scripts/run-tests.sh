@@ -59,8 +59,10 @@ case "$MODE" in
         # reviewed in docs/audit-phase3.md (S2); analysis reports, it does not fail.
         # fakkded: the engine and engine/fakkcompat, which the app does not link yet;
         # fakkrenderer: the renderer, both back ends (fakkview's scheme stops in
-        # vendored SDL 3, whose string functions clash with the SDK's fortify macros)
-        for module in fakkded fakkrenderer fgame cgame; do
+        # vendored SDL 3, whose string functions clash with the SDK's fortify macros);
+        # the client (phase 6): fakkenginecl (the engine with the client),
+        # fakkcompatcl (the cgame seam) and fakkuicl (the interface library)
+        for module in fakkded fakkrenderer fgame cgame fakkenginecl fakkcompatcl fakkuicl; do
             xcodebuild analyze -project "$PROJECT" -scheme "$module" -destination "$DEST" \
                 -derivedDataPath "$DERIVED-analyze"
         done

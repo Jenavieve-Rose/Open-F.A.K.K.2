@@ -65,8 +65,12 @@ int UIListCtrl::StringCompareFunction(const UIListCtrlItem *i1, const UIListCtrl
         return 0;
     }
 
-    const char *s1 = i1->getListItemString(columnname);
-    const char *s2 = i2->getListItemString(columnname);
+    // Open-F.A.K.K.2 (S2): keep the strings; openmohaa kept pointers into
+    // the temporaries getListItemString returns, freed at once
+    const str   string1 = i1->getListItemString(columnname);
+    const str   string2 = i2->getListItemString(columnname);
+    const char *s1      = string1.c_str();
+    const char *s2      = string2.c_str();
 
     if (*s1 == '.') {
         if (*s2 != '.') {
