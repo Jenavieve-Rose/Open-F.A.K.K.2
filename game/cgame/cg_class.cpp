@@ -460,7 +460,7 @@ void Class::warning
 	char		text[ 1024 ];
 
 	va_start( argptr, fmt );
-	vsprintf( text, fmt, argptr );
+	vsnprintf( text, sizeof( text ), fmt, argptr );
 	va_end( argptr );
 
 	if ( getClassID() )
@@ -485,7 +485,7 @@ void Class::error
 	char		text[ 1024 ];
 
 	va_start( argptr, fmt );
-	vsprintf( text, fmt, argptr );
+	vsnprintf( text, sizeof( text ), fmt, argptr );
 	va_end( argptr );
 
 	if ( getClassID() )

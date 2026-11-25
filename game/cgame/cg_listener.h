@@ -427,7 +427,7 @@ inline void Event::AddPointer
 	{
 	char text[ 128 ];
 
-	sprintf( text, "%d", ptr );
+	snprintf( text, sizeof( text ), "%d", ptr );
 	AddString( text );
 	}
 
@@ -439,7 +439,7 @@ inline void Event::AddInteger
 	{
 	char text[ 128 ];
 
-	sprintf( text, "%d", val );
+	snprintf( text, sizeof( text ), "%d", val );
 	AddString( text );
 	}
 
@@ -451,7 +451,7 @@ inline void Event::AddDouble
 	{
 	char text[ 128 ];
 
-	sprintf( text, "%f", val );
+	snprintf( text, sizeof( text ), "%f", val );
 	AddString( text );
 	}
 
@@ -463,7 +463,7 @@ inline void Event::AddFloat
 	{
 	char text[ 128 ];
 
-	sprintf( text, "%f", val );
+	snprintf( text, sizeof( text ), "%f", val );
 	AddString( text );
 	}
 
@@ -475,7 +475,7 @@ inline void Event::AddVector
 	{
 	char text[ 128 ];
 
-	sprintf( text, "(%f %f %f)", vec[ 0 ], vec[ 1 ], vec[ 2 ] );
+	snprintf( text, sizeof( text ), "(%f %f %f)", vec[ 0 ], vec[ 1 ], vec[ 2 ] );
 	AddString( text );
 	}
 

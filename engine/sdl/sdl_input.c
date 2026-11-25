@@ -1166,6 +1166,7 @@ static void IN_ProcessEvents( void )
 				break;
 
 			case SDL_EVENT_MOUSE_MOTION:
+				IN_ClearScriptedPointer( ); // the real mouse moved
 				if( mouseActive )
 				{
 					// SDL 3 reports sub-pixel motion; carry the fractions to the next event.
@@ -1502,6 +1503,7 @@ static void IN_Event_f( void )
 		// the interface's pointer, at a fraction of the window's size
 		int w = 0, h = 0;
 		SDL_GetWindowSizeInPixels( SDL_window, &w, &h );
+		IN_SetScriptedPointer( (int)( atof( Cmd_Argv( 2 ) ) * w ), (int)( atof( Cmd_Argv( 3 ) ) * h ) );
 		CL_SetMousePos( (int)( atof( Cmd_Argv( 2 ) ) * w ), (int)( atof( Cmd_Argv( 3 ) ) * h ) );
 		return;
 	}

@@ -37,6 +37,7 @@ The on-disk format is otherwise Ritual's, byte for byte: 32-bit size records, 4-
 | `BoxOnPlaneSide` (`q_math.c`) | x87 assembly | Ritual's own C version | As above; the comparisons are the same, intermediate precision is not |
 | Script `%` by zero (`ScriptVariable::Var_Mod`) | The x86 division trapped and the game crashed | A script error; the variable keeps its value | Integer division by zero is undefined, and arm64 returns 0 without trapping |
 | Script `/` into an integer (`Var_Div`) when the quotient is outside `int`'s range, a division by zero among them | x86's conversion gave INT_MIN | INT_MIN, written out | The conversion is undefined in C; arm64 saturates instead |
+| `Q_rand` (`q_math.c`) | `69069 * seed + 1` in `int`, overflowing | The same in `unsigned`, converted back | Signed overflow is undefined (UBSan, suite T6); the sequence is the same |
 | Actor flags 32 to 63 (`Actor::SetActorFlag`, `GetActorFlag`) | `1 << flag` with `flag` up to 63; the x86 shift instruction used the count modulo 32, which picked the right bit of `actor_flags2` | `1u << ( flag & 31 )`: the same bit, written out | Shifting a 32-bit value by 32 or more is undefined; arm64 does not mask the same way for every width |
 
 ## Build
@@ -58,6 +59,7 @@ The on-disk format is otherwise Ritual's, byte for byte: 32-bit size records, 4-
 | `Entity::setModel` called with the entity's own model name, as loading a save does (`entity.cpp`) | Read the name again after assigning `model`, which had freed it | Reads the new copy, which ends with the same name | Use after free; the freed block usually still held the old text |
 | `ArchiveEnum` when loading (`archive.h`; 17 enum fields, such as `Weapon::weaponstate`) | Read the field, then overwrote it with the saved value | Reads it only when saving | The field is uninitialised while an object loads, and reading an out-of-range enum is undefined (UBSan, suite T4.11); the loaded value is the same |
 | Event deallocation (`listener.cpp`) | `delete[]` through `void *` | `delete[]` through `char *`, matching the `new char[]` | Undefined |
+| Light style pictures (`cg_lightstyles.cpp`, the TGA header) | Read its 16-bit fields through `short` pointers at odd offsets | Read byte by byte (`memcpy`) | A misaligned read is undefined (UBSan, suite T6); the values are the same |
 
 ## Engine (phase 4)
 

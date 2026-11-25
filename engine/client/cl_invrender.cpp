@@ -67,7 +67,7 @@ void CL_Draw3DModel(
     vec3_t    rotateoffset,
     vec3_t    offset,
     vec3_t    angle,
-    vec3_t    color,
+    const float color[4],
     str       anim
 )
 {
@@ -195,10 +195,11 @@ void CL_Draw3DModel(
         }
     }
 
-    ent.shaderRGBA[0] = color[0] * 255;
-    ent.shaderRGBA[1] = color[1] * 255;
-    ent.shaderRGBA[2] = color[2] * 255;
-    ent.shaderRGBA[3] = color[3] * 255;
+    // Open-F.A.K.K.2: four channels from 0 to 1 (callers passed three, or
+    // 0 to 255, and a float outside a byte's range is undefined)
+    for (int c = 0; c < 4; c++) {
+        ent.shaderRGBA[c] = (byte)(Q_clamp_float(color[c], 0, 1) * 255);
+    }
 
     // a view of its own, at the origin (FAKK2's cgame has no CG_EyePosition)
     AnglesToAxis(angle, ent.axis);
@@ -950,7 +951,7 @@ void FakkItemList::Draw(void)
 
             if (handle) {
                 vec3_t      mins, maxs, origin, angles, offset, rotateoffset;
-                vec3_t      color = {1, 1, 1};
+                const float color[4] = {1, 1, 1, 1};
                 const float frac  = uid.time / 600.0f;
                 float       size;
 

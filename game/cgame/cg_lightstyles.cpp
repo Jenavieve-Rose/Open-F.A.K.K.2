@@ -38,6 +38,16 @@
 
 #include "cg_local.h"
 
+// Open-F.A.K.K.2: a 16-bit header field at any address (the TGA header's
+// shorts sit at odd offsets; reading them through a short pointer is
+// undefined)
+static short CG_TgaShort( const byte *p )
+	{
+	short v;
+	memcpy( &v, p, sizeof( v ) );
+	return v;
+	}
+
 /*
 ===================================================================
 
@@ -162,18 +172,18 @@ static qboolean LoadTGA(const char * name, byte ** pic, int *width, int *height,
 	targa_header.colormap_type = *buf_p++;
 	targa_header.image_type = *buf_p++;
 	
-	targa_header.colormap_index = LittleShort ( *((short *)buf_p) );
+	targa_header.colormap_index = LittleShort ( CG_TgaShort( buf_p ) );
    buf_p += 2;
-	targa_header.colormap_length = LittleShort ( *((short *)buf_p) );
+	targa_header.colormap_length = LittleShort ( CG_TgaShort( buf_p ) );
    buf_p += 2;
 	targa_header.colormap_size = *buf_p++ / 8;
-	targa_header.x_origin = LittleShort ( *((short *)buf_p) );
+	targa_header.x_origin = LittleShort ( CG_TgaShort( buf_p ) );
    buf_p += 2;
-	targa_header.y_origin = LittleShort ( *((short *)buf_p) );
+	targa_header.y_origin = LittleShort ( CG_TgaShort( buf_p ) );
    buf_p += 2;
-	targa_header.width = LittleShort ( *((short *)buf_p) );
+	targa_header.width = LittleShort ( CG_TgaShort( buf_p ) );
    buf_p += 2;
-	targa_header.height = LittleShort ( *((short *)buf_p) );
+	targa_header.height = LittleShort ( CG_TgaShort( buf_p ) );
    buf_p += 2;
 	targa_header.pixel_size = *buf_p++;
 	targa_header.attributes = *buf_p++;

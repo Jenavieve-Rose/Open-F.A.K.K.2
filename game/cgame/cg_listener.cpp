@@ -587,7 +587,7 @@ void Event::Error
 	char				text[ 1024 ];
 
 	va_start( argptr, fmt );
-	vsprintf( text, fmt, argptr );
+	vsnprintf( text, sizeof( text ), fmt, argptr );
 	va_end( argptr );
 
    cgi.Printf( "Client: '%s' : %s\n", getName().c_str(), text );

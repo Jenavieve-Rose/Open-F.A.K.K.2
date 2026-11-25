@@ -239,7 +239,7 @@ void CG_ShowTrace
 	assert( reason );
 	assert( trace );
 
-	sprintf( text, "%0.2f : Pass (%d) Frac %f Hit (%d): '%s'\n", 
+	snprintf( text, sizeof( text ), "%0.2f : Pass (%d) Frac %f Hit (%d): '%s'\n", 
 		( float )cg.time / 1000.0f, passent, trace->fraction, trace->entityNum, reason ? reason : "" );
 
    if ( cg_traceinfo->integer == 3 )

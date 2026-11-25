@@ -52,7 +52,7 @@ to the new value before sending out any replies.
 #define FRAGMENT_SIZE			(((chan->remoteAddress.type == NA_LOOPBACK) ? MAX_PACKETLEN : MAX_REMOTE_PACKETLEN) - 100)
 #define	PACKET_HEADER			10			// two ints and a short
 
-#define	FRAGMENT_BIT	(1<<31)
+#define	FRAGMENT_BIT	((int)(1u<<31))	// Open-F.A.K.K.2: 1<<31 overflows an int (S3)
 
 cvar_t		*showpackets;
 cvar_t		*showdrop;

@@ -28,8 +28,29 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 static SDL_Cursor *cursor = NULL;
 static SDL_Surface *cursor_surface = NULL;
 
+static qboolean scriptedPointer;
+static int      scriptedX, scriptedY;
+
+void IN_SetScriptedPointer(int x, int y) {
+    scriptedPointer = qtrue;
+    scriptedX       = x;
+    scriptedY       = y;
+}
+
+void IN_ClearScriptedPointer(void) {
+    scriptedPointer = qfalse;
+}
+
 void IN_GetMousePosition(int *x, int *y) {
     float fx = 0, fy = 0;
+
+    // a scripted position holds until the real mouse moves: the system
+    // cursor may be anywhere, outside the window too, while a test drives it
+    if (scriptedPointer) {
+        *x = scriptedX;
+        *y = scriptedY;
+        return;
+    }
     SDL_GetMouseState(&fx, &fy);
     // SDL reports points; the interface works in pixels (chunk 6.6: on a
     // high-density display there are two or more pixels to a point)

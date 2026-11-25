@@ -662,10 +662,12 @@ static const void *RB_SetColor( const void *data ) {
 
 	cmd = (const setColorCommand_t *)data;
 
-	backEnd.color2D.rgba[0] = cmd->color[0] * 255;
-	backEnd.color2D.rgba[1] = cmd->color[1] * 255;
-	backEnd.color2D.rgba[2] = cmd->color[2] * 255;
-	backEnd.color2D.rgba[3] = cmd->color[3] * 255;
+	// Open-F.A.K.K.2: the interface asks for colours above 1 (highlights);
+	// a float outside 0..255 converted to a byte is undefined, so clamp
+	for ( int i = 0; i < 4; i++ ) {
+		const float c = cmd->color[i] * 255.0f;
+		backEnd.color2D.rgba[i] = c <= 0.0f ? 0 : c >= 255.0f ? 255 : (byte)c;
+	}
 
 	return (const void *)(cmd + 1);
 }

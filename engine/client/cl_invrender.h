@@ -123,7 +123,7 @@ void CL_Draw3DModel(
     vec3_t    rotateoffset,
     vec3_t    offset,
     vec3_t    angle,
-    vec3_t    color,
+    const float color[4], // red, green, blue, alpha, 0 to 1
     str       anim
 );
 

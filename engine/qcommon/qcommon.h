@@ -1178,6 +1178,10 @@ void IN_Frame(void);
 void IN_Shutdown(void);
 void IN_Restart(void);
 void IN_GetMousePosition(int *x, int *y);
+// Open-F.A.K.K.2 (chunk 6.7): a scripted pointer position (in_event pointer),
+// kept until the real mouse moves; IN_ClearScriptedPointer drops it
+void IN_SetScriptedPointer(int x, int y);
+void IN_ClearScriptedPointer(void);
 
 typedef void (*pCursorFree)(byte *pic);
 qboolean IN_SetCursorFromImage(const byte *pic, int width, int height, pCursorFree cursorFreeFn);

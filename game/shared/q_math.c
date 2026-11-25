@@ -174,7 +174,9 @@ vec3_t	bytedirs[NUMVERTEXNORMALS] =
 };
 
 int		Q_rand( int *seed ) {
-	*seed = (69069 * *seed + 1);
+	// Open-F.A.K.K.2: the same sequence, wrapping in unsigned arithmetic
+	// (signed overflow is undefined)
+	*seed = (int)( 69069u * (unsigned int)*seed + 1u );
 	return *seed;
 }
 
