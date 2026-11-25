@@ -1054,7 +1054,7 @@ struct afterCommand_t {
 	qboolean	frames;
 	char		text[ MAX_STRING_CHARS ];
 };
-static afterCommand_t	cl_after[ 64 ];
+static afterCommand_t	cl_after[ 512 ];
 static int				cl_numAfter;
 
 static void CL_After( qboolean frames ) {
@@ -1204,10 +1204,12 @@ void CL_StartHunkUsers( qboolean rendererOnly ) {
 	}
 
 	if ( !cls.rendererRegistered ) {
-		// after a shutdown that kept the window (CL_ShutdownAll on a map load)
+		// after a shutdown that kept the window (CL_ShutdownAll on a map load);
+		// marked loaded only once it has started, as the interface asks the
+		// renderer for fonts when the start-up prints reach the console
+		re->BeginRegistration( &cls.glconfig );
 		cls.rendererRegistered = qtrue;
 		cls.refSequence++;
-		re->BeginRegistration( &cls.glconfig );
 		// the window size is known once the back end is up again
 		cls.glconfig = *re->GetConfig();
 

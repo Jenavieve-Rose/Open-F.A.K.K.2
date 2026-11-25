@@ -210,7 +210,8 @@ void RE_DrawStretchPic2( float x, float y, float w, float h, float s1, float t1,
 
 // Whether an image file is there, by the names the image loader tries.
 qboolean RE_ImageExists( const char *name ) {
-	static const char *const extensions[] = { "", ".tga", ".jpg", ".png" };
+	// FAKK2 ships its pictures as .ftx under the .tga names shaders use
+	static const char *const extensions[] = { "", ".ftx", ".tga", ".jpg", ".png" };
 	char path[MAX_QPATH];
 	int i;
 

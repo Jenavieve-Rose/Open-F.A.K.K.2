@@ -31,6 +31,12 @@ void SmokeClient_Init( void )
 	j_up_axis      = Cvar_Get( "j_up_axis", "4", CVAR_ARCHIVE );
 }
 
+void CL_SetMousePos( int x, int y )
+{
+	(void)x;
+	(void)y;
+}
+
 int CL_KeyCatchers( void )
 {
 	return 0;

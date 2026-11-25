@@ -134,6 +134,11 @@ const std::vector<fakk::BoneTransform> *Pose(const rtiki_s &m, const rtikiPose_t
             }
         }
     }
+    // poses are only reused within a scene; drop old ones rather than keep
+    // one for every animated entity of every frame drawn
+    if (g_poses.size() >= 4096) {
+        g_poses.clear();
+    }
     PoseEntry &e = g_poses[key];
     e.model      = &m;
     fakk::ComposePose(m.t.skb, local, e.bones);

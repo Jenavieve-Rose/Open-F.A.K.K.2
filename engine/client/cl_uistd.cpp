@@ -1638,14 +1638,17 @@ void UIFakkLabel::Draw(void)
         handle = re->RegisterModel(
             m_lastitem->hudprops.model.length() ? m_lastitem->hudprops.model : m_lastitem->invprops.model
         );
-        VectorCopy(m_lastitem->hudprops.angledeltas, angles);
+        // Open-F.A.K.K.2 (chunk 6.4): the rest pose is hudangles, which the
+        // bob or spin moves by hudangledeltas (openmohaa started from the
+        // deltas, so no weapon took its pose, and tested model for SPIN)
+        VectorCopy(m_lastitem->hudprops.angles, angles);
 
         if (m_lastitem->hudprops.move == INV_MOVE_BOB) {
             float frac = uid.time / 600.0;
             angles[0] += sin(frac) * m_lastitem->hudprops.angledeltas[0];
             angles[1] += sin(frac) * m_lastitem->hudprops.angledeltas[1];
             angles[2] += sin(frac) * m_lastitem->hudprops.angledeltas[2];
-        } else if (m_lastitem->hudprops.model == INV_MOVE_SPIN) {
+        } else if (m_lastitem->hudprops.move == INV_MOVE_SPIN) {
             float frac = uid.time / 600.0;
             angles[0] += frac * m_lastitem->hudprops.angledeltas[0];
             angles[1] += frac * m_lastitem->hudprops.angledeltas[1];

@@ -1137,10 +1137,13 @@ inventory_item_t *CL_GetInvItemByName(inventory_t *inv, const char *name)
         const inventory_type_t *type = inv->types.ObjectAt(i);
 
         for (int ii = 1; ii <= type->items.NumObjects(); ii++) {
-            inventory_item_t *item = type->items.ObjectAt(i);
+            // Open-F.A.K.K.2 (chunk 6.4): openmohaa read item i (the type's
+            // number), past the end of a short type, which dropped the level
+            // when a HUD showed a weapon from a later slot (Sling)
+            inventory_item_t *item = type->items.ObjectAt(ii);
 
             if (!item) {
-                return NULL;
+                continue;
             }
 
             if (!str::icmp(item->name, name)) {
@@ -1152,17 +1155,17 @@ inventory_item_t *CL_GetInvItemByName(inventory_t *inv, const char *name)
     return NULL;
 }
 
+// Open-F.A.K.K.2 (chunk 6.4): whether Julie carries the item, from FAKK2's
+// inventory list (playerState_t inventory_name_index); openmohaa looked only
+// at MOHAA's items in use (activeItems 2-5), so nothing she carried but did
+// not hold could be equipped from the inventory
 qboolean CL_HasInventoryItem(const char *name)
 {
-    int i;
+    for (int i = 0; i < MAX_INVENTORY; i++) {
+        const int index = cl.snap.ps.inventory_name_index[i];
 
-    for (i = 2; i < 6; i++) {
-        int index = cl.snap.ps.activeItems[i];
-
-        if (index > 0) {
-            if (!str::icmp(name, CL_ConfigString(CS_ITEMS + index))) {
-                return true;
-            }
+        if (index > 0 && !str::icmp(name, CL_ConfigString(CS_ITEMS + index))) {
+            return true;
         }
     }
 

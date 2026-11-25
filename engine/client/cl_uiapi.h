@@ -52,6 +52,7 @@ qboolean UI_BindActive( void );
 void     UI_ToggleConsole( void );
 void     UI_KeyEvent( int key, unsigned int time );
 void     UI_StartStageKeyEvent( void );
+qboolean UI_InventoryKeyEvent( int key, unsigned int time );
 void     UI_NextIntroStage( void );
 void     UI_CharEvent( int ch );
 

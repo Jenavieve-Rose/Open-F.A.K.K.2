@@ -596,8 +596,11 @@ void RB_SurfaceTiki( tikiSurface_t *surf ) {
 		}
 	}
 
-	// one pose per entity per frame
-	key = (long long)tr.frameCount * ( MAX_REFENTITIES + 1 ) + ( ent - backEnd.refdef.entities );
+	// one pose per entity per scene: a frame draws several scenes (the
+	// interface's inventory and HUD models each have one), whose entities
+	// count from 0 again, so the scene is part of the key
+	key = ( (long long)tr.frameCount * 64 + ( backEnd.viewParms.frameSceneNum & 63 ) ) * ( MAX_REFENTITIES + 1 )
+		+ ( ent - backEnd.refdef.entities );
 
 	base = tess.numVertexes;
 	numVerts = RT_Surface( surf->model->tiki, &pose, key, surf->index, ent->lodFraction,

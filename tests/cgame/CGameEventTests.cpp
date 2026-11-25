@@ -5,6 +5,8 @@
 // builds it, with no engine needed.
 #include <algorithm>
 #include <cctype>
+#include <cstdio>
+#include <map>
 #include <set>
 #include <string>
 
@@ -72,4 +74,70 @@ FAKK_TEST( CGameEvents, testEveryClientTikiCommandIsARegisteredEvent )
         }
     }
     XCTAssertEqual( unknown, known );
+}
+
+// T6.8: every client command in the retail .cik files (the compiled TIKI the
+// engine loads; 786 of them) names an event cgame registers. The same seven
+// commands no cgame event answers turn up as in the .tik sources above.
+FAKK_TEST( CGameEvents, testEveryCikClientCommandIsARegisteredEvent )
+{
+    FAKK_REQUIRE_RETAIL_DATA( directory );
+    fakk::GameData data;
+    std::string    error;
+    XCTAssertTrue( fakk::OpenGameData( directory, data, &error ), "%s", error.c_str() );
+
+    size_t                files = 0;
+    std::set<std::string>              commands;
+    std::map<std::string, std::string> firstFile; // a command -> the first .cik with it
+    for ( const auto &pak : data.paks ) {
+        for ( const fakk::PakEntry &entry : pak->entries() ) {
+            if ( entry.extension() != "cik" ) {
+                continue;
+            }
+            std::vector<uint8_t> bytes;
+            fakk::CikModel       model;
+            if ( !pak->read( entry, bytes, &error ) || !fakk::LoadCik( bytes.data(), bytes.size(), model, &error ) ) {
+                XCTFail( "%s: %s", entry.name.c_str(), error.c_str() );
+                continue;
+            }
+            ++files;
+            for ( const fakk::CikCommand &c : model.initClient ) {
+                if ( !c.args.empty() ) {
+                    commands.insert( Lower( c.args[ 0 ] ) );
+                    firstFile.emplace( Lower( c.args[ 0 ] ), entry.name );
+                }
+            }
+            for ( const fakk::CikAnim &a : model.anims ) {
+                for ( const fakk::CikCommand &c : a.client ) {
+                    if ( !c.args.empty() ) {
+                        commands.insert( Lower( c.args[ 0 ] ) );
+                        firstFile.emplace( Lower( c.args[ 0 ] ), entry.name + " " + a.alias );
+                    }
+                }
+            }
+        }
+    }
+    XCTAssertEqual( files, size_t( 786 ) );
+    XCTAssertTrue( !commands.empty() );
+
+    // The seven above, and three names from models/fx_dirtstep.cik: its .tik
+    // puts "cache <file>" lines among an animation's frame commands, and
+    // Ritual's compiler took "cache" for the frame and the file for the
+    // command, so the shipped client met these as unknown commands too.
+    const std::set<std::string> known = { "accelerate",    "flickeralpha",  "forwardvelocity",
+                                          "quickparticle", "trailcolor",    "trailradius",
+                                          "trailtime",     "dirtcloud.spr", "dirtpiece.spr",
+                                          "sound/monsters/vmama/dirt.wav" };
+    std::set<std::string>       unknown;
+    for ( const std::string &command : commands ) {
+        if ( !Event::Exists( command.c_str() ) ) {
+            unknown.insert( command );
+        }
+    }
+    for ( const std::string &command : unknown ) {
+        XCTAssertTrue( known.count( command ) != 0, "unregistered client command %s (%s)", command.c_str(),
+                       firstFile[ command ].c_str() );
+    }
+    std::printf( "T6.8 %zu .cik files, %zu client commands, %zu without an event\n", files, commands.size(),
+                 unknown.size() );
 }

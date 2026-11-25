@@ -825,6 +825,35 @@ void UI_ActivateView3D(void)
 
 /*
 ====================
+UI_DrawCentredPicture
+
+A picture centred on the screen at its own size on the menu grid
+(uid.scaleRes), at a brightness: FAKK2's start-up logos and loading picture.
+====================
+*/
+static qboolean ui_loadingDrawn;
+
+static void UI_DrawCentredPicture(qhandle_t shader, float brightness)
+{
+    vec4_t color;
+    float  w, h;
+
+    if (!shader) {
+        return;
+    }
+
+    w = re->GetShaderWidth(shader) * uid.scaleRes[0];
+    h = re->GetShaderHeight(shader) * uid.scaleRes[1];
+
+    VectorSet4(color, brightness, brightness, brightness, 1);
+    re->Set2DWindow(0, 0, uid.vidWidth, uid.vidHeight, 0, uid.vidWidth, uid.vidHeight, 0, -1, 1);
+    re->SetColor(color);
+    re->DrawStretchPic((uid.vidWidth - w) * 0.5f, (uid.vidHeight - h) * 0.5f, w, h, 0, 0, 1, 1, shader);
+    re->SetColor(NULL);
+}
+
+/*
+====================
 UI_DrawIntro
 
 Open-F.A.K.K.2 (chunk 6.5): one start-up logo, drawn as retail does in the
@@ -847,24 +876,16 @@ void UI_DrawIntro(void)
 
     shader = intro_stage.material->GetMaterial();
     if (shader) {
-        const float t = cls.realtime - intro_stage.starttime;
-        const float w = re->GetShaderWidth(shader) * uid.scaleRes[0];
-        const float h = re->GetShaderHeight(shader) * uid.scaleRes[1];
+        const float t    = cls.realtime - intro_stage.starttime;
         float       frac = 1.0f;
-        vec4_t      color;
 
         if (t < intro_stage.fadetime) {
             frac = t / intro_stage.fadetime;
         } else if (t > intro_stage.endtime - intro_stage.starttime - intro_stage.fadetime) {
             frac = (intro_stage.endtime - cls.realtime) / intro_stage.fadetime;
         }
-        frac = Q_clamp_float(frac, 0, 1);
 
-        VectorSet4(color, frac, frac, frac, 1);
-        re->Set2DWindow(0, 0, uid.vidWidth, uid.vidHeight, 0, uid.vidWidth, uid.vidHeight, 0, -1, 1);
-        re->SetColor(color);
-        re->DrawStretchPic((uid.vidWidth - w) * 0.5f, (uid.vidHeight - h) * 0.5f, w, h, 0, 0, 1, 1, shader);
-        re->SetColor(NULL);
+        UI_DrawCentredPicture(shader, Q_clamp_float(frac, 0, 1));
     }
 }
 
@@ -1000,6 +1021,10 @@ void UI_Update(void)
                 Com_FakePause();
             }
 
+            // Open-F.A.K.K.2 (chunk 6.4): a full-screen menu (Escape's main
+            // menu) closes the inventory
+            UI_CloseInventory();
+
             view3d->setShow(false);
         } else if (!server_loading) {
             if (clc.state <= CA_PRIMED) {
@@ -1039,7 +1064,14 @@ void UI_Update(void)
                     UI_CloseConsole();
                 }
             } else if (ui_static_materials.loading) {
-                ui_static_materials.loading->GetMaterial();
+                // Open-F.A.K.K.2 (chunk 6.4): FAKK2 has no loading menus;
+                // retail draws textures/menu/loading centred on black at its
+                // own size on the menu grid (openmohaa only registered it)
+                UI_DrawCentredPicture(ui_static_materials.loading->GetMaterial(), 1.0f);
+                if (!ui_loadingDrawn) {
+                    ui_loadingDrawn = qtrue;
+                    Com_DPrintf("loading screen: %s\n", server_mapname);
+                }
             }
         }
     }
@@ -2665,6 +2697,15 @@ void UI_StartStageKeyEvent(void)
 
 void CL_TryStartIntro(void)
 {
+    // the interface restarts with the renderer on every level load; the
+    // logos are only for the first start
+    static bool tried;
+
+    if (tried) {
+        return;
+    }
+    tried = true;
+
     if (!Cvar_Get("com_introplayed", "0", CVAR_ARCHIVE)->integer && !Com_HasStartupCommands()) {
         UI_StartIntro_f();
     }
@@ -2819,6 +2860,15 @@ void CL_ShutdownUI(void)
     Cmd_RemoveCommand("toggleconsole");
     Cmd_RemoveCommand("saveweaps");
     Cmd_RemoveCommand("ui_currentmenu");
+    Cmd_RemoveCommand("ui_huds");
+    Cmd_RemoveCommand("ui_consolestate");
+    Cmd_RemoveCommand("pushmenu_sp");
+    Cmd_RemoveCommand("hidemenu");
+    Cmd_RemoveCommand("globalwidgetcommand");
+    Cmd_RemoveCommand("editspecificshader");
+    Cmd_RemoveCommand("setreturnmenu");
+    Cmd_RemoveCommand("gotoreturnmenu");
+    Cmd_RemoveCommand("salesscreen");
     for (int group = 0; group < 10; group++) {
         Cmd_RemoveCommand(va("weapgroup%d", group));
     }
@@ -2929,6 +2979,39 @@ static void UI_CurrentMenu_f(void)
     Menu *menu = menuManager.CurrentMenu();
 
     Com_Printf("ui_currentmenu %s\n", menu ? menu->m_name.c_str() : "-");
+}
+
+// Open-F.A.K.K.2 (suite T6.10): "ui_consolestate open <0|1> top <n> items <n>
+// page <n> line <text>", the console's state; open is whether it shows (it
+// takes the keys only while the window has the focus)
+static void UI_ConsoleState_f(void)
+{
+    UIConsole *console = fakk_console ? fakk_console->getConsole() : NULL;
+
+    Com_Printf(
+        "ui_consolestate open %d %s\n", UI_ConsoleIsVisible() ? 1 : 0, console ? console->getStateString().c_str() : "-"
+    );
+}
+
+// Open-F.A.K.K.2 (suite T6.5): "ui_huds <names>", the HUD menus showing now
+// ("-" for none)
+static void UI_Huds_f(void)
+{
+    Menu *const huds[] = {hud_health, hud_weapons, hud_ammo, hud_boss};
+    str         line   = "ui_huds";
+    bool        any    = false;
+
+    for (Menu *menu : huds) {
+        if (menu && menu->isVisible()) {
+            line += " ";
+            line += menu->m_name;
+            any = true;
+        }
+    }
+    if (!any) {
+        line += " -";
+    }
+    Com_Printf("%s\n", line.c_str());
 }
 
 static const char *UI_ActiveItemName(int slot)
@@ -3096,6 +3179,8 @@ void CL_InitializeUI(void)
     Cmd_AddCommand("toggleconsole", UI_ToggleConsole);
     Cmd_AddCommand("saveweaps", UI_SaveWeapons_f);
     Cmd_AddCommand("ui_currentmenu", UI_CurrentMenu_f);
+    Cmd_AddCommand("ui_huds", UI_Huds_f);
+    Cmd_AddCommand("ui_consolestate", UI_ConsoleState_f);
     for (int group = 0; group < 10; group++) {
         Cmd_AddCommand(va("weapgroup%d", group), UI_WeaponGroup_f);
     }
@@ -3584,6 +3669,7 @@ void UI_BeginLoad(const char *pszMapName)
 
     server_loading         = qtrue;
     server_loading_waiting = qfalse;
+    ui_loadingDrawn        = qfalse;
     strcpy(server_mapname, pszMapName);
 
     if (str::icmp(ui_sCurrentLoadingMenu, server_mapname)) {

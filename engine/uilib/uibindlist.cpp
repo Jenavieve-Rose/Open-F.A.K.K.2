@@ -116,7 +116,8 @@ void UIFakkBindList::CreateBindWidgets(void)
         this, 0, 0, m_bind->commandwidth * m_vVirtualScale[0], m_bind->commandheight * m_vVirtualScale[1], 1
     );
     listlabel->setName(m_bind->headers[0]);
-    listlabel->setMaterial(uWinMan.RegisterShader("textures/bind/emptylabel"));
+    // Open-F.A.K.K.2 (chunk 6.4): no textures/bind/emptylabel in FAKK2
+    // (openmohaa's picture); the label is drawn without one
     listlabel->setTitle(m_bind->headers[0]);
     listlabel->setForegroundColor(m_bind->titlefgcolor);
     listlabel->setBackgroundColor(m_bind->titlebgcolor, true);
@@ -258,7 +259,8 @@ void UIFakkBindList::CreateBindWidgets(void)
         listlabel->setName(bi->name);
         listlabel->setForegroundColor(m_bind->inactivefgcolor);
         listlabel->setBackgroundColor(m_bind->inactivebgcolor, true);
-        listlabel->setMaterial(uWinMan.RegisterShader("textures/bind/emptylabel"));
+        // Open-F.A.K.K.2 (chunk 6.4): no textures/bind/emptylabel in FAKK2
+        // (openmohaa's picture); the label is drawn without one
         listlabel->setTitle(bi->name);
         m_widgetlist.AddObject(listlabel);
 

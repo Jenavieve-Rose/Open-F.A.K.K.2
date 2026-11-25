@@ -564,7 +564,7 @@ constexpr size_t  kCikAnimDefSize  = 48 + 128 + 8 * 4;                          
 constexpr size_t  kCikCommandSize  = 4 + 4 + 32 * 4;                                // 136
 
 // Reads count commands at `ofs` (relative to `base`), each argument a
-// NUL-terminated string at an offset relative to `base` as well.
+// NUL-terminated string at an offset relative to its own command record.
 bool ReadCikCommands(const uint8_t *data, size_t size, size_t base, int32_t count, int32_t ofs,
                      std::vector<CikCommand> &out, std::string *error)
 {
@@ -579,7 +579,10 @@ bool ReadCikCommands(const uint8_t *data, size_t size, size_t base, int32_t coun
     }
     ByteReader r(data + base + static_cast<size_t>(ofs), static_cast<size_t>(count) * kCikCommandSize);
     out.resize(static_cast<size_t>(count));
+    int64_t record = static_cast<int64_t>(base) + ofs;
     for (CikCommand &cmd : out) {
+        const int64_t argBase = record;
+        record += static_cast<int64_t>(kCikCommandSize);
         cmd.frame            = r.i32();
         const int32_t nargs  = r.i32();
         if (nargs < 0 || static_cast<size_t>(nargs) > kTikiMaxArgs) {
@@ -590,7 +593,7 @@ bool ReadCikCommands(const uint8_t *data, size_t size, size_t base, int32_t coun
             o = r.i32();
         }
         for (int32_t a = 0; a < nargs; ++a) {
-            const int64_t at = static_cast<int64_t>(base) + argOfs[a];
+            const int64_t at = argBase + argOfs[a];
             if (argOfs[a] < 0 || at >= static_cast<int64_t>(size)) {
                 return Fail(error, "cik: argument out of range");
             }

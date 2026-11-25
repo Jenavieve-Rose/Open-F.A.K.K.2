@@ -367,7 +367,26 @@ void UI_DoInventory(qboolean activate_mouse)
         IN_MouseOn();
     }
 
-    s_main_inv->m_mouse_active = true;
+    s_main_inv->m_mouse_active  = true;
+    s_main_inv->m_closeOnSelect = activate_mouse ? qfalse : qtrue;
+}
+
+/*
+====================
+UI_InventoryKeyEvent
+
+Open-F.A.K.K.2 (chunk 6.4): a key pressed while the inventory is open during
+play goes to it first (FakkInventory::KeyEvent); false when none is open.
+====================
+*/
+qboolean UI_InventoryKeyEvent(int key, unsigned int time)
+{
+    if (!s_main_inv || s_main_inv->isDying() || clc.state != CA_ACTIVE) {
+        return qfalse;
+    }
+
+    Com_DPrintf("inventory: key %s\n", Key_KeynumToString(key));
+    return s_main_inv->KeyEvent(key, time) ? qtrue : qfalse;
 }
 
 qboolean UI_CloseInventory()
@@ -643,7 +662,7 @@ qboolean FakkInventory::KeyEvent(int key, unsigned int time)
 {
     char        bind[1024];
     const char *cmd;
-    const char *name;
+    const char *name = NULL; // Open-F.A.K.K.2: was unset for an unbound key
     int         index;
     bool        actionitemlist;
     str         command;
@@ -867,11 +886,13 @@ void FakkItemList::Draw(void)
     if (!type) {
         return;
     }
-    for (int i = 1; i <= type->items.NumObjects(); i++) {
-        total += type->items.ObjectAt(i)->height;
-    }
-    // the list's frame holds the items' grid heights, scaled
-    scale = total > 0 ? m_frame.size.height / total : 1.0f;
+    (void)total;
+    scale = itemScale();
+
+    // the pointer picks the highlighted item only when it has moved
+    const bool mouseMoved = !m_haslastmouse || mouse.x != m_lastmouse.x || mouse.y != m_lastmouse.y;
+    m_lastmouse           = mouse;
+    m_haslastmouse        = true;
 
     for (int i = 1; i <= type->items.NumObjects(); i++) {
         inventory_item_t *item = type->items.ObjectAt(i);
@@ -879,9 +900,12 @@ void FakkItemList::Draw(void)
         const float       h    = item->height * scale;
         const bool        over = mouse.x >= 0 && mouse.x < w && mouse.y >= top && mouse.y < top + h;
 
-        if (over) {
-            m_hoveritem = item;
-            m_hovertop  = top;
+        if (over && mouseMoved) {
+            m_hoveritem    = item;
+            m_lastmenuitem = item;
+        }
+        if (item == m_hoveritem) {
+            m_hovertop = top;
         }
         const bool selected = item == m_hoveritem;
 
@@ -1009,6 +1033,7 @@ void FakkItemList::OnLeftMouseDown(Event *ev)
 
     if (!CL_HasInventoryItem(m_lastmenuitem->name) || (m_lastmenuitem->equip & 16)) {
         if (m_parent) {
+            Com_DPrintf("inventory: %s refused\n", m_lastmenuitem ? m_lastmenuitem->name.c_str() : "nothing");
             m_parent->PlaySound(invsound_t::rejectsound);
         }
         return;
@@ -1022,7 +1047,8 @@ void FakkItemList::OnLeftMouseDown(Event *ev)
 
         if (!count) {
             if (m_parent) {
-                m_parent->PlaySound(invsound_t::rejectsound);
+                Com_DPrintf("inventory: %s refused\n", m_lastmenuitem ? m_lastmenuitem->name.c_str() : "nothing");
+            m_parent->PlaySound(invsound_t::rejectsound);
             }
             return;
         }
@@ -1033,11 +1059,13 @@ void FakkItemList::OnLeftMouseDown(Event *ev)
     } else if (m_lastmenuitem->equip & 4) {
         uii.Cmd_Stuff(va("use \"%s\" dualhand\n", m_lastmenuitem->name.c_str()));
     } else if (m_lastmenuitem->equip & 1) {
+        Com_DPrintf("inventory: %s to the left hand\n", m_lastmenuitem->name.c_str());
         uii.Cmd_Stuff(va("use \"%s\" lefthand\n", m_lastmenuitem->name.c_str()));
     } else if (m_lastmenuitem->equip & 8) {
         uii.Cmd_Stuff(va("use \"%s\"\n", m_lastmenuitem->name.c_str()));
     } else {
         if (m_parent) {
+            Com_DPrintf("inventory: %s refused\n", m_lastmenuitem ? m_lastmenuitem->name.c_str() : "nothing");
             m_parent->PlaySound(invsound_t::rejectsound);
         }
     }
@@ -1046,7 +1074,7 @@ void FakkItemList::OnLeftMouseDown(Event *ev)
         m_parent->PlaySound(invsound_t::selectsound);
     }
 
-    if (m_parent && !m_parent->m_mouse_active) {
+    if (m_parent && (m_parent->m_closeOnSelect || !m_parent->m_mouse_active)) {
         UI_CloseInventory();
     }
 }
@@ -1087,6 +1115,7 @@ void FakkItemList::OnRightMouseDown(Event *ev)
 
     if (!CL_HasInventoryItem(m_lastmenuitem->name) || (m_lastmenuitem->equip & 16)) {
         if (m_parent) {
+            Com_DPrintf("inventory: %s refused\n", m_lastmenuitem ? m_lastmenuitem->name.c_str() : "nothing");
             m_parent->PlaySound(invsound_t::rejectsound);
         }
         return;
@@ -1100,7 +1129,8 @@ void FakkItemList::OnRightMouseDown(Event *ev)
 
         if (!count) {
             if (m_parent) {
-                m_parent->PlaySound(invsound_t::rejectsound);
+                Com_DPrintf("inventory: %s refused\n", m_lastmenuitem ? m_lastmenuitem->name.c_str() : "nothing");
+            m_parent->PlaySound(invsound_t::rejectsound);
             }
             return;
         }
@@ -1110,12 +1140,16 @@ void FakkItemList::OnRightMouseDown(Event *ev)
         uii.Cmd_Stuff(va("%s\n", m_lastmenuitem->command.c_str()));
     } else if (m_lastmenuitem->equip & 4) {
         uii.Cmd_Stuff(va("use \"%s\" dualhand\n", m_lastmenuitem->name.c_str()));
-    } else if (m_lastmenuitem->equip & 1) {
+    } else if (m_lastmenuitem->equip & 2) {
+        // Open-F.A.K.K.2 (chunk 6.4): the right hand is equip "right" (2);
+        // openmohaa tested 1 (left), so right-hand weapons were refused
+        Com_DPrintf("inventory: %s to the right hand\n", m_lastmenuitem->name.c_str());
         uii.Cmd_Stuff(va("use \"%s\" righthand\n", m_lastmenuitem->name.c_str()));
     } else if (m_lastmenuitem->equip & 8) {
         uii.Cmd_Stuff(va("use \"%s\"\n", m_lastmenuitem->name.c_str()));
     } else {
         if (m_parent) {
+            Com_DPrintf("inventory: %s refused\n", m_lastmenuitem ? m_lastmenuitem->name.c_str() : "nothing");
             m_parent->PlaySound(invsound_t::rejectsound);
         }
     }
@@ -1124,7 +1158,7 @@ void FakkItemList::OnRightMouseDown(Event *ev)
         m_parent->PlaySound(invsound_t::selectsound);
     }
 
-    if (m_parent && !m_parent->m_mouse_active) {
+    if (m_parent && (m_parent->m_closeOnSelect || !m_parent->m_mouse_active)) {
         UI_CloseInventory();
     }
 }
@@ -1134,6 +1168,21 @@ void FakkItemList::OnLeftMouseUp(Event *ev) {}
 void FakkItemList::OnRightMouseUp(Event *ev) {}
 
 void FakkItemList::OnMouseLeave(Event *ev) {}
+
+// The list's frame holds the items' grid heights, scaled to the screen
+float FakkItemList::itemScale(void) const
+{
+    float total = 0;
+
+    if (!type) {
+        return 1.0f;
+    }
+    for (int i = 1; i <= type->items.NumObjects(); i++) {
+        total += type->items.ObjectAt(i)->height;
+    }
+
+    return total > 0 ? m_frame.size.height / total : 1.0f;
+}
 
 void FakkItemList::VerifyItemUp(inventory_item_t *item, qboolean warpmouse)
 {
@@ -1163,9 +1212,13 @@ void FakkItemList::VerifyItemUp(inventory_item_t *item, qboolean warpmouse)
             height += ii->height;
         }
 
+        // Open-F.A.K.K.2 (chunk 6.4): onto the item as drawn, scaled
+        // (openmohaa used the grid sizes, landing on the wrong item)
         if (ii) {
+            const float scale = itemScale();
             CL_SetMousePos(
-                (int)((ii->width / 2) + m_screenframe.pos.x), (int)((ii->height / 2 + height) + m_screenframe.pos.y)
+                (int)((ii->width * scale / 2) + m_screenframe.pos.x),
+                (int)((ii->height * scale / 2 + height * scale) + m_screenframe.pos.y)
             );
         }
     }
@@ -1182,14 +1235,15 @@ void FakkItemList::OnMouseMove(Event *ev)
     newitem = NULL;
     p       = MouseEventToClientPoint(ev);
 
+    const float scale = itemScale();
     for (i = 1; i <= type->items.NumObjects(); i++) {
         inventory_item_t *item = type->items.ObjectAt(i);
-        if (p.x >= 0 && item->width > p.x && p.y >= top && item->height + top > p.y) {
+        if (p.x >= 0 && item->width * scale > p.x && p.y >= top && item->height * scale + top > p.y) {
             newitem = item;
             break;
         }
 
-        top += item->height;
+        top += item->height * scale;
     }
 
     if (newitem != m_hoveritem) {

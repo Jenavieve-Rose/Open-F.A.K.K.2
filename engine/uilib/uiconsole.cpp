@@ -531,6 +531,12 @@ void UIConsole::CharEvent(int ch)
 	}
 }
 
+str UIConsole::getStateString(void)
+{
+	return va("top %d items %d page %d line %s", m_scroll->getTopItem(), m_scroll->getNumItems(),
+		m_scroll->getPageHeight(), m_currentline.c_str());
+}
+
 qboolean UIConsole::KeyEvent(int key, unsigned int time)
 {
 	const char *command;

@@ -248,12 +248,17 @@ void UIList::UpdateData(void)
         }
     }
 
-    if (m_command) {
+    // Open-F.A.K.K.2 (chunk 6.4): only a list that has a command runs one,
+    // built in a copy (openmohaa tested the str object, true when empty, so
+    // each item ran as a command of its own, and appended to m_command, so
+    // a real command grew by an item on every change)
+    if (m_command.length()) {
         UIListItem *item = m_itemlist.ObjectAt(m_currentItem);
-        m_command.append(' ');
-        m_command.append(item->itemname);
-        m_command.append('\n');
-        Cbuf_AddText(m_command.c_str());
+        str         command = m_command;
+        command.append(' ');
+        command.append(item->itemname);
+        command.append('\n');
+        Cbuf_AddText(command.c_str());
     }
 }
 

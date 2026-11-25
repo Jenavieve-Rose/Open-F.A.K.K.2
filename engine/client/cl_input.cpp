@@ -1051,9 +1051,22 @@ static void CL_ClientStats_f( void ) {
 	Com_Printf( "%s\n", line );
 }
 
+/*
+=================
+CL_ClientOrigin_f
+
+Open-F.A.K.K.2 (suite T6.3): the newest snapshot's player origin,
+"clientorigin <x> <y> <z>".
+=================
+*/
+static void CL_ClientOrigin_f( void ) {
+	Com_Printf( "clientorigin %.2f %.2f %.2f\n", cl.snap.ps.origin[ 0 ], cl.snap.ps.origin[ 1 ], cl.snap.ps.origin[ 2 ] );
+}
+
 void CL_InitInput( void ) {
 	Cmd_AddCommand( "clientcmd", CL_ClientCmd_f );
 	Cmd_AddCommand( "clientstats", CL_ClientStats_f );
+	Cmd_AddCommand( "clientorigin", CL_ClientOrigin_f );
 	Cmd_AddCommand("centerview", IN_CenterView);
 
 	Cmd_AddCommand("+moveup", IN_UpDown);
@@ -1123,6 +1136,7 @@ void CL_ShutdownInput(void)
 {
 	Cmd_RemoveCommand("clientcmd");
 	Cmd_RemoveCommand("clientstats");
+	Cmd_RemoveCommand("clientorigin");
 	Cmd_RemoveCommand("centerview");
 
 	Cmd_RemoveCommand("+moveup");

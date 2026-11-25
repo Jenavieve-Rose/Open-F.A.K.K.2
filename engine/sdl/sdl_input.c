@@ -1437,6 +1437,9 @@ pushed into SDL's queue, so they take the same path as the user's:
   in_event button <1 left|2 middle|3 right|4|5> <0|1>
   in_event wheel <up|down>
   in_event motion <dx> <dy>
+  in_event text <characters>
+  in_event pointer <fx> <fy>   (the interface's pointer, at fractions of the
+                                window's width and height)
 
 Motion goes straight to the client: SDL reads the mouse only while the
 window has focus, which a test's window may not.
@@ -1486,6 +1489,22 @@ static void IN_Event_f( void )
 		e.wheel.windowID = SDL_GetWindowID( SDL_window );
 		e.wheel.y = !Q_stricmp( Cmd_Argv( 2 ), "down" ) ? -1.0f : 1.0f;
 	}
+	else if( !Q_stricmp( what, "text" ) )
+	{
+		// typed characters, as the text input events keys make
+		const char *c = Cmd_ArgsFrom( 2 );
+		for( ; *c; c++ )
+			Com_QueueEvent( Sys_Milliseconds(), SE_CHAR, (unsigned char)*c, 0, 0, NULL );
+		return;
+	}
+	else if( !Q_stricmp( what, "pointer" ) )
+	{
+		// the interface's pointer, at a fraction of the window's size
+		int w = 0, h = 0;
+		SDL_GetWindowSizeInPixels( SDL_window, &w, &h );
+		CL_SetMousePos( (int)( atof( Cmd_Argv( 2 ) ) * w ), (int)( atof( Cmd_Argv( 3 ) ) * h ) );
+		return;
+	}
 	else if( !Q_stricmp( what, "motion" ) )
 	{
 		Com_QueueEvent( Sys_Milliseconds(), SE_MOUSE, atoi( Cmd_Argv( 2 ) ), atoi( Cmd_Argv( 3 ) ), 0, NULL );
@@ -1493,7 +1512,7 @@ static void IN_Event_f( void )
 	}
 	else
 	{
-		Com_Printf( "usage: in_event <key|button|wheel|motion> ...\n" );
+		Com_Printf( "usage: in_event <key|button|wheel|motion|text|pointer> ...\n" );
 		return;
 	}
 	if( !SDL_PushEvent( &e ) )

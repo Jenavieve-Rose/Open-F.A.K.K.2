@@ -177,7 +177,11 @@ void UIBindButton::DrawUnpressed(void)
     m_font->setColor(m_background_color);
 
     if (str::cmp(s, m_last_keyname)) {
-        m_mat = uWinMan.RegisterShader("textures/bind/" + s);
+        // Open-F.A.K.K.2 (chunk 6.4): FAKK2 has pictures for some keys only
+        // (textures/bind/space, mouse1, ...); the rest are drawn as text, so
+        // only a picture that exists is registered (no missing-image warning)
+        const str picture = "textures/bind/" + s;
+        m_mat = uii.Rend_ImageExists(picture.c_str()) ? uWinMan.RegisterShader(picture) : NULL;
         if (m_mat) {
             if (m_mat->GetMaterial()) {
                 m_material = m_mat;

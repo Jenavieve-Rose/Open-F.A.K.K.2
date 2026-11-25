@@ -86,6 +86,8 @@ public:
 
     void     setConsoleHandler(consoleHandler_t handler);
     void     AddText(const char *text, const UColor *pColor);
+    // Open-F.A.K.K.2 (suite T6.10): "top <n> items <n> page <n> line <text>"
+    str      getStateString(void);
     void     CalcLineBreaks(item& theItem);
     void     Clear(void);
     void     FrameInitialized(void) override;
@@ -119,6 +121,8 @@ public:
     void OnClosePressed(Event *ev);
     void setConsoleBackground(const UColor& color, float alpha);
     void setConsoleColor(const UColor& color);
+    // Open-F.A.K.K.2 (suite T6.10)
+    UIConsole *getConsole(void) { return m_console; }
 };
 
 // Open-F.A.K.K.2 (audit A6.2): openmohaa's UIDMConsole, the deathmatch chat

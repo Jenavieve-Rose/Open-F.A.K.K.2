@@ -653,6 +653,12 @@ void Key_GetKeysForCommand(const char *command, int *key1, int *key2)
         if (!keys[i].binding) {
             continue;
         }
+        // Open-F.A.K.K.2 (chunk 6.3): the controls menu lists keyboard and
+        // mouse keys; controller buttons (their default binds,
+        // Key_SetDefaultPadBinds) keep working but do not take a slot there
+        if ((i >= K_JOY1 && i <= K_JOY32) || (i >= K_PAD0_A && i <= K_PAD0_TOUCHPAD)) {
+            continue;
+        }
         if (!stricmp(command, keys[i].binding)) {
             if (*key1 == -1) {
                 *key1 = i;
@@ -1139,9 +1145,10 @@ void CL_KeyEvent(int key, qboolean down, unsigned time)
         }
     }
 
-    if (key != K_DEL) {
-        ctrlkeys[key].down = down;
-    }
+    // Open-F.A.K.K.2 (chunk 6.3): openmohaa also set ctrlkeys[key].down for
+    // every key here, Ctrl held or not, so a key's ctrlbind ran in place of its
+    // bind (1 ran "saveweaps 1", not "warpinv swords"); the key-up path below
+    // clears what was set above
 
     if (key == K_ENTER) {
         if (down) {
@@ -1209,6 +1216,10 @@ void CL_KeyEvent(int key, qboolean down, unsigned time)
     } else if (down) {
         if ((Key_GetCatcher() & KEYCATCH_UI && !menubound[key]) || UI_BindActive()) {
             UI_KeyEvent(key, time);
+        } else if (UI_InventoryKeyEvent(key, time)) {
+            // Open-F.A.K.K.2 (chunk 6.4): the open inventory takes keys during
+            // play (the attack buttons equip the highlighted item, the number
+            // keys move through it) and passes the rest on as bound commands
         } else if (clc.state != CA_DISCONNECTED || menubound[key]) {
             // send the bound action
             kb = altkeys[key].binding;
@@ -1289,7 +1300,10 @@ void CL_Key_ForceCommand(int key, unsigned int time)
     kb = keys[key].binding;
     if (kb) {
         if (*kb == '+') {
+            // Open-F.A.K.K.2 (chunk 6.4): openmohaa built the command and
+            // dropped it, so movement stopped while the inventory was open
             Com_sprintf(cmd, sizeof(cmd), "%s %i %i\n", kb, key, time);
+            Cbuf_AddText(cmd);
         } else {
             Cbuf_AddText(keys[key].binding);
             Cbuf_AddText("\n");

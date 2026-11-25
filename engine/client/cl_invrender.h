@@ -39,6 +39,13 @@ protected:
     inventory_item_t *m_lastmenuitem;
     FakkInventory    *m_parent;
     float             m_hovertop;
+    // Open-F.A.K.K.2 (chunk 6.4): the pointer as the last frame saw it; the
+    // highlight follows the pointer only when it moves, so the number keys
+    // and the wheel can move it too
+    UIPoint2D         m_lastmouse;
+    bool              m_haslastmouse = false;
+
+    float itemScale(void) const;
 
 public:
     CLASS_PROTOTYPE(FakkItemList);
@@ -77,6 +84,9 @@ public:
 
 public:
     qboolean m_mouse_active;
+    // Open-F.A.K.K.2 (chunk 6.4): opened by a number key (warpinv), the
+    // inventory closes once an item is equipped
+    qboolean m_closeOnSelect = qfalse;
 
 protected:
     void VerifyTypeUp(inventory_type_t *t, qboolean warpmouse);
