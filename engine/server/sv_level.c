@@ -585,9 +585,11 @@ static qboolean SV_SpawnLevel( const char *server, spawnMode_t mode, const char 
 	sv.state = SS_GAME;
 	sv.timeResidual = 0;
 
-	// network clients get the new gamestate on their next packet
-	for ( i = 1; i < svs.iNumClients; i++ ) {
-		if ( svs.clients[ i ].state >= CS_CONNECTED ) {
+	// network clients get the new gamestate on their next packet (slot 0
+	// too, unless it is the engine's own local client, connected below:
+	// the game's loopback client lives there)
+	for ( i = 0; i < svs.iNumClients; i++ ) {
+		if ( svs.clients[ i ].state >= CS_CONNECTED && !SV_IsLocalClient( &svs.clients[ i ] ) ) {
 			const char *denied = ge->ClientConnect( i, qfalse );
 
 			SV_CheckGameError();
@@ -1095,7 +1097,14 @@ SV_AddLevelCommands
 */
 void SV_AddLevelCommands( void ) {
 	sv_seed = Cvar_Get( "sv_seed", "0", CVAR_TEMP );
+	// the headless server plays a local client of its own; the game has a
+	// real one, which must be the only one to begin, after the level's
+	// scripts have started (they wait for it: waitforplayer)
+#ifdef DEDICATED
 	sv_localclient = Cvar_Get( "sv_localclient", "1", CVAR_TEMP );
+#else
+	sv_localclient = Cvar_Get( "sv_localclient", "0", CVAR_TEMP );
+#endif
 	sv_manualframes = Cvar_Get( "sv_manualframes", "0", CVAR_TEMP );
 
 	Cmd_AddCommand( "map", SV_Map_f );

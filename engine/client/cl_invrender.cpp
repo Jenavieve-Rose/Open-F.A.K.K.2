@@ -208,9 +208,17 @@ void CL_Draw3DModel(
     re->RenderScene(&inv_refdef);
 }
 
+// Whether Julie carries the item: the game lists her inventory by item
+// configstring (Ritual's Player::UpdateStats, ps.inventory_name_index)
 bool CL_DoIHaveThisItem(const char *name)
 {
-    return true;
+    for (int i = 0; i < MAX_INVENTORY; i++) {
+        const int index = cl.snap.ps.inventory_name_index[i];
+        if (index > 0 && !Q_stricmp(name, CL_ConfigString(CS_ITEMS + index))) {
+            return true;
+        }
+    }
+    return false;
 }
 
 static void ProcessType(inventory_type_t *type)

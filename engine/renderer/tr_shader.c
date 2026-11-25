@@ -4537,6 +4537,9 @@ static void CreateInternalShaders( void ) {
 	stages[0].bundle[0].tcGen = TCGEN_TEXTURE;
 	stages[0].active = qtrue;
 	stages[0].bundle[0].rgbGen = CGEN_EXACT_VERTEX;
+	// Open-F.A.K.K.2 (chunk 6.4): the colour's alpha too, so DrawBox's
+	// translucent boxes (the interface's backgrounds, cgame's fades) blend
+	stages[0].bundle[0].alphaGen = AGEN_VERTEX;
 	stages[0].stateBits = GLS_DEPTHTEST_DISABLE | GLS_SRCBLEND_SRC_ALPHA | GLS_DSTBLEND_ONE_MINUS_SRC_ALPHA;
 	tr.whiteShader = FinishShader();
 

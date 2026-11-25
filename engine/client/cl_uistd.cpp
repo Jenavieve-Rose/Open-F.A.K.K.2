@@ -66,7 +66,7 @@ Event EV_Layout_ItemIndex
 );
 Event EV_Layout_InventoryRenderModelIndex
 (
-    "invmodelhand",
+    "invmodelrender", // FAKK2's name (openmohaa: invmodelhand)
     EV_DEFAULT,
     "i",
     "handindex",
@@ -1628,7 +1628,11 @@ void UIFakkLabel::Draw(void)
         VectorCopy(m_lastitem->hudprops.rotateoffset, rotateoffset);
         VectorCopy(m_lastitem->hudprops.offset, offset);
         scale  = m_lastitem->hudprops.scale;
-        handle = re->RegisterModel(m_lastitem->hudprops.model);
+        // FAKK2's inventory gives most items one model, for the inventory and
+        // the HUD alike; "hudmodel" is the exception
+        handle = re->RegisterModel(
+            m_lastitem->hudprops.model.length() ? m_lastitem->hudprops.model : m_lastitem->invprops.model
+        );
         VectorCopy(m_lastitem->hudprops.angledeltas, angles);
 
         if (m_lastitem->hudprops.move == INV_MOVE_BOB) {

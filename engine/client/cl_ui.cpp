@@ -42,7 +42,9 @@ typedef struct {
     UIReggedMaterial *material;
 } intro_stage_t;
 
-static qboolean             ui_hud;
+// FAKK2's HUD switch, a cvar the options menu links to (openmohaa had a
+// "ui_hud" command the MOHAA game sent)
+static cvar_t              *ui_hud;
 static class UIFont        *globalFont;
 static UIFloatingConsole   *fakk_console;
 static UIFloatingConsole   *developer_console;
@@ -917,7 +919,7 @@ void UI_Update(void)
         frame = uWinMan.getFrame();
         view3d->Display(frame, 1.0);
 
-        if (ui_hud && !view3d->LetterboxActive()) {
+        if (ui_hud && ui_hud->integer && !view3d->LetterboxActive()) {
             // draw the health hud
             if (hud_health) {
                 hud_health->ForceShow();
@@ -1050,7 +1052,7 @@ void UI_Update(void)
     // either hand holds one; bosshud while a boss has health. openmohaa's
     // weapons bar, item bar, per-weapon ammo menus, compass and scoreboard
     // are MOHAA's.
-    if (!ui_hud || clc.state != CA_ACTIVE || view3d->LetterboxActive()
+    if (!ui_hud || !ui_hud->integer || clc.state != CA_ACTIVE || view3d->LetterboxActive()
         || (currentMenu && currentMenu->isFullscreen()) || server_loading) {
         if (hud_health) {
             hud_health->ForceHide();
@@ -2560,67 +2562,6 @@ static bool isMissionLogVisible;
 
 
 
-/*
-====================
-UI_Hud_f
-====================
-*/
-void UI_Hud_f(void)
-{
-    qboolean hide;
-
-    if (Cmd_Argc() != 2) {
-        Com_Printf("Usage: ui_hud [1|0]");
-        return;
-    }
-
-    ui_hud = atoi(Cmd_Argv(1));
-    hide   = !ui_hud;
-
-    if (hud_weapons && hide) {
-        hud_weapons->ForceHide();
-        ui_weapHudTime = 0;
-    }
-
-    if (hud_items && hide) {
-        hud_items->ForceHide();
-        ui_itemHudTime = 0;
-    }
-
-    if (hud_health) {
-        if (hide) {
-            hud_health->ForceHide();
-        } else {
-            hud_health->ForceShow();
-        }
-    }
-    if (hud_ammo) {
-        if (hide) {
-            hud_ammo->ForceHide();
-        } else {
-            hud_ammo->ForceShow();
-        }
-    }
-    if (hud_compass) {
-        if (hide) {
-            hud_compass->ForceHide();
-        } else {
-            hud_compass->ForceShow();
-        }
-    }
-
-    if (hide) {
-        UI_HideHudList();
-    } else {
-        UI_ShowHudList();
-    }
-
-    if (ui_hud) {
-        Cvar_Set("cg_hud", "1");
-    } else {
-        Cvar_Set("cg_hud", "0");
-    }
-}
 
 /*
 ====================
@@ -2800,13 +2741,21 @@ void CL_ShutdownUI(void)
     Cmd_RemoveCommand("editscript");
     Cmd_RemoveCommand("editshader");
     Cmd_RemoveCommand("inv_restart");
+    Cmd_RemoveCommand("inventory");
+    Cmd_RemoveCommand("nextinv");
+    Cmd_RemoveCommand("previnv");
+    Cmd_RemoveCommand("warpinv");
+    Cmd_RemoveCommand("toggleconsole");
+    Cmd_RemoveCommand("saveweaps");
+    for (int group = 0; group < 10; group++) {
+        Cmd_RemoveCommand(va("weapgroup%d", group));
+    }
     Cmd_RemoveCommand("ui_showmouse");
     Cmd_RemoveCommand("ui_hidemouse");
     Cmd_RemoveCommand("ui_saveconsolepos");
     Cmd_RemoveCommand("ui_loadconsolepos");
     Cmd_RemoveCommand("ui_testlist");
     Cmd_RemoveCommand("clear");
-    Cmd_RemoveCommand("ui_hud");
     Cmd_RemoveCommand("ui_resetcvars");
     Cmd_RemoveCommand("ui_checkrestart");
     Cmd_RemoveCommand("ui_addhud");
@@ -2890,6 +2839,49 @@ void CL_ShutdownUI(void)
 
 /*
 ====================
+UI_SaveWeapons_f, UI_WeaponGroup_f
+
+FAKK2's weapon groups (default.cfg: ctrl+N "saveweaps N", alt+N
+"weapgroupN"): saveweaps keeps what Julie holds, in each hand or in both,
+as the commands that equip it again, in the archived cvar weapgroupN, and
+weapgroupN runs them.
+====================
+*/
+void UI_SaveWeapons_f(void)
+{
+    const int group = atoi(Cmd_Argv(1));
+    str       equip;
+
+    if (Cmd_Argc() != 2 || group < 0 || group > 9) {
+        Com_Printf("Usage: saveweaps <0-9>\n");
+        return;
+    }
+    if (cl.snap.ps.activeItems[ITEM_NAME_WEAPON_DUAL] > 0) {
+        equip = va("use \"%s\" dual", CL_ConfigString(CS_ITEMS + cl.snap.ps.activeItems[ITEM_NAME_WEAPON_DUAL]));
+    } else {
+        if (cl.snap.ps.activeItems[ITEM_NAME_WEAPON_LEFT] > 0) {
+            equip += va("use \"%s\" left;", CL_ConfigString(CS_ITEMS + cl.snap.ps.activeItems[ITEM_NAME_WEAPON_LEFT]));
+        }
+        if (cl.snap.ps.activeItems[ITEM_NAME_WEAPON_RIGHT] > 0) {
+            equip +=
+                va("use \"%s\" right", CL_ConfigString(CS_ITEMS + cl.snap.ps.activeItems[ITEM_NAME_WEAPON_RIGHT]));
+        }
+    }
+    Cvar_Get(va("weapgroup%d", group), "", CVAR_ARCHIVE);
+    Cvar_Set(va("weapgroup%d", group), equip);
+}
+
+void UI_WeaponGroup_f(void)
+{
+    const char *const equip = Cvar_VariableString(Cmd_Argv(0));
+
+    if (equip[0]) {
+        Cbuf_AddText(va("%s\n", equip));
+    }
+}
+
+/*
+====================
 CL_InitUI
 ====================
 */
@@ -2956,7 +2948,7 @@ void CL_InitializeUI(void)
     Cvar_Get("ui_startmap", "", 1);
     Cvar_Get("dlg_badsave", "This save game is invalid", 0);
 
-    Cvar_Set("cg_hud", ui_hud ? "1" : "0");
+    ui_hud = Cvar_Get("ui_hud", "1", CVAR_ARCHIVE);
 
     CL_FillUIDef();
     CL_FillUIImports();
@@ -2990,13 +2982,22 @@ void CL_InitializeUI(void)
     Cmd_AddCommand("editshader", UI_EditShader_f);
     Cmd_AddCommand("editspecificshader", UI_EditSpecificShader_f);
     Cmd_AddCommand("inv_restart", UI_LoadInventory_f);
+    // FAKK2's inventory, console and weapon group commands (default.cfg)
+    Cmd_AddCommand("inventory", UI_DoInventory_f);
+    Cmd_AddCommand("nextinv", UI_NextInventory);
+    Cmd_AddCommand("previnv", UI_PrevInventory);
+    Cmd_AddCommand("warpinv", UI_WarpInventory);
+    Cmd_AddCommand("toggleconsole", UI_ToggleConsole);
+    Cmd_AddCommand("saveweaps", UI_SaveWeapons_f);
+    for (int group = 0; group < 10; group++) {
+        Cmd_AddCommand(va("weapgroup%d", group), UI_WeaponGroup_f);
+    }
     Cmd_AddCommand("ui_showmouse", UI_ShowMouse_f);
     Cmd_AddCommand("ui_hidemouse", UI_HideMouse_f);
     Cmd_AddCommand("ui_saveconsolepos", SaveConsoleRectangle);
     Cmd_AddCommand("ui_loadconsolepos", LoadConsoleRectangle);
     Cmd_AddCommand("ui_testlist", UI_TestListCtrl_f);
     Cmd_AddCommand("clear", UI_ClearConsole_f);
-    Cmd_AddCommand("ui_hud", UI_Hud_f);
     Cmd_AddCommand("ui_resetcvars", UI_ResetCvars);
     Cmd_AddCommand("ui_checkrestart", UI_CheckRestart);
     Cmd_AddCommand("centerprint", UI_CenterPrint_f);

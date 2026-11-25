@@ -48,6 +48,8 @@ typedef enum {
 class item_properties_t : public Class
 {
 public:
+    item_properties_t() : scale(1.0f), move(INV_MOVE_NONE) {}
+
     float         scale;
     Vector        angles;
     Vector        angledeltas;

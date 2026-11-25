@@ -118,4 +118,8 @@ void CL_Draw3DModel(
 );
 
 void     UI_DoInventory(qboolean activate_mouse);
+void     UI_DoInventory_f(void);
+void     UI_NextInventory(void);
+void     UI_PrevInventory(void);
+void     UI_WarpInventory(void);
 qboolean UI_CloseInventory(void);

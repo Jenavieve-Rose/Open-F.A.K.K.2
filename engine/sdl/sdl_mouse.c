@@ -33,8 +33,10 @@ static pCursorFree cursor_free = NULL;
 void IN_GetMousePosition(int *x, int *y) {
     float fx = 0, fy = 0;
     SDL_GetMouseState(&fx, &fy);
-    *x = (int)fx;
-    *y = (int)fy;
+    // SDL reports points; the interface works in pixels (chunk 6.6: on a
+    // high-density display there are two or more pixels to a point)
+    *x = (int)(fx * SDLW_GetPixelDensity());
+    *y = (int)(fy * SDLW_GetPixelDensity());
 }
 
 qboolean IN_SetCursorFromImage(const byte *pic, int width, int height, pCursorFree cursorFreeFn) {

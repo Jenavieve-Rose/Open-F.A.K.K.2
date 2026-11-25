@@ -1031,8 +1031,29 @@ static void CL_ClientCmd_f( void ) {
 		cmd->forwardmove, cmd->rightmove, cmd->upmove, cl.viewangles[ YAW ], cl.viewangles[ PITCH ] );
 }
 
+/*
+=================
+CL_ClientStats_f
+
+Open-F.A.K.K.2 (suite T6): the newest snapshot's player stats and flags,
+"clientstats pm_flags <n> blend <a> stats <n> <n> ...".
+=================
+*/
+static void CL_ClientStats_f( void ) {
+	char line[ 1024 ];
+	int  i;
+
+	Com_sprintf( line, sizeof( line ), "clientstats pm_flags %d blend %.2f stats", cl.snap.ps.pm_flags,
+		cl.snap.ps.blend[ 3 ] );
+	for ( i = 0; i < MAX_STATS; i++ ) {
+		Q_strcat( line, sizeof( line ), va( " %d", cl.snap.ps.stats[ i ] ) );
+	}
+	Com_Printf( "%s\n", line );
+}
+
 void CL_InitInput( void ) {
 	Cmd_AddCommand( "clientcmd", CL_ClientCmd_f );
+	Cmd_AddCommand( "clientstats", CL_ClientStats_f );
 	Cmd_AddCommand("centerview", IN_CenterView);
 
 	Cmd_AddCommand("+moveup", IN_UpDown);
@@ -1101,6 +1122,7 @@ CL_ShutdownInput
 void CL_ShutdownInput(void)
 {
 	Cmd_RemoveCommand("clientcmd");
+	Cmd_RemoveCommand("clientstats");
 	Cmd_RemoveCommand("centerview");
 
 	Cmd_RemoveCommand("+moveup");
