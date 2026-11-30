@@ -1032,6 +1032,12 @@ void UI_Update(void)
             view3d->setShow(false);
         } else if (!server_loading) {
             if (clc.state <= CA_PRIMED) {
+                // Open-F.A.K.K.2: no full-screen menu holds the game now; a
+                // pause a menu left (vid_restart) would keep the snapshot that
+                // makes the client active from coming
+                if (com_sv_running->integer) {
+                    Com_FakeUnpause();
+                }
                 view3d->setShow(false);
                 UI_ClearBackground();
             } else if (clc.state == CA_ACTIVE || clc.state == CA_CINEMATIC) {
@@ -1627,6 +1633,52 @@ void UI_MenuEscape(const char *name)
             UI_MainMenuWidgetsUpdate();
         }
     }
+}
+
+/*
+====================
+UI_SaveMenusForRestart, UI_RestoreMenusAfterRestart
+
+Open-F.A.K.K.2: vid_restart (a video setting's Apply) deletes the menus; the
+ones that were up come back once the interface starts again.
+====================
+*/
+static Container<str> s_restartMenus;
+
+void UI_SaveMenusForRestart(void)
+{
+    s_restartMenus.ClearObjectList();
+    if (cls.uiStarted) {
+        menuManager.MenuStackNames(s_restartMenus);
+    }
+}
+
+void UI_RestoreMenusAfterRestart(void)
+{
+    Menu *current = menuManager.CurrentMenu();
+    int   first   = 1;
+    int   i;
+
+    if (!cls.uiStarted) {
+        return;
+    }
+
+    // the interface may have put up some of them itself (the main menu)
+    if (current) {
+        for (i = 1; i <= s_restartMenus.NumObjects(); i++) {
+            if (!str::icmp(s_restartMenus.ObjectAt(i), current->m_name)) {
+                first = i + 1;
+                break;
+            }
+        }
+    }
+
+    menuManager.RestoreMenuStack(s_restartMenus, first);
+    if (first <= s_restartMenus.NumObjects()) {
+        UI_FocusMenuIfExists();
+    }
+
+    s_restartMenus.ClearObjectList();
 }
 
 /*
@@ -2484,7 +2536,7 @@ void UI_CheckRestart(void)
 
             mini_console = new FakkMiniconsole;
             mini_console->Create(size, UHudColor, back, 0.3f);
-            mini_console->setAlwaysOnBottom(true);
+            mini_console->setAlwaysOnTop(true); // Open-F.A.K.K.2: over the HUD
             mini_console->setBorderStyle(border_none);
         }
     } else if (mini_console) {
@@ -3289,7 +3341,7 @@ void CL_InitializeUI(void)
         // Create the mini console
         mini_console = new FakkMiniconsole;
         mini_console->Create(UISize2D(500, 100), UWhite, bgColor, 0.2f);
-        mini_console->setAlwaysOnBottom(true);
+        mini_console->setAlwaysOnTop(true); // Open-F.A.K.K.2: over the HUD
         mini_console->setBorderStyle(border_none);
     }
 

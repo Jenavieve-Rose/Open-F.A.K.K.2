@@ -42,6 +42,7 @@ protected:
     void HandleBoxMoving(void);
     void PostMoveinEvent(void);
     void setShowState(void);
+    bool LineTooWide(const str& line);
 
 public:
     FakkMiniconsole();
@@ -51,5 +52,7 @@ public:
     void Create(const UISize2D& size, const UColor& fore, const UColor& back, float alpha);
     void MoveInEvent(Event *ev);
     void Draw(void) override;
+    // Open-F.A.K.K.2: drawn above the HUD, so it lets the clicks through
+    UIWidget *FindResponder(const UIPoint2D& pos) override;
     void setRealShow(bool b);
 };

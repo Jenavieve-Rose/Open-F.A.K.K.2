@@ -629,6 +629,42 @@ void MenuManager::PopMenu(qboolean restore_cvars)
     }
 }
 
+void MenuManager::MenuStackNames(Container<str>& names)
+{
+    Stack<Menu *> reversed;
+
+    while (!m_menustack.Empty()) {
+        reversed.Push(m_menustack.Pop());
+    }
+    while (!reversed.Empty()) {
+        Menu *m = reversed.Pop();
+
+        names.AddObject(m->m_name);
+        m_menustack.Push(m);
+    }
+}
+
+// the menus under the top one go back on the stack unseen, as they were; the
+// top one is pushed (a push locks the menus while it moves in)
+void MenuManager::RestoreMenuStack(Container<str>& names, int first)
+{
+    int i;
+
+    for (i = first; i < names.NumObjects(); i++) {
+        Menu *m = FindMenu(names.ObjectAt(i));
+
+        if (m && m != m_menustack.Head()) {
+            m->SaveCVars();
+            m_menustack.Push(m);
+        }
+    }
+
+    if (first <= names.NumObjects()) {
+        m_lock = false;
+        PushMenu(names.ObjectAt(names.NumObjects()));
+    }
+}
+
 Menu *MenuManager::CurrentMenu(void)
 {
     Menu *head;

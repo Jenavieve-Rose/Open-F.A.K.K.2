@@ -78,6 +78,25 @@ void FakkMiniconsole::Print(const char *text)
         for (p = text; *p; p++) {
             if (*p != '\n') {
                 *lastline += *p;
+                // Open-F.A.K.K.2: a line wider than the box wraps, at its
+                // last space if it has one, instead of running off the screen
+                if (LineTooWide(*lastline)) {
+                    const str line = *lastline;
+                    int       cut  = (int)line.length() - 1;
+                    int       skip = 0;
+
+                    for (int i = cut; i > 0; i--) {
+                        if (line[i] == ' ') {
+                            cut  = i;
+                            skip = 1;
+                            break;
+                        }
+                    }
+
+                    *lastline = str(line.c_str(), (size_t)cut);
+                    m_lines.AddObject(str(line.c_str() + cut + skip));
+                    lastline = &m_lines.ObjectAt(m_lines.NumObjects());
+                }
             } else {
                 m_lines.AddObject({});
                 lastline = &m_lines.ObjectAt(m_lines.NumObjects());
@@ -98,6 +117,18 @@ void FakkMiniconsole::Print(const char *text)
     }
 
     VerifyBoxOut();
+}
+
+bool FakkMiniconsole::LineTooWide(const str& line)
+{
+    const float width = m_font->getWidth(line.c_str(), -1) * getHighResScale()[0];
+
+    return line.length() > 1 && width > m_frame.size.width - 4;
+}
+
+UIWidget *FakkMiniconsole::FindResponder(const UIPoint2D& pos)
+{
+    return NULL;
 }
 
 void FakkMiniconsole::PostMoveinEvent(void)

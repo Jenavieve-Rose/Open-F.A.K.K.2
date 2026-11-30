@@ -275,7 +275,7 @@ public:
     void               Disable(void);
     bool               isEnabled(void);
     bool               IsDying(void);
-    class UIWidget    *FindResponder(const UIPoint2D& pos);
+    virtual class UIWidget *FindResponder(const UIPoint2D& pos);
     void               setFont(const char *name);
     void               setFontHorizontalAlignment(fonthorzjustify_t alignment);
     void               setFontVerticalAlignment(fontvertjustify_t alignment);

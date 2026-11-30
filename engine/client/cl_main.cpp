@@ -574,6 +574,13 @@ Restart the video subsystem
 =================
 */
 void CL_Vid_Restart_f( void ) {
+	// Open-F.A.K.K.2: the menus that are up come back afterwards, and the
+	// pause a full-screen menu holds is let go: the cgame starts again and
+	// waits for a snapshot, which a paused server never sends (a video
+	// setting's Apply in the game left the screen black)
+	UI_SaveMenusForRestart();
+	Com_FakeUnpause();
+
 	// shutdown the UI
 	CL_ShutdownUI();
 	// shutdown the CGame
@@ -591,6 +598,8 @@ void CL_Vid_Restart_f( void ) {
 	// connected (Open-F.A.K.K.2, chunk 6.6: openmohaa then started it a
 	// second time, which loaded the world twice and dropped the level)
 	CL_StartHunkUsers( qfalse );
+
+	UI_RestoreMenusAfterRestart();
 }
 
 /*

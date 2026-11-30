@@ -38,6 +38,8 @@ void     UI_MenuEscape( const char *name );
 void     UI_PushMenu( const char *name );
 void     UI_ForceMenuOff( qboolean force );
 void     UI_FocusMenuIfExists( void );
+void     UI_SaveMenusForRestart( void );
+void     UI_RestoreMenusAfterRestart( void );
 
 // console
 void     UI_PrintConsole( const char *msg );

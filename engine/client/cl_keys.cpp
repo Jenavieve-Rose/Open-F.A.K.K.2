@@ -1150,9 +1150,10 @@ void CL_KeyEvent(int key, qboolean down, unsigned time)
     // bind (1 ran "saveweaps 1", not "warpinv swords"); the key-up path below
     // clears what was set above
 
+    // Alt+Enter, and on the Mac Cmd+Return (Open-F.A.K.K.2), toggle full screen
     if (key == K_ENTER) {
         if (down) {
-            if (keys[K_ALT].down) {
+            if (keys[K_ALT].down || keys[K_COMMAND].down) {
                 Key_ClearStates();
                 Cvar_SetValue("r_fullscreen", !Cvar_VariableIntegerValue("r_fullscreen"));
                 return;

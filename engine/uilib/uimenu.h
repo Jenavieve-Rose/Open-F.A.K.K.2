@@ -100,6 +100,9 @@ public:
     void  ResetCVars(void);
     void  CheckRestart(void);
     bool  ForceMenu(str name);
+    // Open-F.A.K.K.2: the pushed menus' names, bottom first (vid_restart)
+    void  MenuStackNames(Container<str>& names);
+    void  RestoreMenuStack(Container<str>& names, int first);
 };
 
 extern MenuManager menuManager;
