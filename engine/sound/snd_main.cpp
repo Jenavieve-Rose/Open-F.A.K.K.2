@@ -76,7 +76,7 @@ bool                opened  = false;   // a back end is open
 cvar_t *s_initsound, *s_volume, *s_musicvolume, *s_dialogvolume, *s_ambientvolume, *s_voices, *s_backend,
 	*s_device, *s_khz, *s_reverb, *s_speaker_type, *s_hrtf, *s_headtracking, *s_underwater, *s_loopback,
 	*s_loopbackRate, *s_loopbackChannels, *s_loopbackKeep, *s_show, *s_streamAhead, *s_phasegeometry,
-	*s_phasereflections, *s_occlusion;
+	*s_phasereflections, *s_occlusion, *s_phasereverb;
 
 // The level's walls (chunk 7.14), for a back end with geometric acoustics.
 // Built from the map when the level loads and a back end wants it, kept
@@ -532,13 +532,22 @@ bool WantsGeometry()
 // Four rays from the listener to the sound: at the body (16 units up, past
 // an actor's feet on the floor), the head (40 up) and 16 units either side.
 // Each stops 8 units short of the sound, so a sound against a wall is in
-// front of it. The share of rays a solid brush (world, or a door or platform
-// that is not the sound's own entity) stops lowers the gain toward
-// s_occlusion; the gain eases there over kOcclusionEaseMs. A few voices a
-// frame are traced, round robin; a new sound is traced when it starts.
+// front of it. The share of rays a solid brush stops (the world, or a door
+// or platform) lowers the gain toward s_occlusion; the gain eases there over
+// kOcclusionEaseMs. A few voices a frame are traced, round robin; a new
+// sound is traced when it starts.
+//
+// A door's sounds come from the door itself: its one-shots from its middle
+// (on its entity), its loop from its origin (on no entity, cg_ents.c). So a
+// door or platform never occludes a sound of its entity, nor one within 16
+// units of its bounds. A door that slides up into the wall above its doorway
+// carries its sounds into solid rock; a sound inside a solid is first moved
+// toward the listener until it is out, at most kOcclusionWalkOut units.
 
 constexpr int   kOcclusionPerFrame = 16;
 constexpr float kOcclusionEaseMs   = 150.0f;
+constexpr float kOcclusionNear     = 16.0f;
+constexpr float kOcclusionWalkOut  = 160.0f;
 int             occlusionNext      = kSongVoices;
 
 bool TracedOcclusion()
@@ -547,7 +556,34 @@ bool TracedOcclusion()
 	       CM_NumInlineModels() > 0;
 }
 
-bool RayBlocked( const vec3_t from, const vec3_t to, int ownEntity )
+// The sound is the inline model's own: on its entity, or at its bounds.
+bool OwnSubmodel( const sndSubmodelPlace_t &p, int entnum, const vec3_t at )
+{
+	if ( p.entnum == entnum && entnum >= 0 ) {
+		return true;
+	}
+	vec3_t mins, maxs;
+	CM_ModelBounds( CM_InlineModel( p.submodel ), mins, maxs );
+	if ( VectorCompare( p.angles, vec3_origin ) ) {
+		for ( int i = 0; i < 3; i++ ) {
+			if ( at[ i ] < p.origin[ i ] + mins[ i ] - kOcclusionNear || at[ i ] > p.origin[ i ] + maxs[ i ] + kOcclusionNear ) {
+				return false;
+			}
+		}
+		return true;
+	}
+	// turned: the sphere about its origin that holds it whatever the angles
+	float radius = 0;
+	for ( int i = 0; i < 3; i++ ) {
+		const float a = std::max( std::fabs( mins[ i ] ), std::fabs( maxs[ i ] ) );
+		radius += a * a;
+	}
+	vec3_t d;
+	VectorSubtract( at, p.origin, d );
+	return VectorLength( d ) <= std::sqrt( radius ) + kOcclusionNear;
+}
+
+bool RayBlocked( const vec3_t from, const vec3_t to, const std::vector<int> &movers )
 {
 	const vec3_t zero = { 0, 0, 0 };
 	trace_t      t;
@@ -558,11 +594,8 @@ bool RayBlocked( const vec3_t from, const vec3_t to, int ownEntity )
 	if ( t.fraction < 1 ) {
 		return true;
 	}
-	const int models = CM_NumInlineModels();
-	for ( const sndSubmodelPlace_t &p : submodelPlaces ) {
-		if ( p.entnum == ownEntity || p.submodel <= 0 || p.submodel >= models ) {
-			continue;
-		}
+	for ( int i : movers ) {
+		const sndSubmodelPlace_t &p = submodelPlaces[ size_t( i ) ];
 		CM_TransformedBoxTrace( &t, from, to, zero, zero, CM_InlineModel( p.submodel ), CONTENTS_SOLID, p.origin,
 		                        p.angles, 0 );
 		if ( t.fraction < 1 && !t.startsolid ) {
@@ -575,10 +608,35 @@ bool RayBlocked( const vec3_t from, const vec3_t to, int ownEntity )
 // The share of the rays to the voice that walls stop, 0 to 1.
 float BlockedShare( const Voice &v )
 {
+	vec3_t at;
+	VectorCopy( v.out.origin, at );
 	vec3_t d;
-	VectorSubtract( v.out.origin, listener.origin, d );
+	VectorSubtract( at, listener.origin, d );
 	if ( VectorLength( d ) < 48 ) {
 		return 0;
+	}
+	// out of a solid, toward the listener
+	if ( CM_PointContents( at, 0 ) & CONTENTS_SOLID ) {
+		vec3_t toward;
+		VectorSubtract( listener.origin, at, toward );
+		const float length = VectorNormalize( toward );
+		for ( float step = 8; step <= std::min( kOcclusionWalkOut, length ); step += 8 ) {
+			vec3_t p;
+			VectorMA( v.out.origin, step, toward, p );
+			if ( !( CM_PointContents( p, 0 ) & CONTENTS_SOLID ) ) {
+				VectorCopy( p, at );
+				break;
+			}
+		}
+	}
+	// the doors and platforms that may stand between: not the sound's own
+	std::vector<int> movers;
+	const int        models = CM_NumInlineModels();
+	for ( size_t i = 0; i < submodelPlaces.size(); i++ ) {
+		const sndSubmodelPlace_t &p = submodelPlaces[ i ];
+		if ( p.submodel > 0 && p.submodel < models && !OwnSubmodel( p, v.entnum, v.out.origin ) ) {
+			movers.push_back( int( i ) );
+		}
 	}
 	vec3_t side = { -d[ 1 ], d[ 0 ], 0 };
 	if ( VectorNormalize( side ) < 1e-3f ) {
@@ -588,16 +646,16 @@ float BlockedShare( const Voice &v )
 	int blocked = 0;
 	for ( const auto &r : rays ) {
 		vec3_t end;
-		VectorMA( v.out.origin, r[ 0 ], side, end );
+		VectorMA( at, r[ 0 ], side, end );
 		end[ 2 ] += r[ 1 ];
 		if ( CM_PointContents( end, 0 ) & CONTENTS_SOLID ) {
-			VectorCopy( v.out.origin, end ); // a ceiling or a wall there: the sound itself
+			VectorCopy( at, end ); // a ceiling or a wall there: the sound itself
 		}
 		vec3_t back;
 		VectorSubtract( listener.origin, end, back );
 		const float length = VectorNormalize( back );
 		VectorMA( end, std::min( 8.0f, length ), back, end );
-		blocked += RayBlocked( listener.origin, end, v.entnum ) ? 1 : 0;
+		blocked += RayBlocked( listener.origin, end, movers ) ? 1 : 0;
 	}
 	return float( blocked ) / 4.0f;
 }
@@ -773,14 +831,23 @@ void Voices_f()
 			continue;
 		}
 		active++;
-		Com_Printf( "sndvoice %d %s ent %d chan %d loop %d music %d paused %d gain %.3f dist %.3f time %.3f\n", i,
-		            info.name, info.entnum, info.channel, info.loop, info.music, info.paused, info.gain,
-		            info.distanceGain, info.time );
+		const Voice &v = voices[ i ];
+		Com_Printf( "sndvoice %d %s ent %d chan %d loop %d music %d paused %d gain %.3f dist %.3f time %.3f occ %.2f "
+		            "at %.0f %.0f %.0f\n",
+		            i, info.name, info.entnum, info.channel, info.loop, info.music, info.paused, info.gain,
+		            info.distanceGain, info.time, v.occlusion, v.out.origin[ 0 ], v.out.origin[ 1 ], v.out.origin[ 2 ] );
+		float backOrigin[ 3 ], backGain = 0;
+		int   backState = 0;
+		if ( S_BackendReadBack( i, backOrigin, &backGain, &backState ) ) {
+			Com_Printf( "sndback %d gain %.3f state %d at %.0f %.0f %.0f\n", i, backGain, backState, backOrigin[ 0 ],
+			            backOrigin[ 1 ], backOrigin[ 2 ] );
+		}
 	}
 	int sources = 0, buffers = 0, underruns = 0;
 	S_BackendStats( &sources, &buffers, &underruns );
-	Com_Printf( "sndstats voices %d sources %d buffers %d underruns %d backend %s\n", active, sources, buffers,
-	            underruns, S_BackendName() );
+	Com_Printf( "sndstats voices %d sources %d buffers %d underruns %d backend %s listener %.0f %.0f %.0f\n", active,
+	            sources, buffers, underruns, S_BackendName(), listener.origin[ 0 ], listener.origin[ 1 ],
+	            listener.origin[ 2 ] );
 }
 
 void Devices_f()
@@ -921,6 +988,7 @@ void S_Init( void )
 	s_streamAhead      = Cvar_Get( "s_streamAhead", "0.5", 0 );
 	s_phasereflections = Cvar_Get( "s_phasereflections", "0.5", CVAR_ARCHIVE );
 	s_occlusion        = Cvar_Get( "s_occlusion", "0.4", CVAR_ARCHIVE );
+	s_phasereverb      = Cvar_Get( "s_phasereverb", "1", CVAR_ARCHIVE );
 
 	Cmd_AddCommand( "snd_restart", Restart_f );
 	Cmd_AddCommand( "snd_voices", Voices_f );
@@ -1367,6 +1435,7 @@ void S_Update( int msec, qboolean paused )
 		env.reverbLevel = 0;
 	}
 	env.reflections = std::clamp( s_phasereflections->value, 0.0f, 1.0f );
+	env.phaseReverb = std::clamp( s_phasereverb->value, 0.0f, 2.0f );
 	static sndVoice_t table[ SND_MAX_VOICES ];
 	for ( int i = 0; i < voiceCount; i++ ) {
 		table[ i ] = voices[ i ].out;

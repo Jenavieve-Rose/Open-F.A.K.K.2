@@ -51,6 +51,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "AL/efx-presets.h" /* the EFX presets' levels, for the reverb send (macros and a struct only) */
 #include "snd_backend.h"
 
 /* the engine's printer; qcommon.h's ALIGN clashes with the system headers */
@@ -75,6 +76,7 @@ typedef struct {
 	double           pausedAt;
 	double           pausedFor;
 	atomic_int       done;
+	atomic_int       playSerial; /* which start `done` belongs to */
 	atomic_int       queuedFrames;
 	/* what was last sent, read back by S_BackendReadBack (T7.11) */
 	float            sentOrigin[ 3 ];
@@ -175,6 +177,27 @@ static PHASEReverbPreset PresetFor( int type )
 		PHASEReverbPresetCathedral,     /* psychotic */
 	};
 	return presets[ type >= 0 && type < 26 ? type : 0 ];
+}
+
+/* The master gain of the EFX preset of each environment, the level OpenAL
+   Soft's reverb plays at (snd_openal.cpp). PHASE's presets carry no level of
+   their own, so its send is scaled by the same gain: unscaled, the reverb
+   played about 10 dB above OpenAL Soft's and buried short sounds (a door
+   opening into a stone corridor). */
+static float PresetGainFor( int type )
+{
+	static const EFXEAXREVERBPROPERTIES presets[ 26 ] = {
+		EFX_REVERB_PRESET_GENERIC,       EFX_REVERB_PRESET_PADDEDCELL,     EFX_REVERB_PRESET_ROOM,
+		EFX_REVERB_PRESET_BATHROOM,      EFX_REVERB_PRESET_LIVINGROOM,     EFX_REVERB_PRESET_STONEROOM,
+		EFX_REVERB_PRESET_AUDITORIUM,    EFX_REVERB_PRESET_CONCERTHALL,    EFX_REVERB_PRESET_CAVE,
+		EFX_REVERB_PRESET_ARENA,         EFX_REVERB_PRESET_HANGAR,         EFX_REVERB_PRESET_CARPETEDHALLWAY,
+		EFX_REVERB_PRESET_HALLWAY,       EFX_REVERB_PRESET_STONECORRIDOR,  EFX_REVERB_PRESET_ALLEY,
+		EFX_REVERB_PRESET_FOREST,        EFX_REVERB_PRESET_CITY,           EFX_REVERB_PRESET_MOUNTAINS,
+		EFX_REVERB_PRESET_QUARRY,        EFX_REVERB_PRESET_PLAIN,          EFX_REVERB_PRESET_PARKINGLOT,
+		EFX_REVERB_PRESET_SEWERPIPE,     EFX_REVERB_PRESET_UNDERWATER,     EFX_REVERB_PRESET_DRUGGED,
+		EFX_REVERB_PRESET_DIZZY,         EFX_REVERB_PRESET_PSYCHOTIC,
+	};
+	return presets[ type >= 0 && type < 26 ? type : 0 ].flGain;
 }
 
 static void Report( NSError *error, const char *what )
@@ -470,6 +493,10 @@ static int PH_OcclusionReadBack( int voice, sndOcclusionReadBack_t *out )
 			}
 		}
 		const phaseVoice_t *pv = &voices[ voice ];
+		if ( pv->event ) {
+			PHASEMetaParameter *send = pv->event.metaParameters[ reverbSendId ];
+			out->reverbSend          = send ? [ send.value floatValue ] : 0;
+		}
 		if ( !pv->source ) {
 			return 0;
 		}
@@ -601,6 +628,7 @@ static void StopVoice( phaseVoice_t *v )
 	v->streamEnd = 0;
 	v->dry       = 0;
 	v->sentState = SND_VOICE_FREE;
+	atomic_fetch_add( &v->playSerial, 1 ); /* a late completion of the stopped event is ignored */
 	atomic_store( &v->done, 0 );
 	atomic_store( &v->queuedFrames, 0 );
 }
@@ -837,10 +865,15 @@ static int StartEvent( int index, phaseVoice_t *pv, NSString *asset, int spatial
 static void Play( phaseVoice_t *pv )
 {
 	phaseVoice_t *target = pv;
+	/* a stopped event's completion can come after the voice has started its
+	   next sound; it must not end that one */
+	const int serial = atomic_fetch_add( &target->playSerial, 1 ) + 1;
 	atomic_store( &target->done, 0 );
 	[ pv->event startWithCompletion:^( PHASESoundEventStartHandlerReason reason ) {
-		/* PHASE's thread: an atomic, nothing else */
-		atomic_store( &target->done, 1 );
+		/* PHASE's thread: atomics, nothing else */
+		if ( atomic_load( &target->playSerial ) == serial ) {
+			atomic_store( &target->done, 1 );
+		}
 		(void)reason;
 	} ];
 	pv->started   = 1;
@@ -915,7 +948,8 @@ static void PH_Update( const sndVoice_t *table, int count, const sndListener_t *
 			}
 			PHASEMetaParameter *send = pv->event.metaParameters[ reverbSendId ];
 			if ( send ) {
-				send.value = @( v->world ? env->reverbLevel : 0 );
+				const float level = env->reverbLevel * PresetGainFor( env->reverbType ) * env->phaseReverb;
+				send.value        = @( v->world ? ( level < 1 ? level : 1 ) : 0 );
 			}
 			PHASEMetaParameter *reflect = pv->event.metaParameters[ reflectionSendId ];
 			if ( reflect ) {

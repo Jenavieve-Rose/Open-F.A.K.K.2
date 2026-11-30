@@ -62,6 +62,7 @@ typedef struct sndEnvironment_s {
 	float reverbLevel; /* 0 (dry) to 1 */
 	int   underwater;  /* the listener's head is under water */
 	float reflections; /* early reflections off the level's walls, 0 to 1 (PHASE) */
+	float phaseReverb; /* PHASE's late reverb on top of the EFX preset's level, 0 to 2 */
 } sndEnvironment_t;
 
 typedef struct sndOpenParams_s {
@@ -128,6 +129,7 @@ typedef struct sndOcclusionReadBack_s {
 	int materials;      /* bit per sndMaterial_t among those crossed */
 	int sceneObjects;   /* every object in the back end's scene: listener,
 	                       sources, occluders (a leak shows here) */
+	float reverbSend;   /* the voice's late-reverb send as the back end holds it */
 } sndOcclusionReadBack_t;
 
 typedef struct sndBackend_s {

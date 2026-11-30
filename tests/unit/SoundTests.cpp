@@ -1404,6 +1404,121 @@ FAKK_TEST(SoundTests, testOcclusionLowersButNeverSilences)
     S_FreeLevelGeometry();
 }
 
+
+// fakkhouse's eden doors slide up (script_door, origin brushes): their loop
+// (sound_move, played without an entity) and their one-shots (on the door's
+// entity, at its middle) are heard from in front of the door, shut, opening
+// and open: a door does not occlude its own sounds, and one slid into the
+// wall above the doorway is not taken for a sound behind the wall.
+FAKK_TEST(SoundTests, testSlidingDoorsAreHeard)
+{
+    T7_REQUIRE_PHASE(rig);
+    Cvar_Set2("s_phasegeometry", "1", qtrue);
+    Cvar_Set("s_occlusion", "0.4");
+    Cmd_ExecuteString("snd_restart");
+    int checksum = 0;
+    CM_LoadMap("maps/fakkhouse.bsp", qfalse, &checksum);
+    S_LoadLevelGeometry("maps/fakkhouse.bsp");
+
+    const int    door   = 25; // eden_door1
+    const vec3_t shutAt = {-128, -1920, 40};
+    vec3_t       mins, maxs, mid;
+    CM_ModelBounds(CM_InlineModel(door), mins, maxs);
+    for (int i = 0; i < 3; i++) {
+        mid[i] = 0.5f * (mins[i] + maxs[i]);
+    }
+    const float travel = maxs[2] - mins[2];
+    // the listener: in the open, 192 units in front of the door, at eye height
+    vec3_t ear = {0, 0, 0};
+    bool   found = false;
+    const vec3_t centre = {shutAt[0] + mid[0], shutAt[1] + mid[1], shutAt[2] + mid[2]};
+    for (int yaw = 0; yaw < 360 && !found; yaw += 10) {
+        const vec3_t at = {centre[0] + 192 * std::cos(yaw * float(M_PI) / 180),
+                           centre[1] + 192 * std::sin(yaw * float(M_PI) / 180), shutAt[2] + mins[2] + 56};
+        if (!(CM_PointContents(at, 0) & CONTENTS_SOLID) && Clear(at, centre)) {
+            VectorCopy(at, ear);
+            found = true;
+        }
+    }
+    XCTAssertTrue(found, "a spot in front of eden_door1");
+    std::printf("T7.14 door: *%d bounds (%.0f %.0f %.0f)-(%.0f %.0f %.0f), travel %.0f; listener (%.0f %.0f %.0f)\n", door,
+                mins[0], mins[1], mins[2], maxs[0], maxs[1], maxs[2], travel, ear[0], ear[1], ear[2]);
+
+    const sfxHandle_t move = S_RegisterSound("sound/doors/mechanical/machine.wav");
+    const sfxHandle_t stop = S_RegisterSound(kQuake);
+    const int         doorEnt = 77;
+    for (float open : {0.0f, 0.5f, 1.0f}) {
+        int heard = 0;
+        const vec3_t at = {shutAt[0], shutAt[1], shutAt[2] + open * travel};
+        const vec3_t angles = {0, 0, 0};
+        vec3_t       soundAt;
+        VectorAdd(at, mid, soundAt);
+        S_StopWorldSounds();
+        const vec3_t still = {0, 0, 0};
+        S_UpdateEntity(doorEnt, soundAt, still, qfalse);
+        S_StartSound(nullptr, doorEnt, CHAN_BODY_, stop, 1.0f, 200);
+        for (int t = 0; t < 400; t += kStepMs) {
+            S_ClearLoopingSounds();
+            const vec3_t vel = {0, 0, 0};
+            S_AddLoopingSound(at, vel, move, 1.0f, 200);       // cg_ents.c: the loop at lerpOrigin
+            S_UpdateEntity(doorEnt, soundAt, vel, qfalse);      // CG_SetEntitySoundPosition: the middle
+            S_ClearSubmodels();
+            S_AddSubmodel(door, doorEnt, at, angles);
+            vec3_t axis[3] = {{1, 0, 0}, {0, 1, 0}, {0, 0, 1}};
+            S_Respatialize(0, ear, axis);
+            rig.runRealTime(kStepMs);
+        }
+        for (int v = 0; v < S_VoiceCount(); v++) {
+            sndVoiceInfo_t info;
+            S_VoiceInfo(v, &info);
+            float origin[3], gain, distance;
+            int   state, relative;
+            if (!info.active || info.music || !S_CoreVoiceState(v, origin, &gain, &distance, &state, &relative)) {
+                continue;
+            }
+            const float expected = 0.2f; // s_volume, nothing taken off
+            std::printf("T7.14 door %.0f%% open: %s gain %.3f\n", open * 100, info.loop ? "loop" : "one-shot", gain);
+            XCTAssertGreaterThan(gain, expected * 0.95f, "door %.0f%% open: its %s is heard", open * 100,
+                                 info.loop ? "loop" : "one-shot");
+            heard++;
+        }
+        XCTAssertEqual(heard, 2, "door %.0f%% open: its loop and its one-shot play", open * 100);
+    }
+    S_FreeLevelGeometry();
+}
+
+// PHASE's late reverb plays at the EFX preset's level, as OpenAL Soft's does:
+// the stone corridor (13) at the game's level 0.63 sends 0.63 x 0.3162, and
+// s_phasereverb scales it live.
+FAKK_TEST(SoundTests, testPhaseReverbMatchesTheEfxLevel)
+{
+    T7_REQUIRE_PHASE(rig);
+    Cvar_Set("s_reverb", "1");
+    Cvar_Set("s_phasereverb", "1");
+    const sfxHandle_t loop = S_RegisterSound(kPulse);
+    auto send = [&]() {
+        for (int t = 0; t < 200; t += kStepMs) {
+            S_ClearLoopingSounds();
+            const vec3_t at = {200, 0, 0}, vel = {0, 0, 0};
+            S_AddLoopingSound(at, vel, loop, 1.0f, 100);
+            rig.runRealTime(kStepMs);
+        }
+        const vec3_t at = {200, 0, 0};
+        sndOcclusionReadBack_t r{};
+        S_OcclusionReadBack(VoiceAt(at), &r);
+        return r.reverbSend;
+    };
+    S_SetReverb(13, 0.63f); // stonecorridor, as fakkhouse sets it
+    const float corridor = send();
+    Cvar_Set("s_phasereverb", "0.5");
+    const float halved = send();
+    std::printf("T7.14 reverb: stonecorridor 0.63 sends %.4f (EFX level 0.1992), %.4f at s_phasereverb 0.5\n", corridor,
+                halved);
+    XCTAssertEqualWithAccuracy(corridor, 0.63f * 0.3162f, 1e-3);
+    XCTAssertEqualWithAccuracy(halved, 0.63f * 0.3162f * 0.5f, 1e-3);
+    Cvar_Set("s_phasereverb", "1");
+    Cvar_Set("s_reverb", "0");
+}
 #endif // __APPLE__
 
 // Chunk 7.8: s_hrtf switches head-related rendering (OpenAL Soft's HRTF,
