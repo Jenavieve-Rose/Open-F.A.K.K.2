@@ -39,6 +39,7 @@ static qboolean mouseActive = qfalse;
 
 static cvar_t *in_mouse             = NULL;
 static cvar_t *in_nograb;
+static cvar_t *in_grabkeyboard;
 
 static cvar_t *in_joystick          = NULL;
 static cvar_t *in_joystickThreshold = NULL;
@@ -382,8 +383,37 @@ static void IN_GobbleMotionEvents( void )
 IN_ActivateMouse
 ===============
 */
+/*
+===============
+IN_SetPlaying
+
+Open-F.A.K.K.2: while the game has the mouse it has the keyboard too. Text
+input is off then (with it on, macOS composes dead keys and shows their
+accent marks, and answers held keys with its accent picker); it is on for
+the console, the menus and loading. In full screen the system's own
+shortcuts (Command-Tab, Mission Control) are held off as well
+(in_grabkeyboard; SDL's keyboard grab, built with SDL_MAC_NO_SANDBOX).
+===============
+*/
+static void IN_SetPlaying( qboolean playing, qboolean isFullscreen )
+{
+	const bool grab = playing && isFullscreen && in_grabkeyboard->integer;
+
+	if ( playing && SDL_TextInputActive( SDL_window ) ) {
+		SDL_StopTextInput( SDL_window );
+	} else if ( !playing && !SDL_TextInputActive( SDL_window ) ) {
+		SDL_StartTextInput( SDL_window );
+	}
+	if ( SDL_GetWindowKeyboardGrab( SDL_window ) != grab ) {
+		SDL_SetWindowKeyboardGrab( SDL_window, grab );
+	}
+}
+
 static void IN_ActivateMouse( qboolean isFullscreen )
 {
+	if( SDL_WasInit( SDL_INIT_VIDEO ) )
+		IN_SetPlaying( qtrue, isFullscreen );
+
 	if (!mouseAvailable || !SDL_WasInit( SDL_INIT_VIDEO ) )
 		return;
 
@@ -424,6 +454,8 @@ static void IN_DeactivateMouse( qboolean isFullscreen )
 {
 	if( !SDL_WasInit( SDL_INIT_VIDEO ) )
 		return;
+
+	IN_SetPlaying( qfalse, isFullscreen );
 
 	// Always show the cursor when the mouse is disabled (Open-F.A.K.K.2:
 	// in full screen too; the menus use the system cursor)
@@ -1548,6 +1580,7 @@ void IN_Init( void *windowData )
 	// mouse variables
 	in_mouse = Cvar_Get( "in_mouse", "1", CVAR_ARCHIVE );
 	in_nograb = Cvar_Get( "in_nograb", "0", CVAR_ARCHIVE );
+	in_grabkeyboard = Cvar_Get( "in_grabkeyboard", "1", CVAR_ARCHIVE );
 
 	// Open-F.A.K.K.2 (chunk 6.3): game controllers work out of the box
 	in_joystick = Cvar_Get( "in_joystick", "1", CVAR_ARCHIVE|CVAR_LATCH );
@@ -1580,6 +1613,7 @@ IN_Shutdown
 void IN_Shutdown( void )
 {
 	SDL_StopTextInput( SDL_window );
+	SDL_SetWindowKeyboardGrab( SDL_window, false );
 
 	IN_DeactivateMouse( CL_IsFullscreen( ) );
 	mouseAvailable = qfalse;

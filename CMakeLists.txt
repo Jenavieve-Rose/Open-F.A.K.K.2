@@ -90,6 +90,9 @@ if(FAKK2_BUILD_SDL)
         # the input under Xcode, and its archive holds platform files with no
         # symbols on macOS.
         target_compile_options(SDL3-static PRIVATE -Wno-unused-command-line-argument)
+        # the game is not sandboxed: SDL's keyboard grab may hold off the
+        # system's shortcuts in full screen (sdl_input.c, in_grabkeyboard)
+        target_compile_definitions(SDL3-static PRIVATE SDL_MAC_NO_SANDBOX=1)
         set_target_properties(SDL3-static PROPERTIES
             XCODE_ATTRIBUTE_OTHER_LIBTOOLFLAGS "-no_warning_for_no_symbols")
     endif()

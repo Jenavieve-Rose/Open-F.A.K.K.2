@@ -303,7 +303,18 @@ void CG_S_AddLoopingSound( const vec3_t origin, const vec3_t velocity, sfxHandle
 // chunk 7.5): the view origin's contents in the world model.
 void CG_S_Respatialize( int entityNum, vec3_t origin, vec3_t axis[ 3 ] )
 {
-    S_Respatialize( entityNum, origin, axis );
+    // Ritual's cgame negates the listener's yaw "because of the miles sound
+    // system" (cg_view.c), which Miles must have undone; the sound core
+    // takes a true axis, so mirror it back across the x-z plane (heard from
+    // the wrong side otherwise). Roll comes back mirrored, which only the
+    // damage tilt uses.
+    vec3_t fixed[ 3 ];
+    for ( int i = 0; i < 3; i++ ) {
+        VectorCopy( axis[ i ], fixed[ i ] );
+        fixed[ i ][ 1 ] = -fixed[ i ][ 1 ];
+    }
+    VectorNegate( fixed[ 1 ], fixed[ 1 ] ); // left stays left of forward
+    S_Respatialize( entityNum, origin, fixed );
     S_SetUnderwater( cl.snap.valid && ( CM_PointContents( origin, 0 ) & CONTENTS_FLUID ) ? qtrue : qfalse );
 }
 
