@@ -28,7 +28,7 @@ refexport_t *re;
 
 static refimport_t ri_host;
 static rbKind_t    clr_kind = RB_VULKAN;
-static cvar_t     *r_width, *r_height, *r_fullscreen;
+static cvar_t     *r_width, *r_height, *r_fullscreen, *r_borderless;
 #if defined( __APPLE__ )
 static SDL_MetalView clr_metalView;
 #endif
@@ -304,8 +304,12 @@ static qboolean CLR_WindowInit( glconfig_t *config, rbKind_t kind )
 	}
 	window = SDLW_Window();
 	if ( !window ) {
-		window = SDLW_CreateWindow( "Open-F.A.K.K.2", r_width->integer, r_height->integer,
-			r_fullscreen->integer ? qtrue : qfalse, kind == RB_METAL ? SDLW_SURFACE_METAL : SDLW_SURFACE_VULKAN );
+		// full screen is borderless at the desktop's mode unless the menu
+		// picked a resolution (r_borderless 0): then the display switches to it
+		const sdlwFullscreen_t fullscreen = !r_fullscreen->integer ? SDLW_WINDOWED
+			: r_borderless->integer ? SDLW_FULLSCREEN_DESKTOP : SDLW_FULLSCREEN_EXCLUSIVE;
+		window = SDLW_CreateWindow( "Open-F.A.K.K.2", r_width->integer, r_height->integer, fullscreen,
+			kind == RB_METAL ? SDLW_SURFACE_METAL : SDLW_SURFACE_VULKAN );
 		if ( !window ) {
 			return qfalse;
 		}
@@ -474,6 +478,7 @@ qboolean CLR_Start( rbKind_t kind )
 	r_width      = Cvar_Get( "r_width", "1280", CVAR_ARCHIVE | CVAR_LATCH );
 	r_height     = Cvar_Get( "r_height", "720", CVAR_ARCHIVE | CVAR_LATCH );
 	r_fullscreen = Cvar_Get( "r_fullscreen", "0", CVAR_ARCHIVE | CVAR_LATCH );
+	r_borderless = Cvar_Get( "r_borderless", "1", CVAR_ARCHIVE | CVAR_LATCH );
 	Cvar_Get( "r_vulkanLibrary", "", CVAR_ARCHIVE | CVAR_LATCH );
 #ifdef NDEBUG
 	Cvar_Get( "r_validation", "0", CVAR_LATCH );

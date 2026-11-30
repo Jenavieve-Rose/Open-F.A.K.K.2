@@ -50,14 +50,15 @@ static void SDLW_SetIcon( SDL_Window *window )
 	SDL_DestroySurface( icon );
 }
 
-SDL_Window *SDLW_CreateWindow( const char *title, int width, int height, qboolean fullscreen, sdlwSurface_t surface )
+SDL_Window *SDLW_CreateWindow( const char *title, int width, int height, sdlwFullscreen_t fullscreen, sdlwSurface_t surface )
 {
 	SDL_WindowFlags flags = SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_RESIZABLE;
 
 	if ( sdlw_window ) {
 		return sdlw_window;
 	}
-	if ( fullscreen ) {
+	// an exclusive mode is set on the window before it goes full screen
+	if ( fullscreen == SDLW_FULLSCREEN_DESKTOP ) {
 		flags |= SDL_WINDOW_FULLSCREEN;
 	}
 	if ( surface == SDLW_SURFACE_VULKAN ) {
@@ -71,9 +72,60 @@ SDL_Window *SDLW_CreateWindow( const char *title, int width, int height, qboolea
 		return NULL;
 	}
 	SDLW_SetIcon( sdlw_window );
+	if ( fullscreen == SDLW_FULLSCREEN_EXCLUSIVE ) {
+		SDL_DisplayMode mode;
+		SDL_DisplayID   display = SDL_GetDisplayForWindow( sdlw_window );
+
+		if ( SDL_GetClosestFullscreenDisplayMode( display, width, height, 0.0f, true, &mode ) ) {
+			SDL_SetWindowFullscreenMode( sdlw_window, &mode );
+			Com_Printf( "full screen: %dx%d at %.0f Hz\n", mode.w, mode.h, (double)mode.refresh_rate );
+		} else {
+			// no such mode: the display's own, borderless
+			Com_Printf( "full screen: no mode near %dx%d (%s); using the desktop's\n", width, height, SDL_GetError() );
+		}
+		SDL_SetWindowFullscreen( sdlw_window, true );
+	}
 	SDL_ShowWindow( sdlw_window );
 	SDL_SyncWindow( sdlw_window );
 	return sdlw_window;
+}
+
+int SDLW_DisplayModes( int *width, int *height, int max )
+{
+	SDL_DisplayID    display;
+	SDL_DisplayMode **modes;
+	int              count = 0, n = 0, i, j;
+
+	if ( !SDL_WasInit( SDL_INIT_VIDEO ) ) {
+		return 0;
+	}
+	display = sdlw_window ? SDL_GetDisplayForWindow( sdlw_window ) : SDL_GetPrimaryDisplay();
+	modes   = SDL_GetFullscreenDisplayModes( display, &count );
+	if ( !modes ) {
+		return 0;
+	}
+	// SDL lists the modes largest first
+	for ( i = 0; i < count && n < max; i++ ) {
+		const int w = modes[i]->w, h = modes[i]->h;
+		qboolean  seen = qfalse;
+
+		if ( w < 800 || h < 600 ) {
+			continue;
+		}
+		for ( j = 0; j < n; j++ ) {
+			if ( width[j] == w && height[j] == h ) {
+				seen = qtrue;
+				break;
+			}
+		}
+		if ( !seen ) {
+			width[n]  = w;
+			height[n] = h;
+			n++;
+		}
+	}
+	SDL_free( modes );
+	return n;
 }
 
 SDL_Window *SDLW_Window( void )

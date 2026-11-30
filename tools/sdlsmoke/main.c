@@ -59,7 +59,7 @@ int main( int argc, char **argv )
 	if ( !SDLW_Init() ) {
 		return 1;
 	}
-	SDL_Window *window = SDLW_CreateWindow( "Open-F.A.K.K.2 SDL smoke test", 640, 480, qfalse, SDLW_SURFACE_NONE );
+	SDL_Window *window = SDLW_CreateWindow( "Open-F.A.K.K.2 SDL smoke test", 640, 480, SDLW_WINDOWED, SDLW_SURFACE_NONE );
 	Check( window != NULL, "window opened" );
 	if ( !window ) {
 		SDLW_Shutdown();

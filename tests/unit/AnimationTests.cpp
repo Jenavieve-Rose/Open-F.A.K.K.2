@@ -145,9 +145,13 @@ FAKK_TEST(AnimationTests, testOptionMenusArePatched)
         "resource\nPulldownMenuContainer\n{\nrect 366 510.75 36 36\naddpopup \"MENU\" \"16 bit\" command \"set r_texturebits 16\"\n}\n"
         "resource\nLabel\n{\ntitle \"Sound Driver\"\nrect 1124.25 405 414 36\nlinkcvar \"s_milesdriver\"\n}\n"
         "resource\nPulldownMenuContainer\n{\nrect 1088.25 405 36 36\naddpopup \"MENU\" \"EAX\" command \"set s_milesdriver Eax\"\n}\n"
+        "resource\nLabel\n{\ntitle \"New Resolution\"\nrect 402 182.25 414 36\nlinkcvar \"ui_newvidmode\"\nlinkstring 0 \"1920 x 1080\"\n}\n"
+        "resource\nPulldownMenuContainer\n{\nname \"reslist\"\nrect 366 182.25 36 36\n"
+        "addpopup \"MENU\" \"1920 x 1080\" command \"set ui_newvidmode 0; set r_mode -1\"\n}\n"
         "end.\n";
     menuPatchOptions_t mac;
     mac.metal = mac.phase = true;
+    mac.resolutions = {{2560, 1440}, {1920, 1080}};
     XCTAssertTrue(CL_PatchMenuSource("ui/OPTIONS.urc", options, mac));
     XCTAssertEqual(Count(options, "r_colorbits"), 0);
     XCTAssertEqual(Count(options, "r_texturebits"), 0);
@@ -163,6 +167,17 @@ FAKK_TEST(AnimationTests, testOptionMenusArePatched)
     XCTAssertEqual(Count(options, "rect 366 294.75 36 36\n"), 1);
     XCTAssertEqual(Count(options, "title \"Renderer\""), 2);        // value and caption
     XCTAssertTrue(options.rfind("end.") > options.rfind("title \"Anti-Aliasing\""));
+    // the resolution list: borderless, then the display's modes
+    XCTAssertEqual(Count(options, "ui_newvidmode"), 0);
+    XCTAssertEqual(Count(options, "linkcvar \"ui_resolution\""), 1);
+    XCTAssertEqual(Count(options, "linkstring \"desktop\" \"Desktop (borderless)\""), 1);
+    XCTAssertEqual(Count(options, "command \"set r_borderless 1; set ui_resolution desktop\""), 1);
+    XCTAssertEqual(
+        Count(options, "command \"set r_borderless 0; set r_width 2560; set r_height 1440; set ui_resolution 2560x1440\""), 1);
+    XCTAssertEqual(Count(options, "linkstring \"1920x1080\" \"1920 x 1080\""), 1);
+    XCTAssertEqual(Count(options, "rect 366 182.25 36 36\n"), 1);
+    XCTAssertTrue(options.find("Desktop (borderless)") < options.find("2560 x 1440"));
+    XCTAssertEqual(CL_ResolutionName(true, 1, 2), std::string("desktop"));
 
     // elsewhere: no Metal, no PHASE
     std::string other = "resource\nLabel\n{\nrect 1 2 3 4\nlinkcvar \"s_milesdriver\"\n}\n"

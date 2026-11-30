@@ -425,10 +425,9 @@ static void IN_DeactivateMouse( qboolean isFullscreen )
 	if( !SDL_WasInit( SDL_INIT_VIDEO ) )
 		return;
 
-	// Always show the cursor when the mouse is disabled,
-	// but not when fullscreen
-	if( !isFullscreen )
-		SDL_ShowCursor( );
+	// Always show the cursor when the mouse is disabled (Open-F.A.K.K.2:
+	// in full screen too; the menus use the system cursor)
+	SDL_ShowCursor( );
 
 	if( !mouseAvailable )
 		return;
@@ -437,7 +436,8 @@ static void IN_DeactivateMouse( qboolean isFullscreen )
 	{
 		IN_GobbleMotionEvents( );
 
-		SDL_SetWindowMouseGrab( SDL_window, false );
+		// in full screen the pointer stays on the game's display
+		SDL_SetWindowMouseGrab( SDL_window, isFullscreen ? true : false );
 		SDL_SetWindowRelativeMouseMode( SDL_window, false );
 
 		// Don't warp the mouse unless the cursor is within the window
@@ -1235,16 +1235,17 @@ static void IN_ProcessEvents( void )
 						break;
 					}
 
-					// check if size actually changed
-					if( Cvar_VariableIntegerValue( "r_customwidth" ) == width
-						&& Cvar_VariableIntegerValue( "r_customheight" ) == height )
+					// check if size actually changed (Open-F.A.K.K.2: the
+					// window's size is r_width/r_height, in points, which
+					// the window's events are in too)
+					if( Cvar_VariableIntegerValue( "r_width" ) == width
+						&& Cvar_VariableIntegerValue( "r_height" ) == height )
 					{
 						break;
 					}
 
-					Cvar_SetValue( "r_customwidth", width );
-					Cvar_SetValue( "r_customheight", height );
-					Cvar_Set( "r_mode", "-1" );
+					Cvar_SetValue( "r_width", width );
+					Cvar_SetValue( "r_height", height );
 
 					// Wait until user stops dragging for 1 second, so
 					// we aren't constantly recreating the renderer while
@@ -1306,14 +1307,16 @@ void IN_Frame( void )
 
 	const qboolean isFullscreen = CL_IsFullscreen( );
 
-	if( !isFullscreen && ( CL_KeyCatchers( ) & (KEYCATCH_CONSOLE|KEYCATCH_UI) ) )
+	// Open-F.A.K.K.2: the menus point with the system cursor (chunk 6.4), so
+	// the mouse is let go for them in full screen too; Quake 3 kept it in
+	// relative mode there, which hides the cursor, and drew its own
+	if( CL_KeyCatchers( ) & (KEYCATCH_CONSOLE|KEYCATCH_UI) )
 	{
-		// Console is down in windowed mode
+		// a menu or the console is up
 		IN_DeactivateMouse( isFullscreen );
 	}
-	else if( !isFullscreen && loading )
+	else if( loading )
 	{
-		// Loading in windowed mode
 		IN_DeactivateMouse( isFullscreen );
 	}
 	else if( !( SDL_GetWindowFlags( SDL_window ) & SDL_WINDOW_INPUT_FOCUS ) )

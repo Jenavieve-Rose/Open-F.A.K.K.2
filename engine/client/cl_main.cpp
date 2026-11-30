@@ -1101,6 +1101,25 @@ void CL_Frame( int msec ) {
 		return;
 	}
 
+	// Open-F.A.K.K.2: the start-up logos and the main menu play the retail
+	// "dointro" music (music/intro.mus); a level's cgame sets its own
+	// soundtrack, and it comes back when the client is disconnected again
+	{
+		static qboolean menuMusic;
+
+		if ( clc.state == CA_DISCONNECTED && !com_sv_running->integer ) {
+			if ( !menuMusic ) {
+				// the level may have left the mood and volume elsewhere
+				menuMusic = qtrue;
+				MUSIC_NewSoundtrack( "music/intro" );
+				MUSIC_UpdateMood( mood_normal, mood_normal );
+				MUSIC_UpdateVolume( 1.0f, 0.0f );
+			}
+		} else {
+			menuMusic = qfalse;
+		}
+	}
+
 	if ( CL_FinishedIntro() ) {
 		if ( clc.state == CA_DISCONNECTED ) {
 			if ( !UI_MenuActive() && !com_sv_running->integer ) {

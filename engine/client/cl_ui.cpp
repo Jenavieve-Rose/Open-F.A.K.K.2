@@ -29,6 +29,10 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include "../qcommon/q_version.h"
 
 #include "cl_ui.h"
+#include "cl_uimenupatch.h"
+extern "C" {
+#include "../sdl/sdl_window.h"
+}
 
 
 #include <chrono>
@@ -2633,6 +2637,32 @@ void UI_ClearConsole_f(void)
 
 /*
 ====================
+CL_GetMenuPatchOptions
+
+Open-F.A.K.K.2: what the option menus offer on this machine
+(cl_uimenupatch.h): Metal on macOS, PHASE when the sound system was built
+with it (it is then the default), and the display's modes.
+====================
+*/
+void CL_GetMenuPatchOptions(menuPatchOptions_t &options)
+{
+#ifdef __APPLE__
+    options.metal = true;
+#endif
+    {
+        cvar_t *backend = Cvar_FindVar("s_backend");
+        options.phase   = backend && backend->resetString && !Q_stricmp(backend->resetString, "phase");
+    }
+    int       width[16], height[16];
+    const int n = SDLW_DisplayModes(width, height, 16);
+    options.resolutions.clear();
+    for (int i = 0; i < n; i++) {
+        options.resolutions.push_back({width[i], height[i]});
+    }
+}
+
+/*
+====================
 UI_StartIntro_f, UI_NextIntroStage, UI_StartStageKeyEvent, CL_TryStartIntro
 
 Open-F.A.K.K.2 (chunk 6.5): FAKK2's start-up logos. The retail executable's
@@ -2640,9 +2670,10 @@ Open-F.A.K.K.2 (chunk 6.5): FAKK2's start-up logos. The retail executable's
 music/intro, and sets com_introplayed; "_intro" moves to the next logo
 (retail chains it with "wait %d; _intro"; this times each logo in
 milliseconds instead, so the length does not depend on the frame rate).
-Any key skips to the main menu. Like Quake 3, the logos play once
-(com_introplayed is archived) and not when the command line starts
-something. The music waits for phase 7's sound.
+Any key skips to the main menu. The logos play at every start, not only
+the first (com_introplayed is still set, as retail did, but no longer
+consulted), and not when the command line starts something; the menu's
+music, music/intro, starts with them (CL_Frame).
 ====================
 */
 static const char *ui_introLogos[] = { "textures/menu/ritual", "textures/menu/gathering" };
@@ -2714,7 +2745,8 @@ void CL_TryStartIntro(void)
     }
     tried = true;
 
-    if (!Cvar_Get("com_introplayed", "0", CVAR_ARCHIVE)->integer && !Com_HasStartupCommands()) {
+    Cvar_Get("com_introplayed", "0", CVAR_ARCHIVE);
+    if (!Com_HasStartupCommands()) {
         UI_StartIntro_f();
     }
 }
@@ -3104,6 +3136,12 @@ void CL_InitializeUI(void)
     Cvar_Get("ui_signshader", "", 0);
     ui_compass             = Cvar_Get("ui_compass", "1", 0);
     ui_newvidmode          = Cvar_Get("ui_newvidmode", "-1", 0);
+    // Open-F.A.K.K.2: what the resolution menu shows (cl_uimenupatch.h)
+    Cvar_Get("ui_resolution", "", 0);
+    Cvar_Set("ui_resolution", CL_ResolutionName(Cvar_VariableIntegerValue("r_borderless") != 0,
+                                                Cvar_VariableIntegerValue("r_width"),
+                                                Cvar_VariableIntegerValue("r_height"))
+                                  .c_str());
     ui_inventoryfile       = Cvar_Get("ui_inventoryfile", "global/inventory.scr", 0); // FAKK2's inventory
     ui_drawcoords          = Cvar_Get("ui_drawcoords", "0", 0);
     ui_health_start        = Cvar_Get("ui_health_start", "0", 0);

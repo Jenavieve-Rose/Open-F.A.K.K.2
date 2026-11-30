@@ -27,8 +27,18 @@ typedef enum {
 
 // Starts SDL's video subsystem. Returns qfalse (and prints why) on failure.
 qboolean    SDLW_Init( void );
+typedef enum {
+	SDLW_WINDOWED,          // a resizable window of the given size
+	SDLW_FULLSCREEN_DESKTOP, // borderless, covering the display at its own mode
+	SDLW_FULLSCREEN_EXCLUSIVE // the display switched to the mode nearest the given size
+} sdlwFullscreen_t;
+
 // Opens the one game window. width and height are in points.
-SDL_Window *SDLW_CreateWindow( const char *title, int width, int height, qboolean fullscreen, sdlwSurface_t surface );
+SDL_Window *SDLW_CreateWindow( const char *title, int width, int height, sdlwFullscreen_t fullscreen, sdlwSurface_t surface );
+// The sizes, in points, of the full-screen modes of the window's display (or
+// the primary one): distinct, largest first, none under 800 by 600. Returns
+// how many were written to width/height (at most max).
+int         SDLW_DisplayModes( int *width, int *height, int max );
 SDL_Window *SDLW_Window( void );
 // Window size in points, drawable size in pixels, and pixels per point.
 void        SDLW_GetSize( int *width, int *height );

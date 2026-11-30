@@ -192,6 +192,34 @@ std::vector<Choice> SoundChoices(const menuPatchOptions_t &o)
     return c;
 }
 
+// The resolution list: borderless full screen at the desktop's size, then
+// each of the display's modes. A mode sets the window's size and, in full
+// screen, switches the display to it (cl_renderer.c, r_borderless).
+std::vector<std::string> ResolutionStorage(const menuPatchOptions_t &o)
+{
+    std::vector<std::string> s;
+    s.push_back("desktop");
+    s.push_back("Desktop (borderless)");
+    s.push_back("set r_borderless 1; set ui_resolution desktop");
+    for (const auto &r : o.resolutions) {
+        const std::string name = CL_ResolutionName(false, r.first, r.second);
+        s.push_back(name);
+        s.push_back(std::to_string(r.first) + " x " + std::to_string(r.second));
+        s.push_back("set r_borderless 0; set r_width " + std::to_string(r.first) + "; set r_height "
+                    + std::to_string(r.second) + "; set ui_resolution " + name);
+    }
+    return s;
+}
+
+std::vector<Choice> Triples(const std::vector<std::string> &s)
+{
+    std::vector<Choice> c;
+    for (size_t i = 0; i + 2 < s.size(); i += 3) {
+        c.push_back({s[i].c_str(), s[i + 1].c_str(), s[i + 2].c_str()});
+    }
+    return c;
+}
+
 // A value label for `cvar` replaced by one for `newCvar`, keeping its place;
 // false when the menu has no such label.
 bool ReplaceValueLabel(std::string &text, const char *cvar, const char *title, const char *newCvar,
@@ -228,6 +256,15 @@ bool PatchOptions(std::string &text, const menuPatchOptions_t &o)
         ReplacePulldown(text, "r_texturebits", AntiAliasingChoices());
         Append(text, Caption("402 458 414 40", "Anti-Aliasing"));
         changed = true;
+    }
+    {
+        // the patch's list held one entry (1920 x 1080, r_mode -1)
+        const std::vector<std::string> storage = ResolutionStorage(o);
+        const std::vector<Choice>      choices = Triples(storage);
+        if (ReplaceValueLabel(text, "ui_newvidmode", "New Resolution", "ui_resolution", choices)) {
+            ReplacePulldown(text, "ui_newvidmode", choices);
+            changed = true;
+        }
     }
     if (ReplaceValueLabel(text, "s_milesdriver", "Sound Driver", "s_backend", SoundChoices(o))) {
         ReplacePulldown(text, "s_milesdriver", SoundChoices(o));
@@ -285,6 +322,11 @@ bool SameName(const char *a, const char *b)
 }
 
 } // namespace
+
+std::string CL_ResolutionName(bool borderless, int width, int height)
+{
+    return borderless ? std::string("desktop") : std::to_string(width) + "x" + std::to_string(height);
+}
 
 bool CL_PatchMenuSource(const char *filename, std::string &text, const menuPatchOptions_t &options)
 {

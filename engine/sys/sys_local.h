@@ -63,6 +63,10 @@ const char *Sys_RetailBasePath( void );
 void Sys_GLimpSafeInit( void );
 void Sys_GLimpInit( void );
 void Sys_PlatformInit( void );
+#ifdef __APPLE__
+// Open-F.A.K.K.2: no accent picker when a key is held (sys_osx.m)
+void Sys_DisablePressAndHold( void );
+#endif
 void Sys_PlatformExit( void );
 void Sys_SigHandler( int signal ) Q_NO_RETURN;
 void Sys_ErrorDialog( const char *error );

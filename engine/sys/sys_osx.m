@@ -167,3 +167,18 @@ const char *Sys_RetailBasePath( void )
 
 	return NULL;
 }
+
+/*
+==============
+Sys_DisablePressAndHold
+
+Open-F.A.K.K.2: the game keeps SDL's text input on for the console and the
+menus, and with it on macOS answers a held key with the accent picker
+instead of repeating it. Registered defaults last only for this run and
+apply only to this program.
+==============
+*/
+void Sys_DisablePressAndHold( void )
+{
+	[[NSUserDefaults standardUserDefaults] registerDefaults:@{ @"ApplePressAndHoldEnabled" : @NO }];
+}

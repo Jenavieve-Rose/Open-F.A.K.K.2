@@ -1223,6 +1223,10 @@ void Sys_PlatformInit( void )
 {
 	const char* term = getenv( "TERM" );
 
+#ifdef __APPLE__
+	Sys_DisablePressAndHold( );
+#endif
+
 	signal( SIGHUP, Sys_SigHandler );
 	signal( SIGQUIT, Sys_SigHandler );
 	signal( SIGTRAP, Sys_SigHandler );

@@ -231,14 +231,7 @@ void UILayout::Load(const char *filename, bool bFullLoad)
             FS_FreeFile(buf);
         }
         menuPatchOptions_t options;
-#ifdef __APPLE__
-        options.metal = true;
-#endif
-        {
-            // PHASE was built when the sound system defaults to it
-            cvar_t *backend = uii.Cvar_Find("s_backend");
-            options.phase   = backend && backend->resetString && !Q_stricmp(backend->resetString, "phase");
-        }
+        CL_GetMenuPatchOptions(options);
         if (len > 0 && CL_PatchMenuSource(filename, text, options)) {
             m_script->LoadFile(filename, (int)text.size(), text.c_str());
         } else {
