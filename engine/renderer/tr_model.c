@@ -511,6 +511,23 @@ void R_AddTikiSurfaces( trRefEntity_t *ent ) {
 			shader = surf->shaders[skin];
 		}
 
+		// Open-F.A.K.K.2: the shadows cg_shadows asks for (Quake3e's tr_mesh.c
+		// adds them for MD3s; FAKK2's characters are TIKIs). The cgame marks
+		// what casts them: 2 (stencil) for models with RF_SHADOW_PRECISE, 3
+		// (complex: the model squashed onto the ground below it, the
+		// projectionShadow shader) with RF_SHADOW_PLANE and the plane's
+		// height; 1 is a blob the cgame lays itself (markShadow). Added even
+		// when the model itself is not drawn, as Quake3e does
+		if ( !personalModel && r_shadows->integer == 2 && fogNum == 0
+			&& ( ent->e.renderfx & RF_SHADOW_PRECISE ) && !( ent->e.renderfx & RF_DEPTHHACK )
+			&& shader->sort == SS_OPAQUE ) {
+			R_AddDrawSurf( (void *)surf, tr.shadowShader, 0, 0 );
+		}
+		if ( r_shadows->integer == 3 && fogNum == 0 && ( ent->e.renderfx & RF_SHADOW_PLANE )
+			&& shader->sort == SS_OPAQUE ) {
+			R_AddDrawSurf( (void *)surf, tr.projectionShadowShader, 0, 0 );
+		}
+
 		if ( !personalModel ) {
 			if ( ( bits & MDL_SURFACE_CROSSFADE_SKINS ) && surf->numShaders > 1 && !ent->e.customShader ) {
 				skin = ent->e.skinNum + ( bits & 2 );
