@@ -69,7 +69,7 @@ endif()
 fakk2_engine_warnings(fakkenginecl)
 
 add_library(fakksdlcl STATIC
-    engine/sdl/sdl_window.c engine/sdl/sdl_input.c engine/sdl/sdl_mouse.c engine/sdl/sdl_snd.c)
+    engine/sdl/sdl_window.c engine/sdl/sdl_input.c engine/sdl/sdl_mouse.c engine/sdl/sdl_snd.c "${FAKK2_ICON_C}")
 target_include_directories(fakksdlcl PUBLIC engine/sdl engine/qcommon engine/server engine/sys)
 target_compile_definitions(fakksdlcl PUBLIC APP_MODULE)
 target_link_libraries(fakksdlcl PUBLIC SDL3::SDL3-static)

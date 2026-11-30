@@ -40,7 +40,9 @@ set_target_properties(fakkded PROPERTIES
     XCODE_ATTRIBUTE_CODE_SIGN_ENTITLEMENTS "${CMAKE_SOURCE_DIR}/app/macos/fakkded.entitlements")
 
 # The app shell (phase 0): picks and remembers the retail data folder.
-add_executable(Open-F.A.K.K.2 MACOSX_BUNDLE app/macos/main.mm app/macos/AppDelegate.mm app/macos/AppDelegate.h)
+add_executable(Open-F.A.K.K.2 MACOSX_BUNDLE app/macos/main.mm app/macos/AppDelegate.mm app/macos/AppDelegate.h
+    app/icon/AppIcon.icns)
+set_source_files_properties(app/icon/AppIcon.icns PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
 target_link_libraries(Open-F.A.K.K.2 PRIVATE fakkformats "-framework Cocoa")
 fakk2_strict_warnings(Open-F.A.K.K.2)
 fakk2_xcode_defaults(Open-F.A.K.K.2)

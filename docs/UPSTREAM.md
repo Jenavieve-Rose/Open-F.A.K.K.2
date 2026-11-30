@@ -41,8 +41,8 @@ Chunk 1.1 copied `code/qcommon`, `code/server`, `code/sys`, `code/sdl` and `code
 | `client/cl_input.cpp` | `code/client/cl_input.cpp` | modified | +111 −206 |
 | `client/cl_inv.cpp` | `code/client/cl_inv.cpp` | modified | +32 −20 |
 | `client/cl_inv.h` | `code/client/cl_inv.h` | modified | +18 −14 |
-| `client/cl_invrender.cpp` | `code/client/cl_invrender.cpp` | modified | +289 −84 |
-| `client/cl_invrender.h` | `code/client/cl_invrender.h` | modified | +14 −0 |
+| `client/cl_invrender.cpp` | `code/client/cl_invrender.cpp` | modified | +301 −90 |
+| `client/cl_invrender.h` | `code/client/cl_invrender.h` | modified | +15 −1 |
 | `client/cl_keys.cpp` | `code/client/cl_keys.cpp` | modified | +87 −58 |
 | `client/cl_localization.c` | — | new |  |
 | `client/cl_lv.h` | — | new |  |
@@ -69,7 +69,7 @@ Chunk 1.1 copied `code/qcommon`, `code/server`, `code/sys`, `code/sdl` and `code
 | `client/cl_uiminicon.h` | `code/client/cl_uiminicon.h` | unchanged |  |
 | `client/cl_uisoundpicker.cpp` | `code/client/cl_uisoundpicker.cpp` | modified | +1 −1 |
 | `client/cl_uisoundpicker.h` | `code/client/cl_uisoundpicker.h` | unchanged |  |
-| `client/cl_uistd.cpp` | `code/client/cl_uistd.cpp` | modified | +100 −88 |
+| `client/cl_uistd.cpp` | `code/client/cl_uistd.cpp` | modified | +101 −89 |
 | `client/cl_uistd.h` | `code/client/cl_uistd.h` | unchanged |  |
 | `client/cl_uiview3d.cpp` | `code/client/cl_uiview3d.cpp` | modified | +40 −669 |
 | `client/cl_uiview3d.h` | `code/client/cl_uiview3d.h` | modified | +0 −7 |
@@ -110,22 +110,22 @@ Chunk 1.1 copied `code/qcommon`, `code/server`, `code/sys`, `code/sdl` and `code
 | `qcommon/md5.c` | `code/qcommon/md5.c` | modified | +2 −2 |
 | `qcommon/memory.c` | `code/qcommon/memory.c` | modified | +148 −44 |
 | `qcommon/msg.cpp` | `code/qcommon/msg.cpp` | modified | +604 −3070 |
-| `qcommon/net_chan.c` | `code/qcommon/net_chan.c` | modified | +11 −22 |
+| `qcommon/net_chan.c` | `code/qcommon/net_chan.c` | modified | +12 −23 |
 | `qcommon/net_ip.c` | `code/qcommon/net_ip.c` | modified | +12 −12 |
-| `qcommon/q_math.c` | `code/qcommon/q_math.c` | modified | +9 −79 |
+| `qcommon/q_math.c` | `code/qcommon/q_math.c` | modified | +12 −80 |
 | `qcommon/q_platform.h` | `code/qcommon/q_platform.h` | modified | +4 −49 |
 | `qcommon/q_shared.c` | `code/qcommon/q_shared.c` | modified | +10 −69 |
 | `qcommon/q_shared.h` | `code/qcommon/q_shared.h` | modified | +2161 −2321 |
 | `qcommon/q_version.h` | `code/qcommon/q_version.h` | modified | +5 −3 |
-| `qcommon/qcommon.h` | `code/qcommon/qcommon.h` | modified | +54 −174 |
+| `qcommon/qcommon.h` | `code/qcommon/qcommon.h` | modified | +58 −174 |
 | `qcommon/qfiles.h` | `code/qcommon/qfiles.h` | modified | +1 −29 |
 | `qcommon/surfaceflags.h` | `code/qcommon/surfaceflags.h` | unchanged |  |
 | `qcommon/unzip.c` | `code/qcommon/unzip.c` | unchanged |  |
 | `qcommon/unzip.h` | `code/qcommon/unzip.h` | unchanged |  |
 | `sdl/sdl_client.h` | — | new |  |
 | `sdl/sdl_dma.h` | — | new |  |
-| `sdl/sdl_input.c` | `code/sdl/sdl_input.c` | modified | +427 −183 |
-| `sdl/sdl_mouse.c` | `code/sdl/sdl_mouse.c` | modified | +27 −17 |
+| `sdl/sdl_input.c` | `code/sdl/sdl_input.c` | modified | +429 −183 |
+| `sdl/sdl_mouse.c` | `code/sdl/sdl_mouse.c` | modified | +48 −17 |
 | `sdl/sdl_snd.c` | `code/sdl/sdl_snd.c` | modified | +61 −225 |
 | `sdl/sdl_window.c` | — | new |  |
 | `sdl/sdl_window.h` | — | new |  |
@@ -192,7 +192,7 @@ Chunk 5.2 copied Quake3e's Vulkan renderer (`code/renderervk` at the commit abov
 | File under `engine/` | Upstream file | Status | Lines changed |
 | --- | --- | --- | --- |
 | `renderer/rb_api.h` | — | new |  |
-| `renderer/tr_backend.c` | `quake3e/code/renderervk/tr_backend.c` | modified | +115 −845 |
+| `renderer/tr_backend.c` | `quake3e/code/renderervk/tr_backend.c` | modified | +121 −849 |
 | `renderer/tr_bsp.c` | `quake3e/code/renderervk/tr_bsp.c` | modified | +232 −303 |
 | `renderer/tr_bspfile.cpp` | — | new |  |
 | `renderer/tr_bspfile.h` | — | new |  |

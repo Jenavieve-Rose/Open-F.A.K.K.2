@@ -29,6 +29,27 @@ qboolean SDLW_Init( void )
 	return qtrue;
 }
 
+/*
+SDLW_SetIcon
+
+Open-F.A.K.K.2: the game's icon on the window, the Dock and the taskbar,
+from the BMP the build embeds (app/icon/icon-256.bmp; CMakeLists.txt).
+*/
+extern const unsigned char fakk2_icon_bmp[];
+extern const size_t        fakk2_icon_bmp_size;
+
+static void SDLW_SetIcon( SDL_Window *window )
+{
+	SDL_Surface *icon = SDL_LoadBMP_IO( SDL_IOFromConstMem( fakk2_icon_bmp, fakk2_icon_bmp_size ), true );
+
+	if ( !icon ) {
+		Com_Printf( "SDL_LoadBMP_IO (icon) failed: %s\n", SDL_GetError() );
+		return;
+	}
+	SDL_SetWindowIcon( window, icon );
+	SDL_DestroySurface( icon );
+}
+
 SDL_Window *SDLW_CreateWindow( const char *title, int width, int height, qboolean fullscreen, sdlwSurface_t surface )
 {
 	SDL_WindowFlags flags = SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_RESIZABLE;
@@ -49,6 +70,7 @@ SDL_Window *SDLW_CreateWindow( const char *title, int width, int height, qboolea
 		Com_Printf( "SDL_CreateWindow failed: %s\n", SDL_GetError() );
 		return NULL;
 	}
+	SDLW_SetIcon( sdlw_window );
 	SDL_ShowWindow( sdlw_window );
 	SDL_SyncWindow( sdlw_window );
 	return sdlw_window;
