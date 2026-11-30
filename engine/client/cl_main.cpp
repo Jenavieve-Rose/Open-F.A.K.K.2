@@ -1175,6 +1175,11 @@ void CL_Frame( int msec ) {
 	// update the screen
 	SCR_UpdateScreen();
 
+	// sound, after the client game has placed the listener and the loops
+	// for this frame; the game's pause holds the world's sounds
+	S_Update( msec, paused && paused->integer ? qtrue : qfalse );
+	CL_SoundTrace();
+
 	cls.framecount++;
 }
 
@@ -1404,6 +1409,8 @@ void CL_Init( void ) {
 
 	CL_InitRef();
 
+	S_Init();
+
 	// after the configs: controller binds where none are set
 	Key_SetDefaultPadBinds();
 
@@ -1450,6 +1457,7 @@ void CL_Shutdown( const char *finalmsg, qboolean disconnect, qboolean quit ) {
 
 	CL_ShutdownCGame();
 	CL_ShutdownUI();
+	S_Shutdown();
 	CL_ShutdownRef();
 
 	Cmd_RemoveCommand( "cmd" );

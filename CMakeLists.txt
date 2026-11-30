@@ -29,6 +29,7 @@ endif()
 option(FAKK2_BUILD_TESTS "Build fakktests and register it with CTest" ON)
 option(FAKK2_BUILD_SDL "Build the SDL 3 platform layer and its smoke test" ON)
 option(FAKK2_BUILD_GAME "Build the game modules fgame and cgame (phase 3)" ON)
+option(FAKK2_BUILD_PHASE "macOS: build the PHASE sound back end (phase 7)" ON)
 option(FAKK2_SANITIZE "Build everything with AddressSanitizer and UndefinedBehaviorSanitizer (clang, gcc)" OFF)
 
 set(CMAKE_C_STANDARD 11)
@@ -193,6 +194,35 @@ fakk2_link_engine(fakkded fakknullinput)
 fakk2_engine_warnings(fakkded)
 
 # ---------------------------------------------------------------------------
+# The sound system (phase 7): the core (channels, loops, music, sound0.txt)
+# and its back ends, OpenAL Soft everywhere (loaded at run time from its
+# headers in vendor/openal-soft) and PHASE on macOS. The client links it; so
+# do the tests, which drive it through OpenAL Soft's loopback device.
+
+set(FAKK2_SOUND_SOURCES engine/sound/snd_main.cpp engine/sound/snd_music.cpp engine/sound/snd_openal.cpp
+    engine/sys/sys_openal.c)
+if(APPLE AND FAKK2_BUILD_PHASE)
+    list(APPEND FAKK2_SOUND_SOURCES engine/sound/snd_phase.m)
+endif()
+add_library(fakksound STATIC ${FAKK2_SOUND_SOURCES})
+target_include_directories(fakksound PRIVATE engine/qcommon engine/server engine/sys)
+target_include_directories(fakksound SYSTEM PRIVATE vendor/openal-soft/include)
+# DEDICATED: sys_loadlib.h's loader is the system's (dlopen, LoadLibrary),
+# not SDL's, so the headless tests link it without SDL
+target_compile_definitions(fakksound PRIVATE DEDICATED APP_MODULE)
+target_compile_features(fakksound PRIVATE cxx_std_17)
+target_link_libraries(fakksound PUBLIC fakkformats)
+if(APPLE AND FAKK2_BUILD_PHASE)
+    target_compile_definitions(fakksound PRIVATE FAKK2_HAVE_PHASE)
+    set_source_files_properties(engine/sound/snd_phase.m PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+    target_link_libraries(fakksound PUBLIC "-framework PHASE" "-framework AVFAudio" "-framework Foundation")
+endif()
+if(NOT WIN32)
+    target_link_libraries(fakksound PUBLIC ${CMAKE_DL_LIBS})
+endif()
+fakk2_strict_warnings(fakksound)
+
+# ---------------------------------------------------------------------------
 # Tools
 
 add_executable(fakkassets tools/fakkassets/main.cpp)
@@ -222,7 +252,7 @@ file(COPY_FILE "${FAKK2_ICON_C}.new" "${FAKK2_ICON_C}" ONLY_IF_DIFFERENT)
 
 if(FAKK2_BUILD_SDL)
     add_library(fakksdl STATIC
-        engine/sdl/sdl_window.c engine/sdl/sdl_input.c engine/sdl/sdl_mouse.c engine/sdl/sdl_snd.c "${FAKK2_ICON_C}")
+        engine/sdl/sdl_window.c engine/sdl/sdl_input.c engine/sdl/sdl_mouse.c "${FAKK2_ICON_C}")
     target_include_directories(fakksdl PUBLIC engine/sdl)
     target_include_directories(fakksdl PUBLIC engine/qcommon engine/server engine/sys)
     target_compile_definitions(fakksdl PUBLIC DEDICATED APP_MODULE)
@@ -256,14 +286,19 @@ if(FAKK2_BUILD_TESTS)
     if(MINGW)
         target_compile_definitions(fakktests PRIVATE __USE_MINGW_ANSI_STDIO=1)
     endif()
-    target_link_libraries(fakktests PRIVATE fakkformats)
+    target_link_libraries(fakktests PRIVATE fakkformats fakksound)
     fakk2_link_engine(fakktests fakknullinput)
     add_dependencies(fakktests fakkded)
     fakk2_test_warnings(fakktests)
     # Suite T5 (RendererTests) opens windows and needs a GPU: CTest's
     # "renderer" test, where fakkview is built (cmake/Renderer.cmake)
-    add_test(NAME unit COMMAND fakktests -RendererTests -ClientTests)
+    add_test(NAME unit COMMAND fakktests -RendererTests -ClientTests -SoundTests)
     set_tests_properties(unit PROPERTIES TIMEOUT 1800)
+    # Suite T7 (SoundTests): OpenAL Soft's loopback device, and the default
+    # output in real time for PHASE and device changes; skips what this
+    # machine lacks (OpenAL Soft, an output device)
+    add_test(NAME sound COMMAND fakktests SoundTests)
+    set_tests_properties(sound PROPERTIES TIMEOUT 3600 LABELS "audio")
     if(TARGET fakkview)
         add_dependencies(fakktests fakkview)
         add_test(NAME renderer COMMAND fakktests RendererTests)

@@ -27,6 +27,8 @@ endforeach()
 foreach(target fakkded fakkassets)
     set_target_properties(${target} PROPERTIES XCODE_ATTRIBUTE_ENABLE_HARDENED_RUNTIME "YES")
 endforeach()
+# the sound system: snd_phase.m is Objective-C under ARC
+fakk2_xcode_defaults(fakksound)
 if(TARGET fgame)
     foreach(target fgame cgame fgameobj cgameobj)
         fakk2_xcode_defaults(${target})
@@ -39,9 +41,18 @@ set_target_properties(fakkded PROPERTIES
     # loads fgame.dylib, which has its own ad-hoc identity (phase 4)
     XCODE_ATTRIBUTE_CODE_SIGN_ENTITLEMENTS "${CMAKE_SOURCE_DIR}/app/macos/fakkded.entitlements")
 
+# Licence texts of the third-party code the game uses that asks for one in
+# the bundle (audit A7.4): OpenAL Soft (LGPL, loaded at run time) and
+# minimp3 (CC0, the MP3 decoder). Phase 9 adds the rest with the libraries.
+set(FAKK2_LICENSES_DIR "${CMAKE_BINARY_DIR}/licenses")
+configure_file(vendor/openal-soft/COPYING "${FAKK2_LICENSES_DIR}/OpenAL-Soft-COPYING.txt" COPYONLY)
+configure_file(vendor/minimp3/LICENSE "${FAKK2_LICENSES_DIR}/minimp3-LICENSE.txt" COPYONLY)
+set(FAKK2_LICENSE_FILES "${FAKK2_LICENSES_DIR}/OpenAL-Soft-COPYING.txt" "${FAKK2_LICENSES_DIR}/minimp3-LICENSE.txt")
+set_source_files_properties(${FAKK2_LICENSE_FILES} PROPERTIES MACOSX_PACKAGE_LOCATION Resources/Licenses)
+
 # The app shell (phase 0): picks and remembers the retail data folder.
 add_executable(Open-F.A.K.K.2 MACOSX_BUNDLE app/macos/main.mm app/macos/AppDelegate.mm app/macos/AppDelegate.h
-    app/icon/AppIcon.icns)
+    app/icon/AppIcon.icns ${FAKK2_LICENSE_FILES})
 set_source_files_properties(app/icon/AppIcon.icns PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
 target_link_libraries(Open-F.A.K.K.2 PRIVATE fakkformats "-framework Cocoa")
 fakk2_strict_warnings(Open-F.A.K.K.2)
@@ -77,7 +88,7 @@ set_target_properties(OpenFAKK2Tests PROPERTIES
 target_compile_features(OpenFAKK2Tests PRIVATE cxx_std_20)
 target_include_directories(OpenFAKK2Tests SYSTEM PRIVATE "${XCTest_INCLUDE_DIRS}")
 target_compile_definitions(OpenFAKK2Tests PRIVATE "FAKK2_SOURCE_DIR=\"${CMAKE_SOURCE_DIR}\"")
-target_link_libraries(OpenFAKK2Tests PRIVATE fakkformats fakknullinput fakkengine "${XCTest_FRAMEWORK}" "-framework Cocoa")
+target_link_libraries(OpenFAKK2Tests PRIVATE fakkformats fakksound fakknullinput fakkengine "${XCTest_FRAMEWORK}" "-framework Cocoa")
 add_dependencies(OpenFAKK2Tests fakkded)
 if(TARGET fgame)
     add_dependencies(OpenFAKK2Tests fgame)   # fakkded loads it from beside itself (suite T4)

@@ -26,49 +26,10 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include "../qcommon/q_shared.h"
 #include "../qcommon/qcommon.h"
 
-qboolean SNDDMA_Init(void)
-{
-	return qfalse;
-}
-
-int	SNDDMA_GetDMAPos(void)
-{
-	return 0;
-}
-
-void SNDDMA_Shutdown(void)
-{
-}
-
-void SNDDMA_BeginPainting (void)
-{
-}
-
-void SNDDMA_Submit(void)
-{
-}
-
-
-void SNDDMA_Activate(void) {
-}
-
+/*
+ * Open-F.A.K.K.2 (phase 7): the programs without sound (fakkded, the tests'
+ * headless engine) need only S_ClearSoundBuffer, which the file system calls.
+ * The client has the real sound system (engine/sound) instead of this file.
+ */
 void S_ClearSoundBuffer( void ) {
 }
-
-int S_IsSoundPlaying( int channel_number, const char *sfxName ){
-	return 0;
-}
-
-#if defined(NO_MODERN_DMA) && NO_MODERN_DMA
-void S_StartLocalSound(sfxHandle_t sfx, int channelNum) {
-}
-sfxHandle_t S_RegisterSound(const char* sample, qboolean compressed) {
-	return 0;
-}
-#else
-void S_StartLocalSound(const char* sound_name, qboolean force_load) {
-}
-sfxHandle_t S_RegisterSound(const char* name, int streamed, qboolean force_load) {
-	return 0;
-}
-#endif

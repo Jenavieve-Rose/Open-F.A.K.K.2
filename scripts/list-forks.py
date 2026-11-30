@@ -37,6 +37,7 @@ REMOVED = {
     "sys/win_localization.cpp": "1.2: MOHAA string localisation",
     "sys/win_localization.h": "1.2: MOHAA string localisation",
     "sdl/sdl_icon.h": "phase 1 audit: openmohaa window icon; the app bundle has its own",
+    "sdl/sdl_snd.c": "7.1: Quake III's DMA sound output; engine/sound's back ends replaced it",
     "sys/con_win32.c": "phase 1 audit: Windows platform layer",
     "sys/new/sys_win32_new.c": "phase 1 audit: Windows platform layer",
     "sys/sys_win32.c": "phase 1 audit: Windows platform layer",

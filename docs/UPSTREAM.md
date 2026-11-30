@@ -13,6 +13,7 @@ Tree hash = SHA-256 of the sorted `shasum -a 256` list of every file in the fold
 | `vendor/sdl3` | https://github.com/libsdl-org/SDL, the build subset: `CMakeLists.txt`, `cmake/`, `include/`, `src/`, `wayland-protocols/`, `build-scripts/` (the SDL 3 rename scripts), `docs/README-migration.md`, `docs/README-cmake.md`, `LICENSE.txt`, `README.md`, `WhatsNew.txt` | 3.4.20, tag `release-3.4.20`, commit `f00dc919ca35b9756316e86c4777392de442f9b2` (2026-11-03) | 1563 | `9c1100d143d4a87c9c4554bd332b9598b62fca3ad2bac4e6f234ebd07f7f4a2c` | zlib (`LICENSE.txt`) | 2026-11-19 |
 | `vendor/zlib` | the top-level `*.c`, `*.h`, `LICENSE`, `README` and `ChangeLog` from https://github.com/madler/zlib | 1.3.2, tag `v1.3.2`, commit `da607da739fa6047df13e66a2af6b8bec7c2a498` (2026-02-17) | 29 | `0d0ae21d61cc76aac97aaae8eb299bfa14ea98822554989bfb453f9f30980d44` | zlib (`LICENSE`) | 2026-11-19 |
 | `vendor/vulkan-headers` | `include/` (the C headers), `LICENSE.md` and `README.md` from https://github.com/KhronosGroup/Vulkan-Headers | 1.4.363 (`VK_HEADER_VERSION` 363) | 36 | `5ed5361c188075d85ff1ec2da344562143fa71ac1d2c1e7f03949f2327b44fb6` | Apache-2.0 or MIT (`LICENSE.md`) | 2026-11-24 |
+| `vendor/openal-soft` | `include/AL/*.h` (al.h, alc.h, alext.h, efx.h, efx-presets.h) and `COPYING` of OpenAL Soft, as installed by Homebrew from https://openal-soft.org/openal-releases/openal-soft-1.25.2.tar.bz2 (SHA-256 `1dbaac44e7579d5bc8847ca8db4b2e8b9fd3961041f35ee20def4958301e1089`). Headers only: the library is loaded at run time (engine/sound/snd_openal.cpp) | 1.25.2 | 6 | `679e474e3d667fc310cb3a81eece5cedad4c293db166b9459c70f5632bc820f0` | headers public domain (their own notice); library LGPL-2.0 or later (`COPYING`) | 2026-11-30 |
 
 ## Exclusions
 
@@ -37,7 +38,7 @@ Chunk 1.1 copied `code/qcommon`, `code/server`, `code/sys`, `code/sdl` and `code
 | File under `engine/` | Upstream file | Status | Lines changed |
 | --- | --- | --- | --- |
 | `client/cg_public.h` | — | new |  |
-| `client/cl_cgame.cpp` | `code/client/cl_cgame.cpp` | modified | +140 −785 |
+| `client/cl_cgame.cpp` | `code/client/cl_cgame.cpp` | modified | +145 −784 |
 | `client/cl_input.cpp` | `code/client/cl_input.cpp` | modified | +111 −206 |
 | `client/cl_inv.cpp` | `code/client/cl_inv.cpp` | modified | +32 −20 |
 | `client/cl_inv.h` | `code/client/cl_inv.h` | modified | +18 −14 |
@@ -46,13 +47,14 @@ Chunk 1.1 copied `code/qcommon`, `code/server`, `code/sys`, `code/sdl` and `code
 | `client/cl_keys.cpp` | `code/client/cl_keys.cpp` | modified | +87 −58 |
 | `client/cl_localization.c` | — | new |  |
 | `client/cl_lv.h` | — | new |  |
-| `client/cl_main.cpp` | `code/client/cl_main.cpp` | modified | +780 −4239 |
+| `client/cl_main.cpp` | `code/client/cl_main.cpp` | modified | +788 −4239 |
 | `client/cl_net_chan.cpp` | `code/client/cl_net_chan.cpp` | modified | +4 −107 |
 | `client/cl_parse.cpp` | `code/client/cl_parse.cpp` | modified | +38 −513 |
 | `client/cl_renderer.c` | — | new |  |
 | `client/cl_renderer.h` | — | new |  |
 | `client/cl_scrn.cpp` | `code/client/cl_scrn.cpp` | modified | +68 −372 |
-| `client/cl_ui.cpp` | `code/client/cl_ui.cpp` | modified | +652 −2880 |
+| `client/cl_snd.cpp` | — | new |  |
+| `client/cl_ui.cpp` | `code/client/cl_ui.cpp` | modified | +657 −2877 |
 | `client/cl_ui.h` | `code/client/cl_ui.h` | modified | +3 −44 |
 | `client/cl_uiapi.h` | — | new |  |
 | `client/cl_uibind.cpp` | `code/client/cl_uibind.cpp` | unchanged |  |
@@ -73,7 +75,7 @@ Chunk 1.1 copied `code/qcommon`, `code/server`, `code/sys`, `code/sdl` and `code
 | `client/cl_uistd.h` | `code/client/cl_uistd.h` | unchanged |  |
 | `client/cl_uiview3d.cpp` | `code/client/cl_uiview3d.cpp` | modified | +40 −669 |
 | `client/cl_uiview3d.h` | `code/client/cl_uiview3d.h` | modified | +0 −7 |
-| `client/client.h` | `code/client/client.h` | modified | +68 −447 |
+| `client/client.h` | `code/client/client.h` | modified | +70 −446 |
 | `client/keycodes.h` | `code/client/keycodes.h` | unchanged |  |
 | `client/keys.h` | `code/client/keys.h` | modified | +5 −0 |
 | `client/usignal.cpp` | `code/client/usignal.cpp` | unchanged |  |
@@ -81,7 +83,7 @@ Chunk 1.1 copied `code/qcommon`, `code/server`, `code/sys`, `code/sdl` and `code
 | `null/null_cm.c` | `code/null/null_cm.c` | unchanged |  |
 | `null/null_input.c` | `code/null/null_input.c` | modified | +2 −1 |
 | `null/null_server.c` | `code/null/null_server.c` | unchanged |  |
-| `null/null_snddma.c` | `code/null/null_snddma.c` | modified | +2 −23 |
+| `null/null_snddma.c` | `code/null/null_snddma.c` | modified | +7 −67 |
 | `null/null_sys.c` | `code/null/null_sys.c` | unchanged |  |
 | `null/null_tiki.c` | `code/null/null_tiki.c` | modified | +12 −5 |
 | `qcommon/cm_fencemask.c` | `code/qcommon/cm_fencemask.c` | modified | +4 −8 |
@@ -123,10 +125,8 @@ Chunk 1.1 copied `code/qcommon`, `code/server`, `code/sys`, `code/sdl` and `code
 | `qcommon/unzip.c` | `code/qcommon/unzip.c` | unchanged |  |
 | `qcommon/unzip.h` | `code/qcommon/unzip.h` | unchanged |  |
 | `sdl/sdl_client.h` | — | new |  |
-| `sdl/sdl_dma.h` | — | new |  |
 | `sdl/sdl_input.c` | `code/sdl/sdl_input.c` | modified | +429 −183 |
 | `sdl/sdl_mouse.c` | `code/sdl/sdl_mouse.c` | modified | +48 −17 |
-| `sdl/sdl_snd.c` | `code/sdl/sdl_snd.c` | modified | +61 −225 |
 | `sdl/sdl_window.c` | — | new |  |
 | `sdl/sdl_window.h` | — | new |  |
 | `server/bg_public.h` | `code/fgame/bg_public.h` | modified | +52 −832 |
@@ -155,6 +155,7 @@ Chunk 1.1 copied `code/qcommon`, `code/server`, `code/sys`, `code/sdl` and `code
 | `sys/sys_loadlib.h` | `code/sys/sys_loadlib.h` | modified | +7 −12 |
 | `sys/sys_local.h` | `code/sys/sys_local.h` | modified | +12 −16 |
 | `sys/sys_main.c` | `code/sys/sys_main.c` | modified | +49 −174 |
+| `sys/sys_openal.c` | — | new |  |
 | `sys/sys_osx.m` | `code/sys/sys_osx.m` | modified | +52 −0 |
 | `sys/sys_unix.c` | `code/sys/sys_unix.c` | modified | +11 −7 |
 | `sys/sys_win32.c` | `code/sys/sys_win32.c` | modified | +2 −2 |
@@ -173,6 +174,7 @@ Chunk 1.1 copied `code/qcommon`, `code/server`, `code/sys`, `code/sdl` and `code
 | `qcommon/json.hpp` | 1.2: used only by the cURL update checker |
 | `qcommon/localization.h` | 1.2: MOHAA string localisation |
 | `sdl/sdl_icon.h` | phase 1 audit: openmohaa window icon; the app bundle has its own |
+| `sdl/sdl_snd.c` | 7.1: Quake III's DMA sound output; engine/sound's back ends replaced it |
 | `sys/sys_autoupdater.c` | 1.2: cURL updater |
 | `sys/sys_curl.c` | 1.2: cURL updater |
 | `sys/sys_curl.h` | 1.2: cURL updater |

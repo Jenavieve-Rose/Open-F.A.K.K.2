@@ -12,7 +12,7 @@ treehash() {
 }
 
 STATUS=0
-for d in ritual openmohaa quake3e minimp3 sdl3 zlib vulkan-headers; do
+for d in ritual openmohaa quake3e minimp3 sdl3 zlib vulkan-headers openal-soft; do
     h=$(treehash "$d")
     if [ "${1:-}" = "--check" ]; then
         if grep -q "$h" docs/UPSTREAM.md; then

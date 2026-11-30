@@ -34,6 +34,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <string>
 #include <utility>
 #include <vector>
@@ -67,6 +68,53 @@ bool DecodeMp3Stream(const uint8_t *data, size_t size, Sound &out, std::string *
 // Either of the above, chosen by the RIFF magic: what the engine sees for
 // both .wav and .mp3 names.
 bool DecodeSound(const uint8_t *data, size_t size, Sound &out, std::string *error);
+
+// A sound decoded a piece at a time (chunk 7.2): music and lengthy dialogue are
+// streamed rather than decoded whole. It reads the same formats as
+// DecodeSound and, read from the start, gives exactly DecodeSound's samples.
+class SoundStream {
+public:
+    SoundStream();
+    ~SoundStream();
+    SoundStream(const SoundStream &)            = delete;
+    SoundStream &operator=(const SoundStream &) = delete;
+
+    // Takes the file's bytes. Checks the format and, for MP3, indexes the
+    // frames (headers only), so frames() is known before any decoding.
+    bool open(std::vector<uint8_t> bytes, std::string *error);
+    void close();
+
+    bool     isOpen() const { return rate_ != 0; }
+    uint32_t rate() const { return rate_; }
+    uint16_t channels() const { return channels_; }
+    bool     mp3() const { return mp3_; }
+    int64_t  loopStart() const { return loopStart_; } // frame, or -1
+    // Total frames. For MP3 counted from the frame headers; the decoder may
+    // give a frame or two fewer (frames that only prime the bit reservoir).
+    uint64_t frames() const { return frames_; }
+    uint64_t position() const { return position_; }
+
+    // Decodes up to maxFrames interleaved frames into out; returns how many
+    // (0 at the end). Never fails once open: a damaged frame ends the stream.
+    size_t read(int16_t *out, size_t maxFrames);
+    // Moves to a frame (clamped to the end); decoding restarts a few MP3
+    // frames earlier so the bit reservoir is primed.
+    bool seek(uint64_t frame);
+
+private:
+    struct Mp3;
+    std::vector<uint8_t>     bytes_;
+    std::unique_ptr<Mp3>     mp3State_;
+    const uint8_t           *body_      = nullptr; // PCM data or MP3 stream
+    size_t                   bodySize_  = 0;
+    uint32_t                 rate_      = 0;
+    uint16_t                 channels_  = 0;
+    uint16_t                 bits_      = 0;
+    bool                     mp3_       = false;
+    int64_t                  loopStart_ = -1;
+    uint64_t                 frames_    = 0;
+    uint64_t                 position_  = 0;
+};
 
 struct AudioProblem {
     std::string file;

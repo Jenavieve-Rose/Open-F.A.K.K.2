@@ -20,7 +20,11 @@
 
 #include "TestSupport.h"
 
+#include "fakk/audio.h"
+#include "fakk/gamedata.h"
+
 #include <algorithm>
+#include <map>
 #include <cmath>
 #include <cstdio>
 #include <fstream>
@@ -825,4 +829,196 @@ FAKK_TEST(ClientTests, testHudDrawsInItsCorners)
                     size.w, size.h, left[0], left[2], left[1], left[3], right[0], right[2], right[1], right[3],
                     home.c_str());
     }
+}
+
+// --- phase 7: sound (T6.11 and T6.12, re-run as T7.8; T7.9) -----------------------
+
+// T6.11: characters' mouths follow the dialogue's amplitude. On fakkhouse,
+// kerrie's lines play in the first minute. s_liptrace prints, each frame,
+// how far into a line the sound is and the speaker's mouth controller from
+// the snapshot; the test lines that up with the line's .lip levels (20 a
+// second, LIP_SYNC_HZ) and asks for a close match at a small lag (the
+// controller reaches the client a snapshot after the server set it).
+FAKK_TEST(ClientTests, testMouthsFollowDialogueAmplitude)
+{
+    FAKK_REQUIRE_OPENFAKK2();
+    FAKK_REQUIRE_RETAIL_DATA(dataDir);
+    const Game game = RunScript(dataDir, "t6-lips", 1280, 720, {"set s_liptrace 1", "after 75000 quit"}, "fakkhouse",
+                                nullptr, {"+set", "s_volume", "0.3"});
+    struct Sample {
+        double time;
+        double pitch;
+    };
+    std::map<std::string, std::vector<Sample>> lines;
+    for (const std::string &line : LinesStartingWith(game.log, "liptrace ")) {
+        char   sound[256] = {};
+        int    serverTime = 0, ent = 0, tag = 0;
+        double time = 0, pitch = 0;
+        if (std::sscanf(line.c_str(), "liptrace %d %d %lf %255s %d %lf", &serverTime, &ent, &time, sound, &tag, &pitch) == 6
+            && tag >= 0) {
+            lines[sound].push_back({time, pitch});
+        }
+    }
+    XCTAssertGreaterThanOrEqual(lines.size(), std::size_t(2), "dialogue lines traced on fakkhouse");
+    fakk::GameData data;
+    std::string    error;
+    XCTAssertTrue(fakk::OpenGameData(dataDir, data, &error), "%s", error.c_str());
+    int    matched        = 0;
+    double sumCorrelation = 0;
+    for (const auto &[sound, samples] : lines) {
+        const std::string     lipName = sound.substr(0, sound.rfind('.')) + ".lip";
+        const fakk::PakFile  *pak     = nullptr;
+        const fakk::PakEntry *entry   = data.find(lipName, &pak);
+        if (!entry || samples.size() < 20) {
+            continue;
+        }
+        std::vector<uint8_t> bytes;
+        fakk::LipSync        lip;
+        XCTAssertTrue(pak->read(*entry, bytes, &error) && fakk::ParseLipSync(std::string(bytes.begin(), bytes.end()), lip, &error),
+                      "%s", lipName.c_str());
+        // the best correlation between mouth and level over lags of -3..3 lip samples
+        double best = -1;
+        int    bestLag = 0;
+        for (int lag = -3; lag <= 3; lag++) {
+            std::vector<double> a, b;
+            for (const Sample &s : samples) {
+                const int i = int(s.time * 20.0) - lag;
+                if (i >= 0 && i < int(lip.levels.size())) {
+                    a.push_back(s.pitch);
+                    b.push_back(std::min<int>(lip.levels[std::size_t(i)], 255));
+                }
+            }
+            if (a.size() < 10) {
+                continue;
+            }
+            double ma = 0, mb = 0;
+            for (std::size_t k = 0; k < a.size(); k++) {
+                ma += a[k];
+                mb += b[k];
+            }
+            ma /= double(a.size());
+            mb /= double(b.size());
+            double sab = 0, saa = 0, sbb = 0;
+            for (std::size_t k = 0; k < a.size(); k++) {
+                sab += (a[k] - ma) * (b[k] - mb);
+                saa += (a[k] - ma) * (a[k] - ma);
+                sbb += (b[k] - mb) * (b[k] - mb);
+            }
+            const double r = saa > 0 && sbb > 0 ? sab / std::sqrt(saa * sbb) : 0;
+            if (r > best) {
+                best    = r;
+                bestLag = lag;
+            }
+        }
+        std::printf("T6.11: %s: %zu frames, correlation %.3f at a lag of %d lip samples\n", sound.c_str(), samples.size(),
+                    best, bestLag);
+        XCTAssertGreaterThan(best, 0.7, "%s: the mouth does not follow the line", sound.c_str());
+        sumCorrelation += best;
+        XCTAssertLessThanOrEqual(std::abs(bestLag), 2, "%s: the mouth is out of step with the sound", sound.c_str());
+        matched++;
+    }
+    XCTAssertGreaterThanOrEqual(matched, 2);
+    XCTAssertGreaterThan(matched ? sumCorrelation / matched : 0, 0.85, "the mean correlation over the lines");
+}
+
+// T6.12: menu navigation plays its sounds. From the main menu, the pointer
+// over Load Game, Controls and New Game (each a `hoversound`, an alias of
+// Julie's voice lines), then a click on Options (`clicksound`
+// select.wav). s_show 1 prints each sound as it starts.
+FAKK_TEST(ClientTests, testMenuNavigationPlaysItsSounds)
+{
+    FAKK_REQUIRE_OPENFAKK2();
+    FAKK_REQUIRE_RETAIL_DATA(dataDir);
+    const std::vector<std::string> lines = {
+        "set s_show 1",
+        "after 1500 in_event pointer 0.684 0.296",  // Load Game
+        "after 3500 in_event pointer 0.684 0.429",  // Controls
+        "after 5500 in_event pointer 0.684 0.1625", // New Game
+        "after 7500 in_event pointer 0.684 0.5625", // Options
+        "after 7700 in_event button 1 1",
+        "after 8000 in_event button 1 0",
+        "after 9000 ui_currentmenu",
+        "after 9200 snd_voices",
+        "after 9500 quit"};
+    const Game game = RunScript(dataDir, "t6-menusnd", 1280, 720, lines, "", nullptr, {"+set", "s_volume", "0.3"});
+    const std::vector<std::string> started = LinesStartingWith(game.log, "sound ");
+    auto played = [&](const std::string &prefix) {
+        for (const std::string &line : started) {
+            if (line.compare(0, 6 + prefix.size(), "sound " + prefix) == 0) {
+                return true;
+            }
+        }
+        return false;
+    };
+    int voiceLines = 0;
+    for (const std::string &line : started) {
+        voiceLines += line.find("sound/dialog/menu/") != std::string::npos;
+    }
+    for (const std::string &line : started) {
+        std::printf("T6.12: %s\n", line.c_str());
+    }
+    XCTAssertGreaterThanOrEqual(voiceLines, 4, "a voice line for each button the pointer crossed");
+    XCTAssertTrue(played("sound/misc/menu/select.wav"), "the click on Options");
+    XCTAssertEqual(LinesStartingWith(game.log, "ui_currentmenu options").size(), std::size_t(1), "Options opened");
+    XCTAssertEqual(game.log.find("WARNING: sound"), std::string::npos, "every menu sound loaded");
+}
+
+// T7.9: changing the output device mid-game neither crashes nor goes silent.
+// A first run lists the devices; a second plays homes1, moves to another
+// device, then back to the system default, and the music plays on.
+FAKK_TEST(ClientTests, testOutputDeviceChangeMidGame)
+{
+    FAKK_REQUIRE_OPENFAKK2();
+    FAKK_REQUIRE_RETAIL_DATA(dataDir);
+    const Game list = RunScript(dataDir, "t7-devices", 1280, 720, {"after 1000 snd_devices", "after 1200 quit"}, "",
+                                nullptr, {"+set", "s_volume", "0"});
+    std::vector<std::string> devices;
+    bool                     inList = false;
+    std::string              current;
+    std::istringstream       in(list.log);
+    for (std::string line; std::getline(in, line);) {
+        if (line.rfind("Output devices", 0) == 0) {
+            inList = true;
+        } else if (inList && line.rfind("  ", 0) == 0) {
+            devices.push_back(line.substr(2));
+        } else if (inList && line.rfind("Current: ", 0) == 0) {
+            current = line.substr(9);
+            inList  = false;
+        }
+    }
+    std::string other;
+    for (const std::string &d : devices) {
+        if (d != current && other.empty()) {
+            other = d;
+        }
+    }
+    if (other.empty()) {
+        XCTSkip("one output device only (%s)", current.c_str());
+    }
+    const std::vector<std::string> lines = {"after 3000 snd_voices",
+                                            "after 3500 set s_device \"" + other + "\"",
+                                            "after 6000 snd_voices",
+                                            "after 6500 set s_device \"\"",
+                                            "after 9000 snd_voices",
+                                            "after 9500 quit"};
+    const Game game = RunScript(dataDir, "t7-switch", 1280, 720, lines, "homes1", nullptr, {"+set", "s_volume", "0.2"});
+    XCTAssertTrue(game.log.find("Sound: now on " + other) != std::string::npos, "moved to %s", other.c_str());
+    // the music's voice, and how far into its song it is, at each listing
+    std::vector<double> musicTimes;
+    for (const std::string &line : LinesStartingWith(game.log, "sndvoice ")) {
+        if (line.find(" music 1 ") != std::string::npos) {
+            const std::size_t at = line.rfind(" time ");
+            musicTimes.push_back(std::atof(line.c_str() + at + 6));
+        }
+    }
+    XCTAssertEqual(musicTimes.size(), std::size_t(3), "the music playing at each listing");
+    if (musicTimes.size() == 3) {
+        XCTAssertGreaterThan(musicTimes[1], musicTimes[0] + 1.5, "the music went on through the first change");
+        XCTAssertGreaterThan(musicTimes[2], musicTimes[1] + 1.5, "and through the second");
+    }
+    std::size_t voicesAfter = 0;
+    for (const std::string &line : LinesStartingWith(game.log, "sndstats ")) {
+        voicesAfter = std::size_t(std::atoi(line.c_str() + 16));
+    }
+    XCTAssertGreaterThan(voicesAfter, std::size_t(3), "the level's sounds play on");
 }

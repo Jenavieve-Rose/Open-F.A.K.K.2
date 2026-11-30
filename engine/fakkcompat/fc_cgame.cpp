@@ -271,39 +271,103 @@ int CG_CM_MarkFragments( int numPoints, const vec3_t *points, const vec3_t proje
     return re->MarkFragments( numPoints, points, projection, maxPoints, pointBuffer, maxFragments, fragmentBuffer );
 }
 
-// --- sound, music and lip-sync: phase 7 ---------------------------------------
+// --- sound, music and lip-sync (phase 7: engine/sound) -------------------------
 
-void CG_S_StartSound( vec3_t, int, int, sfxHandle_t, float, float ) {}
-void CG_S_StartLocalSound( const char * ) {}
-void CG_S_StopSound( int, int ) {}
-void CG_S_ClearLoopingSounds( void ) {}
-void CG_S_AddLoopingSound( const vec3_t, const vec3_t, sfxHandle_t, float, float ) {}
-void CG_S_Respatialize( int, vec3_t, vec3_t[ 3 ] ) {}
-void CG_S_BeginRegistration( void ) {}
-sfxHandle_t CG_S_RegisterSound( const char * )
+void CG_S_StartSound( vec3_t origin, int entnum, int channel, sfxHandle_t sfx, float volume, float min_dist )
 {
-    return 0;
-}
-void CG_S_EndRegistration( void ) {}
-void CG_S_UpdateEntity( int, const vec3_t, const vec3_t, qboolean ) {}
-void CG_S_SetReverb( int, float ) {}
-void CG_S_SetGlobalAmbientVolumeLevel( float ) {}
-void CG_MUSIC_NewSoundtrack( const char * ) {}
-void CG_MUSIC_UpdateMood( int, int ) {}
-void CG_MUSIC_UpdateVolume( float, float ) {}
-
-// lip-sync: suite T6.11 is deferred to chunk 7.3
-float CG_get_lip_length( const char * )
-{
-    return 0;
+    S_StartSound( origin, entnum, channel, sfx, volume, min_dist );
 }
 
-byte *CG_get_lip_amplitudes( const char *, int *number_of_amplitudes )
+// FAKK2 1.0 made this take a name or a global alias (cg_public.h's change log)
+void CG_S_StartLocalSound( const char *sound_name )
 {
+    S_StartLocalSound( sound_name, 1 /* CHAN_LOCAL */ );
+}
+
+void CG_S_StopSound( int entnum, int channel )
+{
+    S_StopSound( entnum, channel );
+}
+
+void CG_S_ClearLoopingSounds( void )
+{
+    S_ClearLoopingSounds();
+}
+
+void CG_S_AddLoopingSound( const vec3_t origin, const vec3_t velocity, sfxHandle_t sfx, float volume, float min_dist )
+{
+    S_AddLoopingSound( origin, velocity, sfx, volume, min_dist );
+}
+
+// The listener, and whether its head is under water (the underwater filter,
+// chunk 7.5): the view origin's contents in the world model.
+void CG_S_Respatialize( int entityNum, vec3_t origin, vec3_t axis[ 3 ] )
+{
+    S_Respatialize( entityNum, origin, axis );
+    S_SetUnderwater( cl.snap.valid && ( CM_PointContents( origin, 0 ) & CONTENTS_FLUID ) ? qtrue : qfalse );
+}
+
+void CG_S_BeginRegistration( void )
+{
+    S_BeginRegistration();
+}
+
+sfxHandle_t CG_S_RegisterSound( const char *sample )
+{
+    return S_RegisterSound( sample );
+}
+
+void CG_S_EndRegistration( void )
+{
+    S_EndRegistration();
+}
+
+void CG_S_UpdateEntity( int entityNum, const vec3_t origin, const vec3_t velocity, qboolean use_listener )
+{
+    S_UpdateEntity( entityNum, origin, velocity, use_listener );
+}
+
+void CG_S_SetReverb( int reverb_type, float reverb_level )
+{
+    S_SetReverb( reverb_type, reverb_level );
+}
+
+void CG_S_SetGlobalAmbientVolumeLevel( float volume )
+{
+    S_SetGlobalAmbientVolumeLevel( volume );
+}
+
+void CG_MUSIC_NewSoundtrack( const char *name )
+{
+    MUSIC_NewSoundtrack( name );
+}
+
+void CG_MUSIC_UpdateMood( int current_mood, int fallback_mood )
+{
+    MUSIC_UpdateMood( current_mood, fallback_mood );
+}
+
+void CG_MUSIC_UpdateVolume( float volume, float fade_time )
+{
+    MUSIC_UpdateVolume( volume, fade_time );
+}
+
+// Lip-sync (chunk 7.3): the .lip file's length and its mouth levels, the
+// same answers the server game gets from gi.SoundLength and
+// gi.SoundAmplitudes (fc_tiki.cpp).
+float CG_get_lip_length( const char *name )
+{
+    return SoundLength( name );
+}
+
+byte *CG_get_lip_amplitudes( const char *name, int *number_of_amplitudes )
+{
+    int  count  = 0;
+    byte *levels = SoundAmplitudes( name, &count );
     if ( number_of_amplitudes ) {
-        *number_of_amplitudes = 0;
+        *number_of_amplitudes = count;
     }
-    return nullptr;
+    return levels;
 }
 
 float *CG_get_camera_offset( qboolean *lookactive, qboolean *resetview )

@@ -1955,10 +1955,12 @@ void CL_FillUIDef(void)
 UI_RegisterSound
 ====================
 */
-// The interface's sounds: phase 7 brings audio; until then they are silent.
+// The interface's sounds (phase 7): names or global aliases ("menu_quit"),
+// played at the listener on the menu channel, which the game's pause leaves
+// alone.
 sfxHandle_t UI_RegisterSound(const char *sample, qboolean streamed)
 {
-    return 0;
+    return S_RegisterSound(sample);
 }
 
 /*
@@ -1980,14 +1982,20 @@ void UI_StopAll() {}
 UI_StartLocalSound
 ====================
 */
-void UI_StartLocalSound(const char *sound_name) {}
+void UI_StartLocalSound(const char *sound_name)
+{
+    S_StartLocalSound(sound_name, 9 /* CHAN_MENU */);
+}
 
 /*
 ====================
 UI_StartLocalSoundDialog
 ====================
 */
-void UI_StartLocalSoundDialog(const char *sound_name) {}
+void UI_StartLocalSoundDialog(const char *sound_name)
+{
+    S_StartLocalSound(sound_name, 6 /* CHAN_DIALOG */);
+}
 
 // FAKK2's global alias list (engine/fakkcompat/fc_alias.c) has no node out
 static const char *UI_Alias_FindRandom(const char *alias, AliasListNode_t **ret)

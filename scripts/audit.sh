@@ -194,7 +194,8 @@ section "A2.6 platform #if only in the platform layer"
 # Metal view, and Homebrew's Vulkan loader and validation layer, on macOS),
 # the Metal tests in tests/unit/RendererTests.cpp, and Quake3e's vk.c (the
 # Windows Intel driver's version numbering and a known bug in it).
-ALLOWED='^engine/fakkcompat/fc_engine\.h$|^engine/client/cl_renderer\.c$|^tests/unit/RendererTests\.cpp$|^engine/renderer_vk/vk\.c$|^engine/sys/|^engine/sdl/|^engine/qcommon/(q_platform\.h|q_shared\.h|q_shared\.c|qcommon\.h|common\.c|files\.cpp|net_ip\.c|ioapi\.h)$|^tests/unit/(TestSupport\.cpp|EngineFilesystemTests\.cpp|fakktest\.h)$'
+# Phase 7: the PHASE tests in tests/unit/SoundTests.cpp (macOS only).
+ALLOWED='^engine/fakkcompat/fc_engine\.h$|^engine/client/cl_renderer\.c$|^tests/unit/RendererTests\.cpp$|^tests/unit/SoundTests\.cpp$|^engine/renderer_vk/vk\.c$|^engine/sys/|^engine/sdl/|^engine/qcommon/(q_platform\.h|q_shared\.h|q_shared\.c|qcommon\.h|common\.c|files\.cpp|net_ip\.c|ioapi\.h)$|^tests/unit/(TestSupport\.cpp|EngineFilesystemTests\.cpp|fakktest\.h)$'
 HITS=$(grep -rlE '^\s*#\s*(if|ifdef|ifndef|elif).*(_WIN32|_WIN64|_MSC_VER|__APPLE__|__linux__|MACOS_X|__MINGW32__|__FreeBSD__|\bWIN32\b)' engine tools tests app game 2>/dev/null | grep -vE "$ALLOWED" || true)
 if [ -n "$HITS" ]; then printf '%s\n' "$HITS"; fail "platform #if outside the platform layer"; else pass "platform #if only in sys, sdl and the reviewed donor files"; fi
 

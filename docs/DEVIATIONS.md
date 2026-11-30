@@ -108,3 +108,22 @@ Phase 6 changed Ritual's code only where the sanitizers found undefined behaviou
 | Inventory and HUD | Not documented; behaviour from the executable's strings and the data | Number keys open a column and step through it, the attack buttons equip the highlighted item (right hand, left hand, two-handed), the inventory closes after equipping from a number key and when a full-screen menu opens; HUD models take `hudangles` and bob or spin by `hudangledeltas` | openmohaa's `FakkInventory` with its bugs fixed (`docs/audit-phase6.md`, Findings) |
 | Full screen | Exclusive full screen at `r_mode`'s size | The desktop's full screen, borderless (SDL 3); Alt+Enter and the video menu remake the window | macOS has no exclusive full-screen mode for this kind of app |
 | Prediction | The same game code | Unchanged: Ritual's server sets the player's speed from the animation state machine each think, so pressing or releasing a movement key can miss by a few units for a snapshot | Measured in T6.3; the engine does not change it |
+
+## Sound (phase 7)
+
+Phase 7 changed none of Ritual's code. FAKK2 played sound through the Miles Sound System 6 (`mss32.dll`, Ritual's Sound System document); the sound system here is new (`engine/sound`): a core that keeps the game's rules (channels, `global/sound0.txt`, the `.mus` moods) and hands its state to OpenAL Soft or, on macOS, PHASE. Where Miles' behaviour is not known, or a choice was made, it is listed here.
+
+| Where | Retail | Now | Why |
+| --- | --- | --- | --- |
+| Attenuation | Miles 3D: full volume to the minimum distance, then halved each time the distance doubles (Ritual's Sound System document) | The same curve: OpenAL Soft's inverse-clamped model with the reference distance at the minimum distance; PHASE's own model off and the curve in the gain (T7.3) | — |
+| Panning and head-related audio | Miles' speaker setting (`s_speaker_type`: normal, headphones, surround, quad) | OpenAL Soft pans for the device's speakers; HRTF follows `s_hrtf` (-1 automatic, 0 off, 1 on), and `s_speaker_type 1` (the options menu's "Headphones") turns it on when `s_hrtf` is automatic. PHASE: binaural or channel based by `s_hrtf`; head tracking on AirPods by `s_headtracking` (macOS 15) | Today's libraries; the retail menu setting keeps a meaning |
+| Doppler | Not documented | Off | No evidence Miles used it; the game sends velocities, which are kept |
+| Reverb | EAX 2 environments through Miles (`s_reverb`), 26 named in `game/shared/q_shared.h` | OpenAL Soft: EFX's EAX reverb with the preset of the same name, the game's level as the send gain. PHASE: the nearest of its reverb presets (`snd_phase.m`) | EAX is gone from today's sound hardware and drivers |
+| Underwater | No filter known | A low-pass on sounds in the world while the view is under water (`s_underwater 1`; OpenAL Soft only) | The design doc's chunk 7.5 |
+| `sound0.txt` | `localsound`, `loopstart`/`loopend`, `maxnumber`, `maxfactor` | `localsound`, the loop block (a sound with one loops it until stopped) and `maxnumber` (the oldest copy stops) as read; `maxfactor` is read and unused, its meaning unknown (22 entries, values 1.2 to 3) | Under PHASE the loop block plays without its lead-in |
+| Voices | Miles' sample handles | 96 voices (`s_voices`) plus two for the music. When all are busy a new sound takes the oldest one-shot that is not dialogue, and looping sounds may take any one-shot's voice, so the ambience never drops out (T7.7) | No limit known for retail |
+| Music fades | Linear fades over the song's `fadetime` (openmohaa's copy computes the fade-out rising; a slip) | Linear: the old song falls to silence while the new one rises | — |
+| MP3 decoding | Miles' decoder | minimp3 (chunk 2.8), whole for sounds and a piece at a time for music (`fakk::SoundStream`); the design doc named libmad | minimp3 is CC0 and was already the project's decoder |
+| Pause | Not documented | The game's pause holds the world's sounds; the interface's sounds and the music go on | — |
+| Output device | The one Miles opened at start | `s_device` names one (`snd_devices` lists them); empty follows the system's default, also when it changes or a device is unplugged. PHASE always follows the system's output | — |
+| Interface sounds | Not documented | On the menu channel at the listener: one at a time (a new hover line stops the last), never paused | — |

@@ -404,6 +404,10 @@ void CL_ShutdownCGame( void ) {
 	cge->CG_Shutdown();
 	cge = NULL;
 
+	// the level's sounds go with it; the music carries on into the next
+	// level when it has the same soundtrack
+	S_StopWorldSounds();
+
 	Sys_UnloadCGame();
 
 	// the tiki handles cgame was given
@@ -442,8 +446,10 @@ void CL_InitCGame( void ) {
 	// init for this gamestate
 	// use the lastExecutedServerCommand instead of the serverCommandSequence
 	// otherwise server commands sent just before a gamestate are dropped
+	S_BeginRegistration();
 	cge->CG_Init( (clientGameImport_t *)FC_CGameImports(), clc.serverMessageSequence,
 		cl.snap.valid ? clc.lastExecutedServerCommand : clc.serverCommandSequence );
+	S_EndRegistration();
 
 	// reset any CVAR_CHEAT cvars registered by cgame
 	if ( !cl_connectedToCheatServer ) {

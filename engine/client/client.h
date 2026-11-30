@@ -34,6 +34,9 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include "cl_renderer.h"
 #include "keys.h"
 #include "cl_uiapi.h"
+#include "../sound/snd_public.h"
+
+void CL_SoundTrace( void ); // cl_snd.cpp
 
 #define	RETRANSMIT_TIMEOUT	3000	// time between connection packet retransmits
 

@@ -754,6 +754,26 @@ const std::map<std::string, Target> &Targets()
                        fakk::Sound sound;
                        return fakk::DecodeSound(d.data(), d.size(), sound, nullptr);
                    }}},
+        // the streaming decoder (chunk 7.2): open, read in odd pieces, seek
+        // about, read to the end (audit A7.2)
+        {"soundstream", {SeedSounds,
+                         [](const Bytes &d) {
+                             fakk::SoundStream stream;
+                             if (!stream.open(d, nullptr)) {
+                                 return false;
+                             }
+                             int16_t pcm[2 * 1500];
+                             size_t  total = 0;
+                             for (size_t n; (n = stream.read(pcm, 1 + total % 1499)) > 0;) {
+                                 total += n;
+                             }
+                             stream.seek(stream.frames() / 2);
+                             stream.read(pcm, 1500);
+                             stream.seek(stream.frames() + 10);
+                             stream.read(pcm, 1500);
+                             stream.seek(0);
+                             return stream.read(pcm, 1500) > 0 || stream.frames() == 0;
+                         }}},
         {"tiki", {[] { return std::vector<Bytes>{Text(kTikiText)}; },
                   [](const Bytes &d) {
                       const std::string text = AsText(d);
