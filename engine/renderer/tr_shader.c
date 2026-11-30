@@ -3156,6 +3156,9 @@ static shader_t *FinishShader( void ) {
 	depthMask = qfalse;
 	fogCollapse = qfalse;
 
+	// Open-F.A.K.K.2: each shader made, for the verbose log (com_verbose)
+	ri.Printf( PRINT_DEVELOPER, "...shader %s\n", shader.name );
+
 	//
 	// set sky stuff appropriate
 	//

@@ -553,7 +553,7 @@ void UI_PrintConsole(const char *msg)
 
         fakk_console->AddText(pszString, pColor);
 
-        if (mini_console) {
+        if (mini_console && !com_verbosePrint) {
             mini_console->Print(pszString);
         }
     } else {
@@ -2711,6 +2711,7 @@ void CL_GetMenuPatchOptions(menuPatchOptions_t &options)
     for (int i = 0; i < n; i++) {
         options.resolutions.push_back({width[i], height[i]});
     }
+    options.version = PRODUCT_VERSION_1;
 }
 
 /*

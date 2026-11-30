@@ -79,6 +79,8 @@ cvar_t	*fps;
 cvar_t	*fps_location;
 cvar_t	*com_speeds;
 cvar_t	*developer;
+cvar_t	*com_verbose;
+qboolean	com_verbosePrint;
 cvar_t	*com_dedicated;
 cvar_t	*com_timescale;
 cvar_t	*com_fixedtime;
@@ -346,6 +348,27 @@ void QDECL Com_Printf( const char *fmt, ... ) {
 
 /*
 ================
+Com_VerboseLog, Com_VerbosePrint
+
+Open-F.A.K.K.2: developer messages print with developer or com_verbose set;
+with only com_verbose they go to the console and log but not the mini
+console (com_verbosePrint), which would bury the HUD while a level loads.
+================
+*/
+static qboolean Com_VerboseLog( void ) {
+	return ( developer && developer->integer ) || ( com_verbose && com_verbose->integer );
+}
+
+static void Com_VerbosePrint( const char *msg ) {
+	const qboolean quiet = !developer || !developer->integer;
+
+	com_verbosePrint = quiet;
+	Com_Printf( "%s", msg );
+	com_verbosePrint = qfalse;
+}
+
+/*
+================
 Com_DPrintf
 
 A Com_Printf that only shows up if the "developer" cvar is set
@@ -355,7 +378,7 @@ void QDECL Com_DPrintf( const char *fmt, ...) {
 	va_list		argptr;
 	char		msg[MAXPRINTMSG];
 
-	if ( !developer || !developer->integer ) {
+	if ( !Com_VerboseLog() ) {
 		return;			// don't confuse non-developers with techie stuff...
 	}
 
@@ -363,7 +386,7 @@ void QDECL Com_DPrintf( const char *fmt, ...) {
 	Q_vsnprintf (msg, sizeof(msg), fmt, argptr);
 	va_end (argptr);
 
-	Com_Printf ("%s", msg);
+	Com_VerbosePrint( msg );
 }
 
 /*
@@ -1622,6 +1645,9 @@ void Com_Init( char *commandLine ) {
 	Com_StartupVariable( "developer" );
 
 	developer = Cvar_Get( "developer", "0", CVAR_ARCHIVE );
+	// Open-F.A.K.K.2: the developer messages (what loads: textures, shaders,
+	// models, sounds) in the console and log without developer's other effects
+	com_verbose = Cvar_Get( "com_verbose", "1", CVAR_ARCHIVE );
 
 	// done early so bind command exists
 	CL_InitKeyCommands();

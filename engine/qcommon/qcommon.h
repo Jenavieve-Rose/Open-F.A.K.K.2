@@ -894,6 +894,8 @@ extern	cvar_t	*config;
 extern	cvar_t	*fps;
 extern	cvar_t	*fps_location;
 extern	cvar_t	*developer;
+extern	cvar_t	*com_verbose;
+extern	qboolean	com_verbosePrint;	// a com_verbose line is printing (not to the mini console)
 extern	cvar_t	*com_dedicated;
 extern	cvar_t	*com_speeds;
 extern	cvar_t	*com_timescale;

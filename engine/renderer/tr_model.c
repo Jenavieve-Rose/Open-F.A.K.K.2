@@ -198,6 +198,9 @@ qhandle_t RE_RegisterModel( const char *name ) {
 	mod->type = MOD_BAD;
 	mod->numLods = 0;
 
+	// Open-F.A.K.K.2: each model loaded, for the verbose log (com_verbose)
+	ri.Printf( PRINT_DEVELOPER, "...model %s\n", name );
+
 	ext = COM_GetExtension( name );
 	if ( !Q_stricmp( ext, "tik" ) ) {
 		if ( R_LoadTiki( mod, name ) ) {

@@ -3,6 +3,7 @@
 #include "cl_uimenupatch.h"
 
 #include <cctype>
+#include <cstdio>
 #include <cstddef>
 #include <functional>
 #include <string>
@@ -316,6 +317,32 @@ bool PatchAdvancedOptions(std::string &text)
     return changed;
 }
 
+// The retail version label ("1.4", top right of the main and quit menus)
+// shows the port's version, right-aligned in a wider box with the same right
+// edge.
+bool PatchVersionLabel(std::string &text, const std::string &version)
+{
+    if (version.empty()) {
+        return false;
+    }
+    return ReplaceBlock(
+        text, [&](const Block &b) { return Has(text, b, "title \"1.4\""); },
+        [&](const Block &b) {
+            std::string body = text.substr(b.begin, b.end - b.begin);
+            float       x = 0, y = 0, w = 0, h = 0;
+            const std::string rect = Rect(text, b);
+            if (std::sscanf(rect.c_str(), "%f %f %f %f", &x, &y, &w, &h) == 4) {
+                const float width = 480;
+                char        line[96];
+                std::snprintf(line, sizeof(line), "%g %g %g %g", x + w - width, y, width, h);
+                body.replace(body.find(rect), rect.size(), line);
+            }
+            const std::string old = "title \"1.4\"";
+            body.replace(Lower(body).find(old), old.size(), "title \"" + version + "\"\ntextalign right");
+            return body;
+        });
+}
+
 bool SameName(const char *a, const char *b)
 {
     return Lower(a) == Lower(b);
@@ -338,6 +365,9 @@ bool CL_PatchMenuSource(const char *filename, std::string &text, const menuPatch
     }
     if (SameName(filename, "ui/advancedoptions.urc")) {
         return PatchAdvancedOptions(text);
+    }
+    if (SameName(filename, "ui/main.urc") || SameName(filename, "ui/quit.urc")) {
+        return PatchVersionLabel(text, options.version);
     }
     return false;
 }

@@ -8,7 +8,8 @@
  * that replaces them) is shipped or needs changing: obsolete settings go,
  * and the renderer (Metal/Vulkan), anti-aliasing, anisotropic filtering and
  * the sound back end (PHASE/OpenAL Soft) take their places. The resolution
- * list offers the display's own modes and borderless full screen. */
+ * list offers the display's own modes and borderless full screen. The main
+ * and quit menus show the port's version where retail showed "1.4". */
 #pragma once
 
 #include <string>
@@ -20,10 +21,13 @@ struct menuPatchOptions_t {
     bool phase = false; // the PHASE sound back end was built (macOS)
     // the display's full-screen sizes in points, largest first
     std::vector<std::pair<int, int>> resolutions;
+    // what the main and quit menus show in their top right corner, in place
+    // of the retail "1.4" ("" leaves it)
+    std::string version;
 };
 
 /* Edits the text of menu file `filename` in place; returns true when it
- * changed. Menus other than the two above, and widgets that are not found,
+ * changed. Menus other than those above, and widgets that are not found,
  * are left alone. Plain C++ with no engine calls, so the tests drive it. */
 bool CL_PatchMenuSource(const char *filename, std::string &text, const menuPatchOptions_t &options);
 

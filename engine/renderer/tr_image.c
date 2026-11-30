@@ -786,6 +786,9 @@ image_t *R_CreateImage( const char *name, const char *name2, byte *pic, int widt
 	image->descriptor = NULL;
 
 	upload_image( image, pic );
+
+	// Open-F.A.K.K.2: each texture loaded, for the verbose log (com_verbose)
+	ri.Printf( PRINT_DEVELOPER, "...image %s (%ix%i)\n", name, width, height );
 	return image;
 }
 
