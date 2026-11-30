@@ -280,6 +280,8 @@ if(FAKK2_BUILD_TESTS)
     file(GLOB FAKK2_TEST_SOURCES CONFIGURE_DEPENDS tests/unit/*.cpp)
     # The Vulkan probe (T0.11) is a macOS check of MoltenVK; it builds into the XCTest bundle.
     list(FILTER FAKK2_TEST_SOURCES EXCLUDE REGEX "VulkanProbeTests\\.cpp$")
+    # the option-menu patch is plain C++ (AnimationTests)
+    list(APPEND FAKK2_TEST_SOURCES engine/client/cl_uimenupatch.cpp)
     add_executable(fakktests ${FAKK2_TEST_SOURCES})
     target_compile_features(fakktests PRIVATE cxx_std_20)
     target_compile_definitions(fakktests PRIVATE "FAKK2_SOURCE_DIR=\"${CMAKE_SOURCE_DIR}\"")

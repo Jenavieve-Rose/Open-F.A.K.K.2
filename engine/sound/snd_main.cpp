@@ -488,6 +488,23 @@ void RenderLoopback( int msec )
 
 // --- opening and closing the back end -------------------------------------------
 
+// The latched settings: registered at start-up and again at snd_restart,
+// which is when Cvar_Get applies a value set since (the menus' Apply).
+void RegisterLatchedCvars()
+{
+	s_voices           = Cvar_Get( "s_voices", "96", CVAR_ARCHIVE | CVAR_LATCH );
+#ifdef FAKK2_HAVE_PHASE
+	// PHASE is the macOS default; it falls back to OpenAL Soft if it cannot start
+	s_backend          = Cvar_Get( "s_backend", "phase", CVAR_ARCHIVE | CVAR_LATCH );
+#else
+	s_backend          = Cvar_Get( "s_backend", "openal", CVAR_ARCHIVE | CVAR_LATCH );
+#endif
+	s_khz              = Cvar_Get( "s_khz", "44", CVAR_ARCHIVE | CVAR_LATCH );
+	s_speaker_type     = Cvar_Get( "s_speaker_type", "0", CVAR_ARCHIVE | CVAR_LATCH );
+	s_hrtf             = Cvar_Get( "s_hrtf", "-1", CVAR_ARCHIVE | CVAR_LATCH );
+	s_headtracking     = Cvar_Get( "s_headtracking", "0", CVAR_ARCHIVE | CVAR_LATCH );
+}
+
 const sndBackend_t *ChooseBackend()
 {
 #ifdef FAKK2_HAVE_PHASE
@@ -583,6 +600,7 @@ void Restart_f()
 	}
 	Music_StopAll();
 	CloseBackend();
+	RegisterLatchedCvars(); // values picked in the menus take effect now
 	voiceCount = kSongVoices + std::clamp( s_voices->integer, 16, SND_MAX_VOICES - kSongVoices );
 	OpenBackend();
 	if ( opened ) {
@@ -741,14 +759,9 @@ void S_Init( void )
 	s_musicvolume      = Cvar_Get( "s_musicvolume", "0.60", CVAR_ARCHIVE );
 	s_dialogvolume     = Cvar_Get( "s_dialogvolume", "1.0", CVAR_ARCHIVE );
 	s_ambientvolume    = Cvar_Get( "s_ambientvolume", "1.0", CVAR_ARCHIVE );
-	s_voices           = Cvar_Get( "s_voices", "96", CVAR_ARCHIVE | CVAR_LATCH );
-	s_backend          = Cvar_Get( "s_backend", "openal", CVAR_ARCHIVE | CVAR_LATCH );
+	RegisterLatchedCvars();
 	s_device           = Cvar_Get( "s_device", "", CVAR_ARCHIVE );
-	s_khz              = Cvar_Get( "s_khz", "44", CVAR_ARCHIVE | CVAR_LATCH );
 	s_reverb           = Cvar_Get( "s_reverb", "1", CVAR_ARCHIVE );
-	s_speaker_type     = Cvar_Get( "s_speaker_type", "0", CVAR_ARCHIVE | CVAR_LATCH );
-	s_hrtf             = Cvar_Get( "s_hrtf", "-1", CVAR_ARCHIVE | CVAR_LATCH );
-	s_headtracking     = Cvar_Get( "s_headtracking", "0", CVAR_ARCHIVE | CVAR_LATCH );
 	s_underwater       = Cvar_Get( "s_underwater", "1", CVAR_ARCHIVE );
 	s_loopback         = Cvar_Get( "s_loopback", "0", CVAR_LATCH );
 	s_loopbackRate     = Cvar_Get( "s_loopbackRate", "22050", CVAR_LATCH );

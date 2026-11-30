@@ -22,6 +22,9 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 
 #include "ui_local.h"
 #include "../script/scriptexception.h"
+#include "../client/cl_uimenupatch.h"
+
+#include <string>
 
 Event EV_Layout_Menu
 (
@@ -218,7 +221,30 @@ void UILayout::Load(const char *filename, bool bFullLoad)
     m_bLoaded = true;
 
     m_script = new Script;
-    m_script->LoadFile(filename);
+    {
+        // Open-F.A.K.K.2: the port's option-menu changes (cl_uimenupatch.h)
+        void       *buf = NULL;
+        const long  len = FS_ReadFile(filename, &buf);
+        std::string text;
+        if (len > 0 && buf) {
+            text.assign((const char *)buf, (size_t)len);
+            FS_FreeFile(buf);
+        }
+        menuPatchOptions_t options;
+#ifdef __APPLE__
+        options.metal = true;
+#endif
+        {
+            // PHASE was built when the sound system defaults to it
+            cvar_t *backend = uii.Cvar_Find("s_backend");
+            options.phase   = backend && backend->resetString && !Q_stricmp(backend->resetString, "phase");
+        }
+        if (len > 0 && CL_PatchMenuSource(filename, text, options)) {
+            m_script->LoadFile(filename, (int)text.size(), text.c_str());
+        } else {
+            m_script->LoadFile(filename);
+        }
+    }
 
     ProcessCommands(bFullLoad);
 

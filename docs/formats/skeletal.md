@@ -8,6 +8,10 @@
 
 **Conventions (measured).** Quaternions are (x, y, z, w). The bone rotation as a column-vector matrix is the conjugate of the usual quaternion matrix; offsets are in the parent's frame. World rotation is parent × local, origin is parent origin + parent rotation × offset. Parents precede children in every skeleton, so a pose composes in one pass. Skinned retail meshes land within 1.5 units of the exporter's stored frame bounds.
 
+**Frame pairs.** A refEntity's `frame`/`oldframe`/`backlerp` lerp between neighbouring frames only, including the wrap from the last frame to the first (and back, for delta-driven animations stepping backwards); any other jump shows `frame` (`fakk::SampleBetweenFrames`). Lerping a wrap as a time swept through the whole animation for one frame each loop.
+
+**Bone controllers.** `bone_tag`/`bone_angles` are sent; `bone_quat` (like `quat` and `mat`) is not, and the client rebuilds it with `EulerToQuat` after each delta read, as Ritual's client did. A controller turns its bone's model-space axes about the bone's pivot once the parent is composed, and the bone's children follow (Ritual's skeletor `m_controller`, `RotateBy`). The actors' lip sync is a pitch controller on `tag_mouth`, driven from the `.lip` amplitudes.
+
 **Pose evaluator.** Legs-flagged bones (`TIKI_BONEFLAG_LEG`) take the legs channel, the rest the torso channel; each channel can cross-blend from a previous animation. `scripts/skeletal-reference.py` is an independent evaluator; `tests/golden/skeletal-tags.txt` holds its tag positions for five characters and three animations each.
 
 **Checks.** Bones 1..100, surfaces ≤ 32, vertices ≤ 1,200, triangles ≤ 4,096, frames 1..2,048, weights per vertex ≤ 100; every parent, weight bone, triangle index and collapse target is in range. **Retail data:** 37 SKB and 1,276 of 1,278 SKA load; the two `marktest.ska` files are truncated and unused.

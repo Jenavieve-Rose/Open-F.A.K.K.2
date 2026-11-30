@@ -8,6 +8,7 @@
 #include "EngineSupport.h"
 
 #include <cstddef>
+#include <cmath>
 #include <cstring>
 #include <vector>
 
@@ -235,6 +236,24 @@ size_t ChangeCount(Random &rng, size_t memberCount)
 
 const int kPairs = 100000;
 
+// What a read leaves in the fields FAKK2 does not send: derived from the
+// angles and bone angles that are sent, as Ritual's client derives them
+// (MSG_ReadDeltaEntity).
+entityState_t AfterRead(entityState_t s)
+{
+    EulerToQuat(s.angles, s.quat);
+    AnglesToAxis(s.angles, s.mat);
+    for (int i = 0; i < NUM_BONE_CONTROLLERS; i++) {
+        if (s.bone_tag[i] >= 0) {
+            EulerToQuat(s.bone_angles[i], s.bone_quat[i]);
+        } else {
+            s.bone_quat[i][0] = s.bone_quat[i][1] = s.bone_quat[i][2] = 0;
+            s.bone_quat[i][3] = 1;
+        }
+    }
+    return s;
+}
+
 } // namespace
 
 
@@ -277,7 +296,8 @@ FAKK_TEST(EngineDeltaTests, testRandomEntityStatesRoundTrip)
         std::memset(&decoded, 0xEE, sizeof(decoded));
         MSG_ReadDeltaEntity(&msg, &from, &decoded, number);
 
-        if (std::memcmp(&decoded, &to, sizeof(to)) != 0) {
+        const entityState_t expected = AfterRead(to);
+        if (std::memcmp(&decoded, &expected, sizeof(expected)) != 0) {
             XCTFail("entity pair %d did not round-trip", pair);
             return;
         }
@@ -353,7 +373,8 @@ FAKK_TEST(EngineDeltaTests, testEntityRemoveAndUnchanged)
     MSG_BeginReading(&msg);
     number = MSG_ReadEntityNum(&msg);
     MSG_ReadDeltaEntity(&msg, &from, &decoded, number);
-    XCTAssertEqual(std::memcmp(&decoded, &from, sizeof(from)), 0);
+    const entityState_t expected = AfterRead(from);
+    XCTAssertEqual(std::memcmp(&decoded, &expected, sizeof(expected)), 0);
 
     // No change without force writes nothing.
     MSG_Init(&msg, buffer.data(), buffer.size());
@@ -379,3 +400,42 @@ FAKK_TEST(EngineDeltaTests, testLocalFieldsAreNotSent)
     XCTAssertEqual(msg.cursize, 0u, "bone_quat, bindparent, quat and mat are local to each side");
 }
 
+// The fields FAKK2 does not send are derived on read: the cgame slerps quat
+// when an entity turns, and the renderer poses bone controllers (heads,
+// torsos, lip-sync mouths) from bone_quat. Left at zero, turning actors
+// snapped to yaw 0 and no controller reached the renderer.
+FAKK_TEST(EngineDeltaTests, testReadDerivesQuatAndBoneQuats)
+{
+    entityState_t from, to, decoded;
+    std::memset(&from, 0, sizeof(from));
+    for (int i = 0; i < NUM_BONE_CONTROLLERS; i++) {
+        from.bone_tag[i] = -1;
+    }
+    from.number = 12;
+    to          = from;
+    to.angles[YAW]               = 90.0f;
+    to.bone_tag[0]               = 7;     // tag_mouth on kerrie.tik
+    to.bone_angles[0][PITCH]     = 8.0f;  // a lip-sync level
+    to.bone_quat[0][3]           = 0.0f;  // not sent: must be rebuilt
+
+    std::vector<byte> buffer(MAX_MSGLEN);
+    msg_t             msg;
+    MSG_Init(&msg, buffer.data(), buffer.size());
+    MSG_WriteDeltaEntity(&msg, &from, &to, qtrue);
+    MSG_BeginReading(&msg);
+    const int number = MSG_ReadEntityNum(&msg);
+    MSG_ReadDeltaEntity(&msg, &from, &decoded, number);
+
+    // yaw 90: (0, 0, -sin 45, cos 45), the game's MatToQuat of AnglesToAxis
+    XCTAssertEqualWithAccuracy(decoded.quat[2], -std::sqrt(0.5f), 1e-5f);
+    XCTAssertEqualWithAccuracy(decoded.quat[3], std::sqrt(0.5f), 1e-5f);
+    XCTAssertEqualWithAccuracy(decoded.mat[0][1], 1.0f, 1e-5f); // forward is +Y
+    float mouth[4];
+    EulerToQuat(to.bone_angles[0], mouth);
+    for (int k = 0; k < 4; k++) {
+        XCTAssertEqualWithAccuracy(decoded.bone_quat[0][k], mouth[k], 1e-6f);
+    }
+    XCTAssertGreaterThan(std::fabs(decoded.bone_quat[0][1]), 0.05f); // pitch turns about Y
+    // unused controllers hold the identity
+    XCTAssertEqualWithAccuracy(decoded.bone_quat[1][3], 1.0f, 1e-6f);
+}

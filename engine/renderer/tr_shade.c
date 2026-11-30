@@ -425,6 +425,64 @@ static void RB_FogPass( qboolean rebindIndex ) {
 
 /*
 ===============
+RB_CalcWorldDiffuseColor
+
+rgbGen lightingDiffuse on a world surface: a model the map compiler baked
+into the world ("make_static" TIKIs such as the training hall's banners)
+keeps its model shader. The world entity has no light of its own, so these
+drew black. Light the surface the way the model would have been lit: from
+the light grid at its centre, through each vertex's normal. The compiler's
+vertex colours are the fallback where the grid has nothing (they are black
+wherever a vertex touches a wall, so they are not used first).
+===============
+*/
+static void RB_CalcWorldDiffuseColor( color4ub_t *dest )
+{
+	vec3_t	mins, maxs, centre, ambient, directed, dir;
+	float	incoming;
+	int		i, c, v;
+
+	ClearBounds( mins, maxs );
+	for ( i = 0; i < tess.numVertexes; i++ ) {
+		AddPointToBounds( tess.xyz[i], mins, maxs );
+	}
+	VectorAdd( mins, maxs, centre );
+	VectorScale( centre, 0.5f, centre );
+
+	if ( !tr.world || !R_LightForPoint( centre, ambient, directed, dir )
+		|| ( VectorLength( ambient ) + VectorLength( directed ) ) <= 0.0f ) {
+		for ( i = 0; i < tess.numVertexes; i++ ) {
+			for ( c = 0; c < 3; c++ ) {
+				dest[i].rgba[c] = tess.vertexColors[i].rgba[c] * tr.identityLight;
+			}
+			dest[i].rgba[3] = tess.vertexColors[i].rgba[3];
+		}
+		return;
+	}
+	// as R_SetupEntityLighting: a minimum add, ambient clamped
+	for ( c = 0; c < 3; c++ ) {
+		ambient[c] += tr.identityLight * 32;
+		if ( ambient[c] > tr.identityLightByte ) {
+			ambient[c] = tr.identityLightByte;
+		}
+	}
+	VectorNormalize( dir );
+	for ( i = 0; i < tess.numVertexes; i++ ) {
+		// cull none: a two-sided cloth is lit on whichever side faces the light
+		incoming = DotProduct( tess.normal[i], dir );
+		if ( incoming < 0 ) {
+			incoming = -incoming;
+		}
+		for ( c = 0; c < 3; c++ ) {
+			v = myftol( ambient[c] + incoming * directed[c] );
+			dest[i].rgba[c] = v > 255 ? 255 : v;
+		}
+		dest[i].rgba[3] = 255;
+	}
+}
+
+/*
+===============
 R_ComputeColors
 ===============
 */
@@ -448,6 +506,10 @@ void R_ComputeColors( const int b, color4ub_t *dest, const shaderStage_t *pStage
 			Com_Memset( dest, tr.identityLightByte, tess.numVertexes * 4 );
 			break;
 		case CGEN_LIGHTING_DIFFUSE:
+			if ( backEnd.currentEntity == &tr.worldEntity ) {
+				RB_CalcWorldDiffuseColor( dest );
+				break;
+			}
 			RB_CalcDiffuseColor( ( unsigned char * ) dest );
 			break;
 		case CGEN_LIGHTING_SPHERICAL:

@@ -107,6 +107,8 @@ static struct {
 
 	// render targets
 	id<MTLTexture>				color, depth, capture;
+	id<MTLTexture>				colorMS;		// r_ext_multisample: the scene renders here and resolves into color
+	NSUInteger					samples;		// 1 without multisampling
 	int							width, height;
 
 	// per frame
@@ -836,6 +838,7 @@ static void mtl_create_pipeline( const rbPipelineDef_t *def, mtlPipeline_t *out 
 	pd.fragmentFunction = mtl_function( *fs_module, frag_spec_data, 11, specIsFloat );
 	pd.vertexDescriptor = mtl_vd;
 	pd.colorAttachments[0].pixelFormat = MTLPixelFormatRGBA8Unorm;
+	pd.rasterSampleCount = mtl.samples > 1 ? mtl.samples : 1;
 	pd.depthAttachmentPixelFormat = MTLPixelFormatDepth32Float_Stencil8;
 	pd.stencilAttachmentPixelFormat = MTLPixelFormatDepth32Float_Stencil8;
 	if ( def->primitives == LINE_LIST ) {
@@ -939,12 +942,43 @@ static id<MTLTexture> mtl_target( MTLPixelFormat format, int width, int height, 
 
 // The offscreen colour and depth targets and the capture target, at the
 // drawable's size.
+// The sample count r_ext_multisample asks for (2, 4 or 8), rounded down to
+// one the device supports; 1 without multisampling.
+static NSUInteger mtl_sample_count( void )
+{
+	NSUInteger want = r_ext_multisample->integer >= 8 ? 8 : r_ext_multisample->integer >= 4 ? 4 : r_ext_multisample->integer >= 2 ? 2 : 1;
+	while ( want > 1 && ![mtl.device supportsTextureSampleCount:want] ) {
+		want /= 2;
+	}
+	return want;
+}
+
+static id<MTLTexture> mtl_target_ms( MTLPixelFormat format, int width, int height, NSUInteger samples )
+{
+	MTLTextureDescriptor *td = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:format
+		width:(NSUInteger)width height:(NSUInteger)height mipmapped:NO];
+	td.textureType = MTLTextureType2DMultisample;
+	td.sampleCount = samples;
+	td.usage = MTLTextureUsageRenderTarget;
+	td.storageMode = MTLStorageModePrivate;
+	return [mtl.device newTextureWithDescriptor:td];
+}
+
 static void mtl_create_targets( int width, int height )
 {
 	mtl.width = width;
 	mtl.height = height;
+	mtl.samples = mtl_sample_count();
 	mtl.color = mtl_target( MTLPixelFormatRGBA8Unorm, width, height, MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead );
-	mtl.depth = mtl_target( MTLPixelFormatDepth32Float_Stencil8, width, height, MTLTextureUsageRenderTarget );
+	if ( mtl.samples > 1 ) {
+		// multisampled scene targets; every pass resolves into color, which
+		// the gamma and capture passes read as before
+		mtl.colorMS = mtl_target_ms( MTLPixelFormatRGBA8Unorm, width, height, mtl.samples );
+		mtl.depth = mtl_target_ms( MTLPixelFormatDepth32Float_Stencil8, width, height, mtl.samples );
+	} else {
+		mtl.colorMS = nil;
+		mtl.depth = mtl_target( MTLPixelFormatDepth32Float_Stencil8, width, height, MTLTextureUsageRenderTarget );
+	}
 	mtl.capture = mtl_target( MTLPixelFormatRGBA8Unorm, width, height, MTLTextureUsageRenderTarget );
 	rbs.captureActive = qtrue;
 }
@@ -994,6 +1028,7 @@ static void mtl_reset_state( void )
 	mtl.vbo = nil;
 	mtl.indexBuffer = nil;
 	mtl.color = mtl.depth = mtl.capture = mtl.white = nil;
+	mtl.colorMS = nil;
 	mtl.gammaPipeline = mtl.capturePipeline = nil;
 	mtl.clampSampler = nil;
 	mtl.linearSampler = nil;
@@ -1138,6 +1173,7 @@ static void mtl_shutdown( refShutdownCode_t code )
 	mtl.cmd = nil;
 	mtl.enc = nil;
 	mtl.color = mtl.depth = mtl.capture = nil;
+	mtl.colorMS = nil;
 	mtl.white = nil;
 	mtl.vbo = nil;
 	for ( i = 0; i < MTL_FRAMES_IN_FLIGHT; i++ ) {
@@ -1165,7 +1201,8 @@ static void mtl_queue_wait_idle( void )
 static void mtl_info( void )
 {
 	ri.Printf( PRINT_ALL, " Metal device: %s\n", mtl.device.name.UTF8String );
-	ri.Printf( PRINT_ALL, " targets: %dx%d RGBA8 + Depth32Float_Stencil8, drawable BGRA8\n", mtl.width, mtl.height );
+	ri.Printf( PRINT_ALL, " targets: %dx%d RGBA8 + Depth32Float_Stencil8, drawable BGRA8, %d sample%s\n", mtl.width, mtl.height,
+		(int)mtl.samples, mtl.samples > 1 ? "s" : "" );
 	ri.Printf( PRINT_ALL, "pipeline handles: %i\n", mtl.pipelineCount );
 	ri.Printf( PRINT_ALL, "pipeline descriptors: %i, base: %i\n", rbs.pipelines_count, rbs.pipelines_world_base );
 }
@@ -1180,9 +1217,17 @@ static void mtl_begin_pass( qboolean clearColor, const float *color, qboolean cl
 		[mtl.enc endEncoding];
 		mtl.enc = nil;
 	}
-	rp.colorAttachments[0].texture = mtl.color;
+	if ( mtl.colorMS ) {
+		// the samples are kept for a later pass of the frame to load, and
+		// resolved into color each time
+		rp.colorAttachments[0].texture = mtl.colorMS;
+		rp.colorAttachments[0].resolveTexture = mtl.color;
+		rp.colorAttachments[0].storeAction = MTLStoreActionStoreAndMultisampleResolve;
+	} else {
+		rp.colorAttachments[0].texture = mtl.color;
+		rp.colorAttachments[0].storeAction = MTLStoreActionStore;
+	}
 	rp.colorAttachments[0].loadAction = clearColor ? MTLLoadActionClear : MTLLoadActionLoad;
-	rp.colorAttachments[0].storeAction = MTLStoreActionStore;
 	if ( color ) {
 		rp.colorAttachments[0].clearColor = MTLClearColorMake( color[0], color[1], color[2], color[3] );
 	}

@@ -965,13 +965,15 @@ FAKK_TEST(ClientTests, testMenuNavigationPlaysItsSounds)
 
 // T7.9: changing the output device mid-game neither crashes nor goes silent.
 // A first run lists the devices; a second plays homes1, moves to another
-// device, then back to the system default, and the music plays on.
+// device, then back to the system default, and the music plays on. It
+// exercises OpenAL Soft's device switching, so it pins that back end (PHASE,
+// the macOS default, always follows the system output).
 FAKK_TEST(ClientTests, testOutputDeviceChangeMidGame)
 {
     FAKK_REQUIRE_OPENFAKK2();
     FAKK_REQUIRE_RETAIL_DATA(dataDir);
     const Game list = RunScript(dataDir, "t7-devices", 1280, 720, {"after 1000 snd_devices", "after 1200 quit"}, "",
-                                nullptr, {"+set", "s_volume", "0"});
+                                nullptr, {"+set", "s_volume", "0", "+set", "s_backend", "openal"});
     std::vector<std::string> devices;
     bool                     inList = false;
     std::string              current;
@@ -1001,7 +1003,8 @@ FAKK_TEST(ClientTests, testOutputDeviceChangeMidGame)
                                             "after 6500 set s_device \"\"",
                                             "after 9000 snd_voices",
                                             "after 9500 quit"};
-    const Game game = RunScript(dataDir, "t7-switch", 1280, 720, lines, "homes1", nullptr, {"+set", "s_volume", "0.2"});
+    const Game game = RunScript(dataDir, "t7-switch", 1280, 720, lines, "homes1", nullptr,
+                                {"+set", "s_volume", "0.2", "+set", "s_backend", "openal"});
     XCTAssertTrue(game.log.find("Sound: now on " + other) != std::string::npos, "moved to %s", other.c_str());
     // the music's voice, and how far into its song it is, at each listing
     std::vector<double> musicTimes;

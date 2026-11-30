@@ -50,14 +50,6 @@ int Clamp(int v, int lo, int hi)
     return v < lo ? lo : (v > hi ? hi : v);
 }
 
-void QuatMultiply(const float a[4], const float b[4], float out[4])
-{
-    out[0] = a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1];
-    out[1] = a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0];
-    out[2] = a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3];
-    out[3] = a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2];
-}
-
 // One channel (legs or torso) of a refEntity's animation state, as the
 // server's tag code builds it (engine/fakkcompat/fc_tiki.cpp, Channel), with
 // the frame lerp the server does not need.
@@ -66,13 +58,7 @@ bool Sample(const rtiki_s &m, int anim, int frame, int oldframe, float backlerp,
     if (anim < 0 || size_t(anim) >= m.t.anims.size() || !m.t.anims[size_t(anim)].ska) {
         return false;
     }
-    const fakk::SkaAnim *ska = m.t.anims[size_t(anim)].ska.get();
-    const int            n   = int(ska->frames.size());
-    const float          f   = float(Clamp(frame, 0, n - 1));
-    const float          o   = float(Clamp(oldframe, 0, n - 1));
-    out.anim                 = ska;
-    out.time                 = (f + (o - f) * backlerp) * ska->frameTime;
-    out.loop                 = false;
+    out = fakk::SampleBetweenFrames(m.t.anims[size_t(anim)].ska.get(), frame, oldframe, backlerp);
     return true;
 }
 
@@ -119,20 +105,20 @@ const std::vector<fakk::BoneTransform> *Pose(const rtiki_s &m, const rtikiPose_t
     if (!fakk::EvaluateLocalPose(m.t.skb, in, local, &error)) {
         return nullptr;
     }
-    // Bone controllers turn a bone in its own frame, after the animation.
+    // Bone controllers (heads, torsos, lip-sync mouths) turn a bone's
+    // model-space axes once its parent is posed (fakk::ComposePose).
+    std::vector<fakk::BoneController> controllers;
     for (int c = 0; c < RT_NUM_BONE_CONTROLLERS; c++) {
         const int bone = p.boneTag[c];
         if (bone < 0 || size_t(bone) >= local.size()) {
             continue;
         }
-        float q[4];
-        QuatMultiply(local[size_t(bone)].quat, p.boneQuat[c], q);
-        const float len = std::sqrt(q[0] * q[0] + q[1] * q[1] + q[2] * q[2] + q[3] * q[3]);
-        if (len > 0) {
-            for (int k = 0; k < 4; k++) {
-                local[size_t(bone)].quat[k] = q[k] / len;
-            }
+        fakk::BoneController bc;
+        bc.bone = bone;
+        for (int k = 0; k < 4; k++) {
+            bc.quat[k] = p.boneQuat[c][k];
         }
+        controllers.push_back(bc);
     }
     // poses are only reused within a scene; drop old ones rather than keep
     // one for every animated entity of every frame drawn
@@ -141,7 +127,7 @@ const std::vector<fakk::BoneTransform> *Pose(const rtiki_s &m, const rtikiPose_t
     }
     PoseEntry &e = g_poses[key];
     e.model      = &m;
-    fakk::ComposePose(m.t.skb, local, e.bones);
+    fakk::ComposePose(m.t.skb, local, controllers, e.bones);
     return &e.bones;
 }
 

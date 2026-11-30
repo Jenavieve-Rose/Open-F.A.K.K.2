@@ -333,6 +333,32 @@ void QuatToAxis(const float q[4], float axis[3][3])
     axis[2][2] = 1 - 2 * (x * x + y * y);
 }
 
+AnimSample SampleBetweenFrames(const SkaAnim *anim, int frame, int oldframe, float backlerp)
+{
+    AnimSample out;
+    out.anim = anim;
+    out.loop = false;
+    if (anim == nullptr || anim->frames.empty()) {
+        return out;
+    }
+    const int n = static_cast<int>(anim->frames.size());
+    const int f = frame < 0 ? 0 : (frame >= n ? n - 1 : frame);
+    const int o = oldframe < 0 ? 0 : (oldframe >= n ? n - 1 : oldframe);
+    const float t = 1.0f - (backlerp < 0 ? 0 : (backlerp > 1 ? 1 : backlerp)); // 0 at oldframe
+    float pos = static_cast<float>(f);
+    if (f == o + 1 || f == o - 1) {
+        pos = static_cast<float>(o) + static_cast<float>(f - o) * t;
+    } else if (n > 1 && o == n - 1 && f == 0) {
+        pos      = static_cast<float>(o) + t; // past the last frame, wrapping to the first
+        out.loop = true;
+    } else if (n > 1 && o == 0 && f == n - 1) {
+        pos      = static_cast<float>(n) - t; // before the first frame, wrapping to the last
+        out.loop = true;
+    }
+    out.time = pos * anim->frameTime;
+    return out;
+}
+
 bool SampleAnim(const AnimSample &sample, std::vector<BonePose> &out)
 {
     const SkaAnim *anim = sample.anim;
@@ -379,7 +405,34 @@ void BlendPoses(const std::vector<BonePose> &a, const std::vector<BonePose> &b, 
 
 void ComposePose(const SkbModel &model, const std::vector<BonePose> &local, std::vector<BoneTransform> &out)
 {
+    ComposePose(model, local, {}, out);
+}
+
+void ComposePose(const SkbModel &model, const std::vector<BonePose> &local,
+                 const std::vector<BoneController> &controllers, std::vector<BoneTransform> &out)
+{
     out.assign(model.bones.size(), BoneTransform());
+    auto applyControllers = [&](size_t i) {
+        for (const BoneController &c : controllers) {
+            if (c.bone != static_cast<int32_t>(i)) {
+                continue;
+            }
+            float m[3][3];
+            QuatToAxis(c.quat, m);
+            float a[3][3];
+            for (int r = 0; r < 3; ++r) {
+                for (int k = 0; k < 3; ++k) {
+                    a[r][k] = out[i].axis[r][k];
+                }
+            }
+            // each axis (a row) times the controller's matrix
+            for (int r = 0; r < 3; ++r) {
+                for (int k = 0; k < 3; ++k) {
+                    out[i].axis[r][k] = a[r][0] * m[0][k] + a[r][1] * m[1][k] + a[r][2] * m[2][k];
+                }
+            }
+        }
+    };
     for (size_t i = 0; i < model.bones.size() && i < local.size(); ++i) {
         float axis[3][3];
         QuatToAxis(local[i].quat, axis);
@@ -391,6 +444,7 @@ void ComposePose(const SkbModel &model, const std::vector<BonePose> &local, std:
                 }
                 out[i].origin[r] = local[i].offset[r];
             }
+            applyControllers(i);
             continue;
         }
         const BoneTransform &p = out[static_cast<size_t>(parent)];
@@ -404,6 +458,7 @@ void ComposePose(const SkbModel &model, const std::vector<BonePose> &local, std:
             out[i].origin[c] = p.origin[c] + local[i].offset[0] * p.axis[0][c] + local[i].offset[1] * p.axis[1][c]
                              + local[i].offset[2] * p.axis[2][c];
         }
+        applyControllers(i);
     }
 }
 

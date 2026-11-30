@@ -205,15 +205,6 @@ float ModelScale( const Model &m )
     return m.def.scale;
 }
 
-void QuatMultiply( const float a[ 4 ], const float b[ 4 ], float out[ 4 ] )
-{
-    // Hamilton product a * b, quaternions as x, y, z, w
-    out[ 0 ] = a[ 3 ] * b[ 0 ] + a[ 0 ] * b[ 3 ] + a[ 1 ] * b[ 2 ] - a[ 2 ] * b[ 1 ];
-    out[ 1 ] = a[ 3 ] * b[ 1 ] - a[ 0 ] * b[ 2 ] + a[ 1 ] * b[ 3 ] + a[ 2 ] * b[ 0 ];
-    out[ 2 ] = a[ 3 ] * b[ 2 ] + a[ 0 ] * b[ 1 ] - a[ 1 ] * b[ 0 ] + a[ 2 ] * b[ 3 ];
-    out[ 3 ] = a[ 3 ] * b[ 3 ] - a[ 0 ] * b[ 0 ] - a[ 1 ] * b[ 1 ] - a[ 2 ] * b[ 2 ];
-}
-
 orientation_t Identity()
 {
     orientation_t o;
@@ -240,8 +231,9 @@ fakk::AnimChannel Channel( const Model &m, int anim, int frame, int fromAnim, in
         return true;
     };
     sample( anim, frame, ch.to );
-    if ( lerp < 1.0f && sample( fromAnim, fromFrame, ch.from ) ) {
-        ch.blend = lerp < 0 ? 0 : lerp;
+    // lerp < 0 is the cgame's "no cross-blend" (cg_modelanim.c)
+    if ( lerp >= 0.0f && lerp < 1.0f && sample( fromAnim, fromFrame, ch.from ) ) {
+        ch.blend = lerp;
     } else {
         ch.from  = fakk::AnimSample();
         ch.blend = 1;
@@ -262,25 +254,25 @@ orientation_t SkeletalTag( const Model &m, int tag, float scale, const int *bone
         Com_DPrintf( "TIKI: %s: %s\n", m.name.c_str(), error.c_str() );
         return o;
     }
-    // Bone controllers turn a bone in its own frame, after the animation.
+    // Bone controllers turn a bone's model-space axes once its parent is
+    // posed, as the renderer draws them (fakk::ComposePose).
+    std::vector<fakk::BoneController> controllers;
     if ( boneTag && boneQuat ) {
         for ( int c = 0; c < NUM_BONE_CONTROLLERS; c++ ) {
             const int bone = boneTag[ c ];
             if ( bone < 0 || size_t( bone ) >= local.size() ) {
                 continue;
             }
-            float q[ 4 ];
-            QuatMultiply( local[ size_t( bone ) ].quat, boneQuat[ c ], q );
-            const float len = std::sqrt( q[ 0 ] * q[ 0 ] + q[ 1 ] * q[ 1 ] + q[ 2 ] * q[ 2 ] + q[ 3 ] * q[ 3 ] );
-            if ( len > 0 ) {
-                for ( int k = 0; k < 4; k++ ) {
-                    local[ size_t( bone ) ].quat[ k ] = q[ k ] / len;
-                }
+            fakk::BoneController bc;
+            bc.bone = bone;
+            for ( int k = 0; k < 4; k++ ) {
+                bc.quat[ k ] = boneQuat[ c ][ k ];
             }
+            controllers.push_back( bc );
         }
     }
     std::vector<fakk::BoneTransform> pose;
-    fakk::ComposePose( m.skb, local, pose );
+    fakk::ComposePose( m.skb, local, controllers, pose );
     if ( tag < 0 || size_t( tag ) >= pose.size() ) {
         return o;
     }
@@ -901,13 +893,7 @@ bool LerpedSample( const Model &m, int anim, int frame, int oldframe, float back
     if ( anim < 0 || size_t( anim ) >= m.anims.size() || !m.anims[ size_t( anim ) ].ska ) {
         return false;
     }
-    const fakk::SkaAnim *ska = m.anims[ size_t( anim ) ].ska.get();
-    const int            n   = int( ska->frames.size() );
-    const float          f   = float( frame < 0 ? 0 : ( frame >= n ? n - 1 : frame ) );
-    const float          o   = float( oldframe < 0 ? 0 : ( oldframe >= n ? n - 1 : oldframe ) );
-    out.anim                 = ska;
-    out.time                 = ( f + ( o - f ) * backlerp ) * ska->frameTime;
-    out.loop                 = false;
+    out = fakk::SampleBetweenFrames( m.anims[ size_t( anim ) ].ska.get(), frame, oldframe, backlerp );
     return true;
 }
 

@@ -1252,8 +1252,28 @@ Starts the renderer on the back end r_renderer names ("vulkan", or "metal"
 on macOS), opening the window.
 ============
 */
+/*
+============
+CL_RegisterRendererCvar
+
+r_renderer, registered again at each renderer start so a back end picked in
+the menus (latched) takes effect at vid_restart. Metal is the macOS default
+(Vulkan runs there through MoltenVK); elsewhere Vulkan is the only back end.
+============
+*/
+static void CL_RegisterRendererCvar( void ) {
+#ifdef __APPLE__
+	cl_renderer = Cvar_Get( "r_renderer", "metal", CVAR_ARCHIVE | CVAR_LATCH );
+#else
+	cl_renderer = Cvar_Get( "r_renderer", "vulkan", CVAR_ARCHIVE | CVAR_LATCH );
+#endif
+}
+
 void CL_InitRef( void ) {
-	const rbKind_t kind = CLR_KindForName( cl_renderer->string );
+	rbKind_t kind;
+
+	CL_RegisterRendererCvar();
+	kind = CLR_KindForName( cl_renderer->string );
 
 	Com_Printf( "----- Initializing Renderer ----\n" );
 
@@ -1350,7 +1370,7 @@ void CL_Init( void ) {
 	cl_showMouseRate = Cvar_Get( "cl_showmouserate", "0", 0 );
 
 	cl_r_fullscreen = Cvar_Get( "r_fullscreen", "0", CVAR_ARCHIVE );
-	cl_renderer = Cvar_Get( "r_renderer", "vulkan", CVAR_ARCHIVE | CVAR_LATCH );
+	CL_RegisterRendererCvar();
 
 	m_pitch = Cvar_Get( "m_pitch", "0.022", CVAR_ARCHIVE );
 	m_yaw = Cvar_Get( "m_yaw", "0.022", CVAR_ARCHIVE );

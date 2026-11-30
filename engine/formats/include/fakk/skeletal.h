@@ -135,6 +135,12 @@ struct PoseInput {
     AnimChannel torso;
 };
 
+// The sample a refEntity's frame pair shows: backlerp 1 is oldframe, 0 is
+// frame. Only neighbouring frames lerp (the cgame steps one frame at a time,
+// forwards or, for delta-driven animations, backwards), including the wrap
+// between the last frame and the first; any other jump shows frame.
+AnimSample SampleBetweenFrames(const SkaAnim *anim, int frame, int oldframe, float backlerp);
+
 // Samples an animation's local bone poses at a time, interpolating between
 // frames (normalised quaternion lerp along the shorter arc, linear offset).
 bool SampleAnim(const AnimSample &sample, std::vector<BonePose> &out);
@@ -145,6 +151,20 @@ void BlendPoses(const std::vector<BonePose> &a, const std::vector<BonePose> &b, 
 // Local poses to model-space transforms, root first (parents precede children
 // in every retail skeleton; the loader enforces it).
 void ComposePose(const SkbModel &model, const std::vector<BonePose> &local, std::vector<BoneTransform> &out);
+
+// A bone controller (entityState_t bone_tag/bone_quat): the game turns a bone
+// by a rotation given as a quaternion of its Euler angles (EulerToQuat).
+struct BoneController {
+    int32_t bone    = -1;
+    float   quat[4] = {0, 0, 0, 1}; // x, y, z, w
+};
+
+// ComposePose with controllers. A controller turns the bone's model-space
+// axes about its pivot (axes times the controller's matrix, the way Ritual's
+// skeletor applies m_controller), after its parent is composed; the bone's
+// children follow it. Several controllers on one bone apply in order.
+void ComposePose(const SkbModel &model, const std::vector<BonePose> &local,
+                 const std::vector<BoneController> &controllers, std::vector<BoneTransform> &out);
 
 // Legs, torso and cross-blend as local (parent-relative) bone poses, before
 // ComposePose: the engine applies bone controllers in between (phase 4).

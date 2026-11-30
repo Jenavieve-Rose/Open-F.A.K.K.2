@@ -1206,11 +1206,26 @@ void MSG_ReadDeltaEntity( msg_t *msg, entityState_t *from, entityState_t *to, in
 	to->number = number;
 
 	// check for no delta
-	if ( MSG_ReadBits( msg, 1 ) == 0 ) {
-		return;
+	if ( MSG_ReadBits( msg, 1 ) == 1 ) {
+		MSG_ReadFieldList( msg, entityStateFields, numEntityStateFields, to, "MSG_ReadDeltaEntity" );
 	}
 
-	MSG_ReadFieldList( msg, entityStateFields, numEntityStateFields, to, "MSG_ReadDeltaEntity" );
+	// The fields FAKK2 does not send are derived from the ones it does, as
+	// Ritual's client did (openmohaa's MSG_ReadDeltaEntity keeps the same
+	// step): the cgame slerps quat between snapshots when an entity turns,
+	// and poses bone controllers (heads, torsos, lip-sync mouths) from
+	// bone_quat. Left unset they were zero: turning actors snapped to yaw 0
+	// and no controller ever reached the renderer.
+	EulerToQuat( to->angles, to->quat );
+	AnglesToAxis( to->angles, to->mat );
+	for ( int i = 0; i < NUM_BONE_CONTROLLERS; i++ ) {
+		if ( to->bone_tag[i] >= 0 ) {
+			EulerToQuat( to->bone_angles[i], to->bone_quat[i] );
+		} else {
+			to->bone_quat[i][0] = to->bone_quat[i][1] = to->bone_quat[i][2] = 0;
+			to->bone_quat[i][3] = 1;
+		}
+	}
 }
 
 /*

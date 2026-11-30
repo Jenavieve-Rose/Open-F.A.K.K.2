@@ -91,6 +91,10 @@ Phase 5 changed no Ritual code. Ritual's renderer was never released: the new on
 | Gamma (`r_gamma`) | The display's gamma ramp, set by the game | Applied by the last pass's shader; the display's ramp is never touched | Changing the system gamma ramp is not allowed for a windowed app on macOS, and a crash would leave it changed. Overbright and the other renderer defaults are FAKK2's own, read from `fakk2.exe`'s `Cvar_Get` calls: `r_overBrightBits 0` (Quake3e: 1), `r_mapOverBrightBits 2`, `r_ambientScale 0.5` (Quake3e: 0.6) |
 | Bloom and the screen map (`r_bloom`, the screen-map stage) | Not in FAKK2 | Quake3e's, on Vulkan only; off by default | FAKK2's shaders do not use them |
 | Flare surfaces (`r_flares`) on Metal | — | Always drawn at full brightness; Vulkan tests their visibility on the GPU (Quake3e's dot pipeline) | The Metal back end has no storage-buffer readback. No content is affected: none of the 49 retail and 32 example maps has a flare surface |
+| Renderer back end (`r_renderer`, latched) | OpenGL | `metal` by default on macOS, `vulkan` elsewhere; the Video/Audio menu switches it and `vid_restart` applies it | Metal is native on Apple's GPUs; MoltenVK is kept as the alternative |
+| Anti-aliasing (`r_ext_multisample`) | The driver's setting | 0 (off), 2, 4 or 8 samples, offered in the Video/Audio menu; Metal resolves the scene into the frame (sample counts the GPU lacks fall back) | — |
+| Anisotropic filtering (`r_ext_texture_filter_anisotropic`, `r_ext_max_anisotropy`) | The driver's setting | On at 8×; Advanced Options offers Off, 2×, 4×, 8×, 16× | — |
+| Models baked into the world (`make_static` TIKIs, such as the training hall's banners) | Lit; how is not known | Shader stages with `rgbGen lightingDiffuse` on world surfaces take the light grid's light at the surface's centre, with a floor of ambient, both faces lit (`tr_shade.c`) | The world entity has no light, so they drew black |
 
 
 ## Client and interface (phase 6)
@@ -108,6 +112,8 @@ Phase 6 changed Ritual's code only where the sanitizers found undefined behaviou
 | Inventory and HUD | Not documented; behaviour from the executable's strings and the data | Number keys open a column and step through it, the attack buttons equip the highlighted item (right hand, left hand, two-handed), the inventory closes after equipping from a number key and when a full-screen menu opens; HUD models take `hudangles` and bob or spin by `hudangledeltas` | openmohaa's `FakkInventory` with its bugs fixed (`docs/audit-phase6.md`, Findings) |
 | Full screen | Exclusive full screen at `r_mode`'s size | The desktop's full screen, borderless (SDL 3); Alt+Enter and the video menu remake the window | macOS has no exclusive full-screen mode for this kind of app |
 | Prediction | The same game code | Unchanged: Ritual's server sets the player's speed from the animation state machine each think, so pressing or releasing a movement key can miss by a few units for a snapshot | Measured in T6.3; the engine does not change it |
+| Option menus | Colour depth, texture bits, OpenGL driver, 3dfx and Miles settings (`ui/options.urc`, `ui/advancedoptions.urc`) | Edited as they load (`cl_uimenupatch.cpp`): the renderer (Metal on macOS, Vulkan), anti-aliasing and the sound back end (PHASE on macOS, OpenAL Soft) take the colour depth, texture bits and Miles driver rows; anisotropic filtering takes the OpenGL driver's; the extension, 8-bit sound and GL fog rows go; the texture filter reads Bilinear/Trilinear | The retail settings have no meaning on today's drivers; editing the text keeps Ritual's and the fan patch's menu files unchanged |
+| Animation between frames | Not documented | A frame pair lerps between neighbouring frames, including the wrap from the last to the first; any other jump shows the new frame (`SampleBetweenFrames`) | Lerping across a restart swept through the whole animation |
 
 ## Sound (phase 7)
 
@@ -126,4 +132,5 @@ Phase 7 changed none of Ritual's code. FAKK2 played sound through the Miles Soun
 | MP3 decoding | Miles' decoder | minimp3 (chunk 2.8), whole for sounds and a piece at a time for music (`fakk::SoundStream`); the design doc named libmad | minimp3 is CC0 and was already the project's decoder |
 | Pause | Not documented | The game's pause holds the world's sounds; the interface's sounds and the music go on | — |
 | Output device | The one Miles opened at start | `s_device` names one (`snd_devices` lists them); empty follows the system's default, also when it changes or a device is unplugged. PHASE always follows the system's output | — |
+| Back end (`s_backend`, latched) | Miles | `phase` by default on macOS, `openal` elsewhere; the Video/Audio menu switches it and `snd_restart` applies it | PHASE is Apple's spatial audio engine |
 | Interface sounds | Not documented | On the menu channel at the listener: one at a time (a new hover line stops the last), never paused | — |
