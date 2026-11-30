@@ -18,6 +18,7 @@
 #include "fakk/gamedata.h"
 
 #include <algorithm>
+#include <sys/resource.h>
 #include <chrono>
 #include <thread>
 #include <cmath>
@@ -1036,6 +1037,371 @@ FAKK_TEST(SoundTests, testPhaseOutputChangeKeepsPlaying)
         live += info.active && info.loop && info.time > 1.0;
     }
     XCTAssertEqual(live, 1, "the loop played on through both changes");
+}
+
+// --- T7.14: PHASE's geometric acoustics --------------------------------------
+//
+// PHASE renders only to a device and reports nothing of what it hears, so
+// the occlusion is read back from PHASE's own scene: the occluders in it,
+// their world transforms, the listener's and the source's (S_OcclusionReadBack).
+// The game's own collision model picks a sound behind a wall and one in the
+// open; PHASE's scene must put walls between the listener and the first only.
+
+namespace {
+
+// "origin" of the level's first info_player_start, from the clip model's entities.
+bool PlayerStart(vec3_t out)
+{
+    const std::string ents = CM_EntityString();
+    const size_t      at   = ents.find("\"info_player_start\"");
+    if (at == std::string::npos) {
+        return false;
+    }
+    const size_t open = ents.rfind('{', at), close = ents.find('}', at);
+    const std::string block = ents.substr(open, close - open);
+    const size_t o = block.find("\"origin\"");
+    return o != std::string::npos &&
+           std::sscanf(block.c_str() + o + 8, " \"%f %f %f\"", &out[0], &out[1], &out[2]) == 3;
+}
+
+bool Clear(const vec3_t a, const vec3_t b)
+{
+    trace_t      t;
+    const vec3_t zero = {0, 0, 0};
+    CM_BoxTrace(&t, a, b, zero, zero, 0, CONTENTS_SOLID, 0);
+    return t.fraction >= 1.0f && !t.startsolid;
+}
+
+// The voice playing nearest `at`.
+int VoiceAt(const vec3_t at)
+{
+    int   best = -1;
+    float bestD = 1e9f;
+    for (int v = 0; v < S_VoiceCount(); v++) {
+        float origin[3], gain, distance;
+        int   state, relative;
+        if (S_CoreVoiceState(v, origin, &gain, &distance, &state, &relative) && !relative) {
+            const float d = std::fabs(origin[0] - at[0]) + std::fabs(origin[1] - at[1]) + std::fabs(origin[2] - at[2]);
+            if (d < bestD) {
+                bestD = d;
+                best  = v;
+            }
+        }
+    }
+    return bestD < 1 ? best : -1;
+}
+
+// On the loaded level: the listener's ear at the player start, a point in
+// the open and one behind a wall, 256 to 1536 units away (collision model).
+bool PickScene(vec3_t ear, vec3_t open, vec3_t walled)
+{
+    if (!PlayerStart(ear)) {
+        return false;
+    }
+    ear[2] += 48; // eye height
+    if (CM_PointContents(ear, 0) & CONTENTS_SOLID) {
+        return false;
+    }
+    bool haveOpen = false, haveWalled = false;
+    for (int r = 256; r <= 1536 && !(haveOpen && haveWalled); r += 128) {
+        for (int yaw = 0; yaw < 360 && !(haveOpen && haveWalled); yaw += 15) {
+            const vec3_t at = {ear[0] + r * std::cos(yaw * float(M_PI) / 180), ear[1] + r * std::sin(yaw * float(M_PI) / 180),
+                               ear[2]};
+            if (CM_PointContents(at, 0) & (CONTENTS_SOLID | CONTENTS_WATER)) {
+                continue;
+            }
+            const bool clear = Clear(ear, at);
+            if (clear && !haveOpen) {
+                VectorCopy(at, open);
+                haveOpen = true;
+            } else if (!clear && !haveWalled) {
+                VectorCopy(at, walled);
+                haveWalled = true;
+            }
+        }
+    }
+    return haveOpen && haveWalled;
+}
+
+double CpuSeconds()
+{
+    struct rusage r {};
+    getrusage(RUSAGE_SELF, &r);
+    return double(r.ru_utime.tv_sec + r.ru_stime.tv_sec) + double(r.ru_utime.tv_usec + r.ru_stime.tv_usec) / 1e6;
+}
+
+} // namespace
+
+// s_phasegeometry 2: PHASE's own occluders
+FAKK_TEST(SoundTests, testPhaseWallsOccludeTheSoundBehindThem)
+{
+    T7_REQUIRE_PHASE(rig);
+    Cvar_Set2("s_phasegeometry", "2", qtrue);
+    Cmd_ExecuteString("snd_restart");
+    XCTAssertEqual(std::string(S_BackendName()), std::string("phase"));
+    int checksum = 0;
+    CM_LoadMap("maps/homes1.bsp", qfalse, &checksum);
+    S_LoadLevelGeometry("maps/homes1.bsp");
+
+    vec3_t ear, open, walled;
+    XCTAssertTrue(PickScene(ear, open, walled), "homes1 has a sound in the open and one behind a wall");
+
+    const sfxHandle_t loop = S_RegisterSound(kPulse);
+    auto frame = [&](int ms) {
+        for (int t = 0; t < ms; t += kStepMs) {
+            S_ClearLoopingSounds();
+            const vec3_t vel = {0, 0, 0};
+            S_AddLoopingSound(open, vel, loop, 1.0f, 100);
+            S_AddLoopingSound(walled, vel, loop, 1.0f, 100);
+            vec3_t axis[3] = {{1, 0, 0}, {0, 1, 0}, {0, 0, 1}};
+            S_Respatialize(0, ear, axis);
+            rig.runRealTime(kStepMs);
+        }
+    };
+    frame(300);
+    sndOcclusionReadBack_t inOpen{}, behind{};
+    XCTAssertTrue(S_OcclusionReadBack(VoiceAt(open), &inOpen), "the open sound has a PHASE source");
+    XCTAssertTrue(S_OcclusionReadBack(VoiceAt(walled), &behind), "the walled sound has a PHASE source");
+    std::printf("T7.14: homes1 in PHASE: %d occluders, %d triangles, %d scene objects; listener (%.0f %.0f %.0f)\n",
+                behind.occluders, behind.triangles, behind.sceneObjects, ear[0], ear[1], ear[2]);
+    std::printf("T7.14: open sound at (%.0f %.0f %.0f): %d triangles between; walled sound at (%.0f %.0f %.0f): %d "
+                "triangles between, materials 0x%x\n",
+                open[0], open[1], open[2], inOpen.crossed, walled[0], walled[1], walled[2], behind.crossed,
+                unsigned(behind.materials));
+    XCTAssertEqual(behind.occluders, 1, "the world; no mover seen yet");
+    XCTAssertGreaterThan(behind.triangles, 5000);
+    XCTAssertEqual(inOpen.crossed, 0, "nothing between the listener and the open sound");
+    XCTAssertGreaterThan(behind.crossed, 0, "PHASE's scene has a wall between the listener and the walled sound");
+
+    // movers: a door put on the open sound's line occludes it; moved off, it does not
+    int moverCrossed = 0, mover = -1;
+    for (int n = 1; n < CM_NumInlineModels() && mover < 0; n++) {
+        vec3_t mins, maxs, centre, place, angles = {0, 90, 0};
+        CM_ModelBounds(CM_InlineModel(n), mins, maxs);
+        for (int i = 0; i < 3; i++) {
+            centre[i] = 0.5f * (mins[i] + maxs[i]);
+            place[i]  = 0.5f * (ear[i] + open[i]);
+        }
+        // rotate about the model's own origin: put its centre, turned 90
+        // degrees about z, on the midpoint
+        const vec3_t turned = {-centre[1], centre[0], centre[2]};
+        VectorSubtract(place, turned, place);
+        for (int t = 0; t < 100; t += kStepMs) {
+            S_ClearSubmodels();
+            S_AddSubmodel(n, 9999, place, angles);
+            frame(kStepMs);
+        }
+        sndOcclusionReadBack_t r{};
+        S_OcclusionReadBack(VoiceAt(open), &r);
+        if (r.crossed > 0) {
+            mover        = n;
+            moverCrossed = r.crossed;
+            XCTAssertEqual(r.occluders, 2, "the world and the mover");
+        }
+    }
+    XCTAssertGreaterThan(mover, 0, "a mover on the line occludes the open sound");
+    std::printf("T7.14: mover *%d, turned and placed on the open sound's line: %d triangles between\n", mover,
+                moverCrossed);
+    S_ClearSubmodels();
+    frame(60);
+    sndOcclusionReadBack_t gone{};
+    S_OcclusionReadBack(VoiceAt(open), &gone);
+    XCTAssertEqual(gone.occluders, 1, "a mover not in the snapshot leaves the scene");
+    XCTAssertEqual(gone.crossed, 0);
+
+    // the cost: the game thread's S_Update, and the process's CPU (PHASE's
+    // threads included), geometry on and off, twenty loops about the level
+    auto cost = [&](double *updateMs, double *cpu) {
+        const sfxHandle_t sfx = S_RegisterSound(kPulse);
+        double            spent = 0;
+        int               frames = 0;
+        const double      cpu0 = CpuSeconds();
+        const auto        wall0 = std::chrono::steady_clock::now();
+        for (int t = 0; t < 3000; t += kStepMs) {
+            S_ClearLoopingSounds();
+            for (int i = 0; i < 20; i++) {
+                const vec3_t at = {ear[0] + 600 * std::cos(i * 0.314f), ear[1] + 600 * std::sin(i * 0.314f), ear[2]};
+                const vec3_t vel = {0, 0, 0};
+                S_AddLoopingSound(at, vel, sfx, 1.0f, 100);
+            }
+            vec3_t axis[3] = {{1, 0, 0}, {0, 1, 0}, {0, 0, 1}};
+            S_Respatialize(0, ear, axis);
+            const auto a = std::chrono::steady_clock::now();
+            S_Update(kStepMs, qfalse);
+            spent += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - a).count();
+            frames++;
+            std::this_thread::sleep_for(std::chrono::milliseconds(kStepMs));
+        }
+        const double wall = std::chrono::duration<double>(std::chrono::steady_clock::now() - wall0).count();
+        *updateMs = spent / frames;
+        *cpu      = (CpuSeconds() - cpu0) / wall;
+    };
+    double onMs = 0, onCpu = 0, offMs = 0, offCpu = 0;
+    cost(&onMs, &onCpu);
+    Cvar_Set2("s_phasegeometry", "0", qtrue);
+    Cmd_ExecuteString("snd_restart");
+    sndOcclusionReadBack_t off{};
+    S_OcclusionReadBack(0, &off);
+    XCTAssertEqual(off.occluders, 0, "s_phasegeometry 0: an empty world");
+    cost(&offMs, &offCpu);
+    std::printf("T7.14: S_Update %.3f ms a frame with the walls, %.3f ms without; process CPU %.1f%% of a core "
+                "with, %.1f%% without\n",
+                onMs, offMs, onCpu * 100, offCpu * 100);
+    XCTAssertLessThan(onMs, 1.0, "the game thread's share stays under a millisecond");
+    Cvar_Set2("s_phasegeometry", "2", qtrue);
+    Cmd_ExecuteString("snd_restart");
+
+    // ten map changes: the occluders go with each level, nothing is left behind
+    int firstObjects = -1;
+    for (int change = 0; change < 10; change++) {
+        S_StopWorldSounds();
+        S_FreeLevelGeometry();
+        sndOcclusionReadBack_t freed{};
+        S_OcclusionReadBack(0, &freed);
+        XCTAssertEqual(freed.occluders, 0, "change %d: the last level's walls are gone", change);
+        const char *map = change % 2 ? "maps/cliff1.bsp" : "maps/homes1.bsp";
+        S_LoadLevelGeometry(map);
+        frame(60);
+        sndOcclusionReadBack_t now{};
+        S_OcclusionReadBack(0, &now);
+        XCTAssertEqual(now.occluders, 1, "change %d (%s)", change, map);
+        if (change == 1) {
+            firstObjects = now.sceneObjects;
+        } else if (change > 1 && change % 2) {
+            XCTAssertEqual(now.sceneObjects, firstObjects, "change %d: PHASE's scene holds no leftover", change);
+        }
+    }
+    S_FreeLevelGeometry();
+    Cvar_Set2("s_phasegeometry", "1", qtrue);
+}
+
+// s_phasegeometry 1 (the default): the collision model lowers a sound behind
+// a wall to s_occlusion, never to silence; a door does not occlude its own
+// sound; PHASE is given the lowered gain (PH_ReadBack).
+FAKK_TEST(SoundTests, testOcclusionLowersButNeverSilences)
+{
+    T7_REQUIRE_PHASE(rig);
+    Cvar_Set2("s_phasegeometry", "1", qtrue);
+    Cvar_Set("s_occlusion", "0.4");
+    Cmd_ExecuteString("snd_restart");
+    int checksum = 0;
+    CM_LoadMap("maps/homes1.bsp", qfalse, &checksum);
+    S_LoadLevelGeometry("maps/homes1.bsp");
+    vec3_t ear, open, walled;
+    XCTAssertTrue(PickScene(ear, open, walled));
+
+    const sfxHandle_t loop = S_RegisterSound(kPulse);
+    const sfxHandle_t long1 = S_RegisterSound(kQuake);
+    int  door = -1;
+    int  doorEnt = 9999;
+    vec3_t doorAt = {0, 0, 0}, doorAngles = {0, 0, 0};
+    auto frame = [&](int ms) {
+        for (int t = 0; t < ms; t += kStepMs) {
+            S_ClearLoopingSounds();
+            const vec3_t vel = {0, 0, 0};
+            S_AddLoopingSound(open, vel, loop, 1.0f, 100);
+            S_AddLoopingSound(walled, vel, loop, 1.0f, 100);
+            S_ClearSubmodels();
+            if (door > 0) {
+                S_AddSubmodel(door, doorEnt, doorAt, doorAngles);
+            }
+            vec3_t axis[3] = {{1, 0, 0}, {0, 1, 0}, {0, 0, 1}};
+            S_Respatialize(0, ear, axis);
+            rig.runRealTime(kStepMs);
+        }
+    };
+    // gain as the core gave it, and as PHASE holds it, without the distance
+    auto gains = [&](const vec3_t at, float *core, float *phase) {
+        float origin[3], gain = 0, distance = 1, back[3], backGain = 0;
+        int   state, relative, backState;
+        const int v = VoiceAt(at);
+        *core = *phase = -1;
+        if (v >= 0 && S_CoreVoiceState(v, origin, &gain, &distance, &state, &relative) &&
+            S_BackendReadBack(v, back, &backGain, &backState)) {
+            *core  = gain;
+            *phase = backGain / distance;
+        }
+    };
+    frame(400);
+    float openCore, openPhase, walledCore, walledPhase;
+    gains(open, &openCore, &openPhase);
+    gains(walled, &walledCore, &walledPhase);
+    std::printf("T7.14 traced: open sound gain %.3f (PHASE %.3f), walled %.3f (PHASE %.3f), s_occlusion 0.4\n", openCore,
+                openPhase, walledCore, walledPhase);
+    XCTAssertEqualWithAccuracy(walledPhase, walledCore, 1e-3, "PHASE is given the lowered gain");
+    XCTAssertLessThan(walledCore, openCore * 0.95f, "the walled sound is quieter");
+    XCTAssertGreaterThanOrEqual(walledCore, openCore * 0.4f - 1e-3f, "but never below s_occlusion");
+
+    Cvar_Set("s_occlusion", "0.8");
+    frame(600);
+    gains(walled, &walledCore, &walledPhase);
+    XCTAssertGreaterThanOrEqual(walledCore, openCore * 0.8f - 1e-3f, "s_occlusion changes it live");
+    std::printf("T7.14 traced: walled %.3f at s_occlusion 0.8\n", walledCore);
+    Cvar_Set("s_occlusion", "0.4");
+
+    // a door across the open sound's line occludes it, but not a sound of its own
+    for (int n = 1; n < CM_NumInlineModels() && door < 0; n++) {
+        vec3_t mins, maxs;
+        CM_ModelBounds(CM_InlineModel(n), mins, maxs);
+        if (maxs[2] - mins[2] < 64 || maxs[0] - mins[0] + maxs[1] - mins[1] < 64) {
+            continue; // too small to cover the rays
+        }
+        for (int i = 0; i < 3; i++) {
+            doorAt[i] = 0.5f * (ear[i] + open[i]) - 0.5f * (mins[i] + maxs[i]);
+        }
+        doorAt[2] = ear[2] - 0.5f * (mins[2] + maxs[2]);
+        door      = n;
+        frame(600);
+        gains(open, &openPhase, &walledPhase);
+        if (openPhase > openCore * 0.9f) {
+            door = -1; // this model does not cover the line
+        }
+    }
+    XCTAssertGreaterThan(door, 0, "a door on the open sound's line occludes it");
+    float shut;
+    gains(open, &shut, &walledPhase);
+    std::printf("T7.14 traced: door *%d across the open sound: %.3f\n", door, shut);
+    // the same door's own sound, at the open spot: not occluded by itself
+    doorEnt = 500;
+    S_StartSound(open, doorEnt, CHAN_BODY_, long1, 1.0f, 100);
+    frame(400);
+    float own = -1;
+    for (int v = 0; v < S_VoiceCount(); v++) {
+        sndVoiceInfo_t info;
+        S_VoiceInfo(v, &info);
+        float origin[3], gain, distance;
+        int   state, relative;
+        if (info.active && info.entnum == doorEnt && S_CoreVoiceState(v, origin, &gain, &distance, &state, &relative)) {
+            own = gain;
+        }
+    }
+    gains(open, &shut, &walledPhase);
+    std::printf("T7.14 traced: the door's own sound %.3f; the loop beside it %.3f\n", own, shut);
+    XCTAssertGreaterThan(own, openCore * 0.95f, "a door does not occlude its own sound");
+
+    // the cost on the game thread: sixty loops about the level, a door placed
+    double spent = 0;
+    int    frames = 0;
+    for (int t = 0; t < 2000; t += kStepMs) {
+        S_ClearLoopingSounds();
+        for (int i = 0; i < 60; i++) {
+            const vec3_t at  = {ear[0] + 900 * std::cos(i * 0.105f), ear[1] + 900 * std::sin(i * 0.105f), ear[2]};
+            const vec3_t vel = {0, 0, 0};
+            S_AddLoopingSound(at, vel, loop, 1.0f, 100);
+        }
+        S_ClearSubmodels();
+        S_AddSubmodel(door, 9999, doorAt, doorAngles);
+        vec3_t axis[3] = {{1, 0, 0}, {0, 1, 0}, {0, 0, 1}};
+        S_Respatialize(0, ear, axis);
+        const auto a = std::chrono::steady_clock::now();
+        S_Update(kStepMs, qfalse);
+        spent += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - a).count();
+        frames++;
+        std::this_thread::sleep_for(std::chrono::milliseconds(kStepMs));
+    }
+    std::printf("T7.14 traced: S_Update %.3f ms a frame with sixty sounds\n", spent / frames);
+    XCTAssertLessThan(spent / frames, 1.0);
+    S_FreeLevelGeometry();
 }
 
 #endif // __APPLE__

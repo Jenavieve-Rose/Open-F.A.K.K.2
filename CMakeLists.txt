@@ -200,7 +200,7 @@ fakk2_engine_warnings(fakkded)
 # do the tests, which drive it through OpenAL Soft's loopback device.
 
 set(FAKK2_SOUND_SOURCES engine/sound/snd_main.cpp engine/sound/snd_music.cpp engine/sound/snd_openal.cpp
-    engine/sys/sys_openal.c)
+    engine/sound/snd_geometry.cpp engine/sys/sys_openal.c)
 if(APPLE AND FAKK2_BUILD_PHASE)
     list(APPEND FAKK2_SOUND_SOURCES engine/sound/snd_phase.m)
 endif()
@@ -215,7 +215,8 @@ target_link_libraries(fakksound PUBLIC fakkformats)
 if(APPLE AND FAKK2_BUILD_PHASE)
     target_compile_definitions(fakksound PRIVATE FAKK2_HAVE_PHASE)
     set_source_files_properties(engine/sound/snd_phase.m PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
-    target_link_libraries(fakksound PUBLIC "-framework PHASE" "-framework AVFAudio" "-framework Foundation")
+    target_link_libraries(fakksound PUBLIC "-framework PHASE" "-framework AVFAudio" "-framework ModelIO"
+        "-framework Foundation")
 endif()
 if(NOT WIN32)
     target_link_libraries(fakksound PUBLIC ${CMAKE_DL_LIBS})

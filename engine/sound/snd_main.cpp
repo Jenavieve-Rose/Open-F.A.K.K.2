@@ -30,12 +30,15 @@
 // looping sounds take a one-shot's voice before giving up, so 64 one-shots
 // never silence the ambience (T7.7).
 #include "snd_local.h"
+#include "snd_geometry.h"
 
 #include <algorithm>
 #include <cctype>
 #include <cmath>
 #include <cstring>
+#include <chrono>
 #include <map>
+#include <memory>
 #include <unordered_map>
 
 extern "C" {
@@ -72,7 +75,16 @@ bool                opened  = false;   // a back end is open
 
 cvar_t *s_initsound, *s_volume, *s_musicvolume, *s_dialogvolume, *s_ambientvolume, *s_voices, *s_backend,
 	*s_device, *s_khz, *s_reverb, *s_speaker_type, *s_hrtf, *s_headtracking, *s_underwater, *s_loopback,
-	*s_loopbackRate, *s_loopbackChannels, *s_loopbackKeep, *s_show, *s_streamAhead;
+	*s_loopbackRate, *s_loopbackChannels, *s_loopbackKeep, *s_show, *s_streamAhead, *s_phasegeometry,
+	*s_phasereflections, *s_occlusion;
+
+// The level's walls (chunk 7.14), for a back end with geometric acoustics.
+// Built from the map when the level loads and a back end wants it, kept
+// across snd_restart, let go when the level ends.
+constexpr float                  kGeometryCell = 0.0f; // no clustering: walls stay where they are
+std::string                      levelBsp;              // "maps/x.bsp" of the level, or ""
+std::unique_ptr<snd::Geometry>   levelGeometry;
+std::vector<sndSubmodelPlace_t>  submodelPlaces;
 
 std::vector<Sfx>                     sfxList(1); // 0 is no sound
 std::unordered_map<std::string, int> sfxByName;
@@ -503,6 +515,142 @@ void RegisterLatchedCvars()
 	s_speaker_type     = Cvar_Get( "s_speaker_type", "0", CVAR_ARCHIVE | CVAR_LATCH );
 	s_hrtf             = Cvar_Get( "s_hrtf", "-1", CVAR_ARCHIVE | CVAR_LATCH );
 	s_headtracking     = Cvar_Get( "s_headtracking", "0", CVAR_ARCHIVE | CVAR_LATCH );
+	// PHASE and the level's walls: 0 none (an empty world); 1 the game's
+	// collision model lowers sounds behind walls, down to s_occlusion; 2
+	// PHASE's own occluders and early reflections, at PHASE's strength
+	s_phasegeometry    = Cvar_Get( "s_phasegeometry", "1", CVAR_ARCHIVE | CVAR_LATCH );
+}
+
+// PHASE's occluders (s_phasegeometry 2)
+bool WantsGeometry()
+{
+	return opened && backend->LoadGeometry && s_phasegeometry->integer == 2;
+}
+
+// --- occlusion by the collision model (s_phasegeometry 1) -------------------------
+//
+// Four rays from the listener to the sound: at the body (16 units up, past
+// an actor's feet on the floor), the head (40 up) and 16 units either side.
+// Each stops 8 units short of the sound, so a sound against a wall is in
+// front of it. The share of rays a solid brush (world, or a door or platform
+// that is not the sound's own entity) stops lowers the gain toward
+// s_occlusion; the gain eases there over kOcclusionEaseMs. A few voices a
+// frame are traced, round robin; a new sound is traced when it starts.
+
+constexpr int   kOcclusionPerFrame = 16;
+constexpr float kOcclusionEaseMs   = 150.0f;
+int             occlusionNext      = kSongVoices;
+
+bool TracedOcclusion()
+{
+	return opened && backend->LoadGeometry && s_phasegeometry->integer == 1 && !levelBsp.empty() &&
+	       CM_NumInlineModels() > 0;
+}
+
+bool RayBlocked( const vec3_t from, const vec3_t to, int ownEntity )
+{
+	const vec3_t zero = { 0, 0, 0 };
+	trace_t      t;
+	CM_BoxTrace( &t, from, to, zero, zero, 0, CONTENTS_SOLID, 0 );
+	if ( t.startsolid ) {
+		return false; // the listener is in a wall (noclip): no occlusion
+	}
+	if ( t.fraction < 1 ) {
+		return true;
+	}
+	const int models = CM_NumInlineModels();
+	for ( const sndSubmodelPlace_t &p : submodelPlaces ) {
+		if ( p.entnum == ownEntity || p.submodel <= 0 || p.submodel >= models ) {
+			continue;
+		}
+		CM_TransformedBoxTrace( &t, from, to, zero, zero, CM_InlineModel( p.submodel ), CONTENTS_SOLID, p.origin,
+		                        p.angles, 0 );
+		if ( t.fraction < 1 && !t.startsolid ) {
+			return true;
+		}
+	}
+	return false;
+}
+
+// The share of the rays to the voice that walls stop, 0 to 1.
+float BlockedShare( const Voice &v )
+{
+	vec3_t d;
+	VectorSubtract( v.out.origin, listener.origin, d );
+	if ( VectorLength( d ) < 48 ) {
+		return 0;
+	}
+	vec3_t side = { -d[ 1 ], d[ 0 ], 0 };
+	if ( VectorNormalize( side ) < 1e-3f ) {
+		VectorSet( side, 1, 0, 0 );
+	}
+	static const float rays[ 4 ][ 2 ] = { { 0, 16 }, { 0, 40 }, { -16, 24 }, { 16, 24 } }; // side, up
+	int blocked = 0;
+	for ( const auto &r : rays ) {
+		vec3_t end;
+		VectorMA( v.out.origin, r[ 0 ], side, end );
+		end[ 2 ] += r[ 1 ];
+		if ( CM_PointContents( end, 0 ) & CONTENTS_SOLID ) {
+			VectorCopy( v.out.origin, end ); // a ceiling or a wall there: the sound itself
+		}
+		vec3_t back;
+		VectorSubtract( listener.origin, end, back );
+		const float length = VectorNormalize( back );
+		VectorMA( end, std::min( 8.0f, length ), back, end );
+		blocked += RayBlocked( listener.origin, end, v.entnum ) ? 1 : 0;
+	}
+	return float( blocked ) / 4.0f;
+}
+
+// Eases the voice's occlusion and returns its gain factor.
+float Occlusion( Voice &v, int msec, int *budget )
+{
+	const float floor = std::clamp( s_occlusion->value, 0.0f, 1.0f );
+	if ( v.occlusionGen != v.out.generation ) {
+		v.occlusionTarget = 1 - ( 1 - floor ) * BlockedShare( v );
+		v.occlusion       = v.occlusionTarget; // a new sound starts where it should be
+		v.occlusionGen    = v.out.generation;
+	} else if ( *budget > 0 ) {
+		v.occlusionTarget = 1 - ( 1 - floor ) * BlockedShare( v );
+		( *budget )--;
+	}
+	const float step = float( msec ) / kOcclusionEaseMs;
+	if ( v.occlusion < v.occlusionTarget ) {
+		v.occlusion = std::min( v.occlusionTarget, v.occlusion + step );
+	} else {
+		v.occlusion = std::max( v.occlusionTarget, v.occlusion - step );
+	}
+	return v.occlusion;
+}
+
+// Hands the back end the level's walls, building them first if need be.
+void HandGeometry()
+{
+	if ( !WantsGeometry() ) {
+		return;
+	}
+	if ( !levelGeometry && !levelBsp.empty() ) {
+		std::vector<uint8_t> bytes;
+		fakk::BspMap         map;
+		std::string          why;
+		auto                 geometry = std::make_unique<snd::Geometry>();
+		snd::GeometryStats   stats;
+		const auto           start    = std::chrono::steady_clock::now();
+		if ( !ReadFile( levelBsp, bytes ) || !fakk::LoadBsp( bytes.data(), bytes.size(), map, &why ) ||
+		     !snd::BuildGeometry( map, kGeometryCell, *geometry, &stats ) ) {
+			Com_Printf( S_COLOR_YELLOW "Sound: no walls from %s %s\n", levelBsp.c_str(), why.c_str() );
+			levelBsp.clear();
+			return;
+		}
+		const double ms = std::chrono::duration<double, std::milli>( std::chrono::steady_clock::now() - start ).count();
+		Com_DPrintf( "Sound: %s: %d triangles of walls from %d (%d models), %.1f ms\n", levelBsp.c_str(),
+		             stats.trianglesOut, stats.trianglesIn, stats.meshes, ms );
+		levelGeometry = std::move( geometry );
+	}
+	backend->LoadGeometry( levelGeometry ? &levelGeometry->c : nullptr );
+	if ( backend->PlaceSubmodels && levelGeometry ) {
+		backend->PlaceSubmodels( submodelPlaces.data(), int( submodelPlaces.size() ) );
+	}
 }
 
 const sndBackend_t *ChooseBackend()
@@ -529,6 +677,7 @@ bool OpenBackend()
 	params.hrtf         = s_hrtf->integer >= 0 ? s_hrtf->integer : ( s_speaker_type->integer == 1 ? 1 : -1 );
 	params.headTracking = s_headtracking->integer;
 	params.maxVoices    = voiceCount;
+	params.geometry     = s_phasegeometry->integer == 2;
 
 	backend = ChooseBackend();
 	if ( backend->Open( &params ) ) {
@@ -545,6 +694,7 @@ bool OpenBackend()
 	}
 	Com_Printf( "Sound: %s on %s\n", backend->name, backend->DeviceName() );
 	s_device->modified = qfalse;
+	HandGeometry();
 	return true;
 }
 
@@ -769,6 +919,8 @@ void S_Init( void )
 	s_loopbackKeep     = Cvar_Get( "s_loopbackKeep", "30", 0 );
 	s_show             = Cvar_Get( "s_show", "0", 0 );
 	s_streamAhead      = Cvar_Get( "s_streamAhead", "0.5", 0 );
+	s_phasereflections = Cvar_Get( "s_phasereflections", "0.5", CVAR_ARCHIVE );
+	s_occlusion        = Cvar_Get( "s_occlusion", "0.4", CVAR_ARCHIVE );
 
 	Cmd_AddCommand( "snd_restart", Restart_f );
 	Cmd_AddCommand( "snd_voices", Voices_f );
@@ -794,6 +946,9 @@ void S_Shutdown( void )
 	}
 	Music_Shutdown();
 	CloseBackend();
+	levelGeometry.reset();
+	levelBsp.clear();
+	submodelPlaces.clear();
 	sfxList.resize( 1 );
 	sfxByName.clear();
 	soundDefaults.clear();
@@ -1165,7 +1320,34 @@ void S_Update( int msec, qboolean paused )
 	}
 
 	// streams, then every voice's state for the back end
-	for ( int i = 0; i < voiceCount; i++ ) {
+	const bool traced = TracedOcclusion();
+	int        traceBudget = kOcclusionPerFrame;
+	for ( int n = 0; n < voiceCount; n++ ) {
+		// round robin, so every voice gets its turn at the trace budget
+		const int i = kSongVoices + ( occlusionNext - kSongVoices + n ) % std::max( 1, voiceCount - kSongVoices );
+		if ( n >= voiceCount - kSongVoices ) {
+			break;
+		}
+		Voice &v = voices[ i ];
+		if ( v.kind == VoiceKind::None ) {
+			v.out.state = SND_VOICE_FREE;
+			continue;
+		}
+		if ( v.stream ) {
+			FeedStream( i );
+		}
+		Spatialize( v );
+		v.out.gain  = v.volume * GroupGain( v.group );
+		v.out.state = worldPaused && !v.ui ? SND_VOICE_PAUSED : SND_VOICE_PLAYING;
+		if ( traced && !v.out.relative && v.out.world ) {
+			v.out.gain *= Occlusion( v, msec, &traceBudget );
+		} else {
+			v.occlusion    = 1;
+			v.occlusionGen = -1;
+		}
+	}
+	occlusionNext = kSongVoices + ( occlusionNext - kSongVoices + kOcclusionPerFrame ) % std::max( 1, voiceCount - kSongVoices );
+	for ( int i = 0; i < kSongVoices; i++ ) {
 		Voice &v = voices[ i ];
 		if ( v.kind == VoiceKind::None ) {
 			v.out.state = SND_VOICE_FREE;
@@ -1184,9 +1366,13 @@ void S_Update( int msec, qboolean paused )
 		env.reverbType  = 0;
 		env.reverbLevel = 0;
 	}
+	env.reflections = std::clamp( s_phasereflections->value, 0.0f, 1.0f );
 	static sndVoice_t table[ SND_MAX_VOICES ];
 	for ( int i = 0; i < voiceCount; i++ ) {
 		table[ i ] = voices[ i ].out;
+	}
+	if ( levelGeometry && backend->PlaceSubmodels ) {
+		backend->PlaceSubmodels( submodelPlaces.data(), int( submodelPlaces.size() ) );
 	}
 	backend->Update( table, voiceCount, &listener, &env );
 	for ( int i = 0; i < voiceCount; i++ ) {
@@ -1257,6 +1443,57 @@ int S_BackendReadBack( int voice, float origin[ 3 ], float *gain, int *state )
 		return 0;
 	}
 	return backend->ReadBack( voice, origin, gain, state );
+}
+
+int S_OcclusionReadBack( int voice, sndOcclusionReadBack_t *out )
+{
+	*out = sndOcclusionReadBack_t{};
+	if ( !opened || !backend->OcclusionReadBack || voice < 0 || voice >= voiceCount ) {
+		return 0;
+	}
+	return backend->OcclusionReadBack( voice, out );
+}
+
+void S_LoadLevelGeometry( const char *bspName )
+{
+	if ( !started ) {
+		return;
+	}
+	levelGeometry.reset();
+	submodelPlaces.clear();
+	levelBsp = bspName ? Normalize( bspName ) : std::string();
+	HandGeometry();
+}
+
+void S_FreeLevelGeometry( void )
+{
+	if ( !started ) {
+		return;
+	}
+	if ( levelGeometry && opened && backend->LoadGeometry ) {
+		backend->LoadGeometry( nullptr );
+	}
+	levelGeometry.reset();
+	levelBsp.clear();
+	submodelPlaces.clear();
+}
+
+void S_ClearSubmodels( void )
+{
+	submodelPlaces.clear();
+}
+
+void S_AddSubmodel( int submodel, int entnum, const vec3_t origin, const vec3_t angles )
+{
+	if ( levelBsp.empty() || submodel <= 0 ) {
+		return;
+	}
+	sndSubmodelPlace_t p;
+	p.submodel = submodel;
+	p.entnum   = entnum;
+	VectorCopy( origin, p.origin );
+	VectorCopy( angles, p.angles );
+	submodelPlaces.push_back( p );
 }
 
 int S_CoreVoiceState( int voice, float origin[ 3 ], float *gain, float *distanceGain, int *state, int *relative )

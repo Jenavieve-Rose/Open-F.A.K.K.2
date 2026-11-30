@@ -79,6 +79,10 @@ struct Voice {
 	bool      streamLoop  = false;
 	bool      streamEnded = false; // the decoder ran out (and does not loop)
 	uint64_t  streamQueuedFrames = 0;
+	// occlusion (chunk 7.14): the gain factor walls give, eased toward its target
+	float     occlusion       = 1;
+	float     occlusionTarget = 1;
+	int       occlusionGen    = -1; // out.generation it was worked out for
 	sndVoice_t out{};
 };
 

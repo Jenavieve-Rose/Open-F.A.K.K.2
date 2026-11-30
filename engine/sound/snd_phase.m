@@ -23,6 +23,18 @@
  *    (binaural on headphones). s_headtracking 1: the listener follows the
  *    head on AirPods that track it (macOS 15).
  *
+ *  - Occlusion (chunk 7.14): by default (s_phasegeometry 1) the core lowers
+ *    the gain of sounds behind walls from the game's collision model, and
+ *    PHASE's world stays empty. s_phasegeometry 2 hands PHASE the walls:
+ *  - Geometric acoustics (chunk 7.14, s_phasegeometry 2): the level's walls
+ *    (snd_geometry.cpp) are PHASE occluders with materials from FAKK2's
+ *    surface types, so a wall between the listener and a sound muffles it
+ *    (direct-path transmission) and the walls near the listener give early
+ *    reflections. Doors and platforms are occluders that follow their
+ *    entities. Late reverb stays the EAX preset mapping: PHASE's late reverb
+ *    is a preset, not computed from geometry, and the level designers' EAX
+ *    areas already follow the rooms.
+ *
  * Not carried over from OpenAL Soft: the underwater low-pass (PHASE has no
  * per-source filter), loopback rendering (PHASE renders only to a device),
  * and named output devices (PHASE follows the system output). A sound0.txt
@@ -31,9 +43,12 @@
  */
 #import <AVFAudio/AVFAudio.h>
 #import <Foundation/Foundation.h>
+#import <ModelIO/ModelIO.h>
 #import <PHASE/PHASE.h>
 
+#include <math.h>
 #include <stdatomic.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "snd_backend.h"
@@ -83,7 +98,7 @@ static PHASEEngine                 *engine;
 static PHASEListener               *listener;
 static PHASESpatialMixerDefinition *spatialMixer;
 static PHASEChannelMixerDefinition *monoMixer, *stereoMixer;
-static NSString                    *spatialGainId, *monoGainId, *stereoGainId, *reverbSendId;
+static NSString                    *spatialGainId, *monoGainId, *stereoGainId, *reverbSendId, *reflectionSendId;
 static phaseVoice_t                 voices[ SND_MAX_VOICES ];
 static phaseBuffer_t               *buffers;
 static int                          bufferCount;
@@ -91,6 +106,24 @@ static int                          buffersAlive;
 static atomic_int                   underruns;
 static int                          reverbType = -1;
 static NSMutableDictionary<NSString *, NSString *> *streamEvents; /* "rate/channels" -> asset */
+
+/* the level's walls (chunk 7.14) */
+typedef struct {
+	PHASEOccluder *occluder;
+	int            submodel;
+	int            attached;
+	int            seen;    /* placed this frame */
+	float          place[ 6 ]; /* origin, angles last set */
+	int            numTriangles;
+	float         *corners; /* PHASE space, model's own: 9 floats a triangle, for the read-back */
+	unsigned char *materials;
+} phaseOccluder_t;
+
+static int                    geometryOn; /* s_phasegeometry at Open */
+static PHASEMaterial         *materials[ SND_MAT_COUNT ];
+static phaseOccluder_t       *occluders;
+static int                    occluderCount;
+static int                    occluderTriangles;
 
 static double Now( void )
 {
@@ -156,6 +189,311 @@ static AVAudioFormat *FloatFormat( int rate, int channels )
 	return [ [ AVAudioFormat alloc ] initStandardFormatWithSampleRate:rate channels:(AVAudioChannelCount)channels ];
 }
 
+/* --- the level's walls (chunk 7.14) --------------------------------------------- */
+
+/* FAKK2's surface types onto PHASE's six material presets. PHASE's presets
+   are wall constructions; each type takes the one nearest in mass and
+   hardness. Metal is mostly sheet and plate in the levels: thin and hard,
+   so glass; a grill lets most sound through, so cardboard. */
+static PHASEMaterialPreset MaterialPresetFor( int material )
+{
+	switch ( material ) {
+	case SND_MAT_WOOD: return PHASEMaterialPresetWood;
+	case SND_MAT_METAL: return PHASEMaterialPresetGlass;
+	case SND_MAT_DIRT: return PHASEMaterialPresetBrick;
+	case SND_MAT_GRILL: return PHASEMaterialPresetCardboard;
+	case SND_MAT_ORGANIC: return PHASEMaterialPresetBrick;
+	case SND_MAT_SQUISHY: return PHASEMaterialPresetDrywall;
+	case SND_MAT_GLASS: return PHASEMaterialPresetGlass;
+	default: return PHASEMaterialPresetConcrete; /* stone, and untyped */
+	}
+}
+
+/* Quake's AngleVectors: pitch, yaw, roll in degrees to forward, right, up. */
+static void AngleVectors3( const float *angles, float *forward, float *right, float *up )
+{
+	const double d2r = M_PI / 180.0;
+	const double sy = sin( angles[ 1 ] * d2r ), cy = cos( angles[ 1 ] * d2r );
+	const double sp = sin( angles[ 0 ] * d2r ), cp = cos( angles[ 0 ] * d2r );
+	const double sr = sin( angles[ 2 ] * d2r ), cr = cos( angles[ 2 ] * d2r );
+	forward[ 0 ] = (float)( cp * cy );
+	forward[ 1 ] = (float)( cp * sy );
+	forward[ 2 ] = (float)( -sp );
+	right[ 0 ]   = (float)( -sr * sp * cy + cr * sy );
+	right[ 1 ]   = (float)( -sr * sp * sy - cr * cy );
+	right[ 2 ]   = (float)( -sr * cp );
+	up[ 0 ]      = (float)( cr * sp * cy + sr * sy );
+	up[ 1 ]      = (float)( cr * sp * sy - sr * cy );
+	up[ 2 ]      = (float)( cr * cp );
+}
+
+/* a game direction to PHASE's axes, unscaled */
+static simd_float3 DirToPhase( const float *v )
+{
+	return simd_make_float3( -v[ 1 ], v[ 2 ], -v[ 0 ] );
+}
+
+/* An entity's origin and angles as a PHASE transform of its model's space. */
+static simd_float4x4 PlaceTransform( const float *origin, const float *angles )
+{
+	float f[ 3 ], r[ 3 ], u[ 3 ];
+	AngleVectors3( angles, f, r, u );
+	const float back[ 3 ] = { -f[ 0 ], -f[ 1 ], -f[ 2 ] };
+	simd_float4x4 m;
+	/* PHASE x is the game's -y (right), y is z (up), z is -x (back) */
+	m.columns[ 0 ] = simd_make_float4( DirToPhase( r ), 0 );
+	m.columns[ 1 ] = simd_make_float4( DirToPhase( u ), 0 );
+	m.columns[ 2 ] = simd_make_float4( DirToPhase( back ), 0 );
+	m.columns[ 3 ] = simd_make_float4( ToPhase( origin ), 1 );
+	return m;
+}
+
+static void FreeOccluders( void )
+{
+	for ( int i = 0; i < occluderCount; i++ ) {
+		phaseOccluder_t *o = &occluders[ i ];
+		if ( o->occluder && o->attached ) {
+			[ engine.rootObject removeChild:o->occluder ];
+		}
+		o->occluder = nil;
+		free( o->corners );
+		free( o->materials );
+	}
+	free( occluders );
+	occluders         = NULL;
+	occluderCount     = 0;
+	occluderTriangles = 0;
+}
+
+/* One model's triangles as an occluder: a ModelIO mesh with a submesh per
+   material, each submesh taking its PHASE material. */
+static PHASEOccluder *MakeOccluder( const sndGeometryMesh_t *m, phaseOccluder_t *o )
+{
+	MDLMeshBufferDataAllocator *alloc = [ [ MDLMeshBufferDataAllocator alloc ] init ];
+	NSMutableData              *vdata = [ NSMutableData dataWithLength:(NSUInteger)m->numVerts * 3 * sizeof( float ) ];
+	float                      *v     = vdata.mutableBytes;
+	for ( int i = 0; i < m->numVerts; i++ ) {
+		const simd_float3 p = ToPhase( &m->verts[ i * 3 ] );
+		v[ i * 3 + 0 ]      = p.x;
+		v[ i * 3 + 1 ]      = p.y;
+		v[ i * 3 + 2 ]      = p.z;
+	}
+	o->corners   = malloc( (size_t)m->numTriangles * 9 * sizeof( float ) );
+	o->materials = malloc( (size_t)m->numTriangles );
+	if ( !o->corners || !o->materials ) {
+		return nil;
+	}
+	for ( int t = 0; t < m->numTriangles; t++ ) {
+		for ( int c = 0; c < 3; c++ ) {
+			memcpy( &o->corners[ t * 9 + c * 3 ], &v[ m->indexes[ t * 3 + c ] * 3 ], 3 * sizeof( float ) );
+		}
+		o->materials[ t ] = m->materials[ t ];
+	}
+	o->numTriangles = m->numTriangles;
+
+	id<MDLMeshBuffer>    vertexBuffer = [ alloc newBufferWithData:vdata type:MDLMeshBufferTypeVertex ];
+	MDLVertexDescriptor *descriptor   = [ [ MDLVertexDescriptor alloc ] init ];
+	descriptor.attributes[ 0 ] = [ [ MDLVertexAttribute alloc ] initWithName:MDLVertexAttributePosition
+	                                                                   format:MDLVertexFormatFloat3
+	                                                                   offset:0
+	                                                              bufferIndex:0 ];
+	descriptor.layouts[ 0 ] = [ [ MDLVertexBufferLayout alloc ] initWithStride:3 * sizeof( float ) ];
+
+	NSMutableArray<MDLSubmesh *>    *submeshes = [ NSMutableArray array ];
+	NSMutableArray<PHASEMaterial *> *mats      = [ NSMutableArray array ];
+	for ( int mat = 0; mat < SND_MAT_COUNT; mat++ ) {
+		NSMutableData *idata = [ NSMutableData data ];
+		for ( int t = 0; t < m->numTriangles; t++ ) {
+			if ( m->materials[ t ] == mat ) {
+				const uint32_t tri[ 3 ] = { (uint32_t)m->indexes[ t * 3 ], (uint32_t)m->indexes[ t * 3 + 1 ],
+					                        (uint32_t)m->indexes[ t * 3 + 2 ] };
+				[ idata appendBytes:tri length:sizeof( tri ) ];
+			}
+		}
+		if ( idata.length == 0 ) {
+			continue;
+		}
+		id<MDLMeshBuffer> indexBuffer = [ alloc newBufferWithData:idata type:MDLMeshBufferTypeIndex ];
+		[ submeshes addObject:[ [ MDLSubmesh alloc ] initWithIndexBuffer:indexBuffer
+		                                                       indexCount:idata.length / sizeof( uint32_t )
+		                                                        indexType:MDLIndexBitDepthUInt32
+		                                                     geometryType:MDLGeometryTypeTriangles
+		                                                         material:nil ] ];
+		[ mats addObject:materials[ mat ] ];
+	}
+	if ( submeshes.count == 0 ) {
+		return nil;
+	}
+	MDLMesh *mesh = [ [ MDLMesh alloc ] initWithVertexBuffer:vertexBuffer
+	                                             vertexCount:(NSUInteger)m->numVerts
+	                                              descriptor:descriptor
+	                                               submeshes:submeshes ];
+	PHASEShape *shape = [ [ PHASEShape alloc ] initWithEngine:engine mesh:mesh materials:mats ];
+	return [ [ PHASEOccluder alloc ] initWithEngine:engine shapes:@[ shape ] ];
+}
+
+static int Attach( phaseOccluder_t *o )
+{
+	NSError *error = nil;
+	if ( o->attached ) {
+		return 1;
+	}
+	if ( ![ engine.rootObject addChild:o->occluder error:&error ] ) {
+		Report( error, "occluder" );
+		return 0;
+	}
+	o->attached = 1;
+	return 1;
+}
+
+static void PH_LoadGeometry( const sndGeometry_t *g )
+{
+	if ( !engine ) {
+		return;
+	}
+	@autoreleasepool {
+		FreeOccluders();
+		if ( !geometryOn || !g || g->numMeshes <= 0 ) {
+			return;
+		}
+		const double start = Now();
+		occluders          = calloc( (size_t)g->numMeshes, sizeof( phaseOccluder_t ) );
+		if ( !occluders ) {
+			return;
+		}
+		for ( int i = 0; i < g->numMeshes; i++ ) {
+			const sndGeometryMesh_t *m = &g->meshes[ i ];
+			phaseOccluder_t         *o = &occluders[ occluderCount ];
+			o->submodel                = m->submodel;
+			o->occluder                = MakeOccluder( m, o );
+			if ( !o->occluder ) {
+				free( o->corners );
+				free( o->materials );
+				memset( (void *)o, 0, sizeof( *o ) );
+				continue;
+			}
+			o->occluder.transform = matrix_identity_float4x4;
+			occluderCount++;
+			occluderTriangles += o->numTriangles;
+			/* the world is always there; a mover waits until its entity is seen */
+			if ( m->submodel == 0 ) {
+				Attach( o );
+			}
+		}
+		Com_Printf( "PHASE: %d occluders, %d triangles (%.1f ms)\n", occluderCount, occluderTriangles,
+		            ( Now() - start ) * 1000.0 );
+	}
+}
+
+static void PH_PlaceSubmodels( const sndSubmodelPlace_t *places, int count )
+{
+	if ( !engine || !occluderCount ) {
+		return;
+	}
+	@autoreleasepool {
+		for ( int i = 0; i < occluderCount; i++ ) {
+			occluders[ i ].seen = occluders[ i ].submodel == 0;
+		}
+		for ( int p = 0; p < count; p++ ) {
+			const sndSubmodelPlace_t *place = &places[ p ];
+			for ( int i = 0; i < occluderCount; i++ ) {
+				phaseOccluder_t *o = &occluders[ i ];
+				if ( o->submodel != place->submodel || place->submodel == 0 ) {
+					continue;
+				}
+				o->seen = 1;
+				float now[ 6 ];
+				memcpy( now, place->origin, sizeof( place->origin ) );
+				memcpy( now + 3, place->angles, sizeof( place->angles ) );
+				if ( !o->attached || memcmp( now, o->place, sizeof( now ) ) ) {
+					o->occluder.transform = PlaceTransform( place->origin, place->angles );
+					memcpy( o->place, now, sizeof( now ) );
+				}
+				Attach( o );
+				break;
+			}
+		}
+		/* gone from the snapshot: out of the scene */
+		for ( int i = 0; i < occluderCount; i++ ) {
+			phaseOccluder_t *o = &occluders[ i ];
+			if ( !o->seen && o->attached ) {
+				[ engine.rootObject removeChild:o->occluder ];
+				o->attached = 0;
+			}
+		}
+	}
+}
+
+/* Moller-Trumbore: does the segment a->b cross the triangle? */
+static int SegmentCrosses( simd_float3 a, simd_float3 b, const float *tri )
+{
+	const simd_float3 p0 = simd_make_float3( tri[ 0 ], tri[ 1 ], tri[ 2 ] );
+	const simd_float3 e1 = simd_make_float3( tri[ 3 ], tri[ 4 ], tri[ 5 ] ) - p0;
+	const simd_float3 e2 = simd_make_float3( tri[ 6 ], tri[ 7 ], tri[ 8 ] ) - p0;
+	const simd_float3 d  = b - a;
+	const simd_float3 h  = simd_cross( d, e2 );
+	const float       det = simd_dot( e1, h );
+	if ( fabsf( det ) < 1e-9f ) {
+		return 0;
+	}
+	const float       inv = 1.0f / det;
+	const simd_float3 s   = a - p0;
+	const float       u   = inv * simd_dot( s, h );
+	if ( u < 0 || u > 1 ) {
+		return 0;
+	}
+	const simd_float3 q = simd_cross( s, e1 );
+	const float       w = inv * simd_dot( d, q );
+	if ( w < 0 || u + w > 1 ) {
+		return 0;
+	}
+	const float t = inv * simd_dot( e2, q );
+	return t > 1e-4f && t < 1 - 1e-4f;
+}
+
+/* The walls between the listener and a voice, from PHASE's own objects: the
+   occluders in its scene and their world transforms, the listener's and the
+   source's. The triangles are the ones each occluder was made from. */
+static int PH_OcclusionReadBack( int voice, sndOcclusionReadBack_t *out )
+{
+	memset( out, 0, sizeof( *out ) );
+	if ( !engine ) {
+		return 0;
+	}
+	@autoreleasepool {
+		NSArray<PHASEObject *> *scene = engine.rootObject.children;
+		out->sceneObjects             = (int)scene.count;
+		for ( int i = 0; i < occluderCount; i++ ) {
+			if ( [ scene containsObject:occluders[ i ].occluder ] ) {
+				out->occluders++;
+				out->triangles += occluders[ i ].numTriangles;
+			}
+		}
+		const phaseVoice_t *pv = &voices[ voice ];
+		if ( !pv->source ) {
+			return 0;
+		}
+		const simd_float4 l = listener.worldTransform.columns[ 3 ];
+		const simd_float4 s = pv->source.worldTransform.columns[ 3 ];
+		for ( int i = 0; i < occluderCount; i++ ) {
+			const phaseOccluder_t *o = &occluders[ i ];
+			if ( ![ scene containsObject:o->occluder ] ) {
+				continue;
+			}
+			const simd_float4x4 inv = simd_inverse( o->occluder.worldTransform );
+			const simd_float3   a   = simd_mul( inv, l ).xyz;
+			const simd_float3   b   = simd_mul( inv, s ).xyz;
+			for ( int t = 0; t < o->numTriangles; t++ ) {
+				if ( SegmentCrosses( a, b, &o->corners[ t * 9 ] ) ) {
+					out->crossed++;
+					out->materials |= 1 << o->materials[ t ];
+				}
+			}
+		}
+	}
+	return 1;
+}
+
 /* --- opening and closing ----------------------------------------------------- */
 
 static int PH_Open( const sndOpenParams_t *p )
@@ -190,9 +528,22 @@ static int PH_Open( const sndOpenParams_t *p )
 			}
 		}
 
-		/* the spatial mixer: direct path and late reverb, no distance model */
-		PHASESpatialPipeline *pipeline = [ [ PHASESpatialPipeline alloc ]
-		    initWithFlags:PHASESpatialPipelineFlagDirectPathTransmission | PHASESpatialPipelineFlagLateReverb ];
+		/* the spatial mixer: direct path (through the occluders, when there
+		   are some), early reflections off them, late reverb; no distance model */
+		geometryOn = p->geometry;
+		PHASESpatialPipelineFlags flags = PHASESpatialPipelineFlagDirectPathTransmission | PHASESpatialPipelineFlagLateReverb;
+		if ( geometryOn ) {
+			flags |= PHASESpatialPipelineFlagEarlyReflections;
+			for ( int m = 0; m < SND_MAT_COUNT; m++ ) {
+				materials[ m ] = [ [ PHASEMaterial alloc ] initWithEngine:engine preset:MaterialPresetFor( m ) ];
+			}
+		}
+		PHASESpatialPipeline *pipeline = [ [ PHASESpatialPipeline alloc ] initWithFlags:flags ];
+		reflectionSendId               = @"fakk2.reflectionSend";
+		if ( geometryOn ) {
+			pipeline.entries[ PHASESpatialCategoryEarlyReflections ].sendLevelMetaParameterDefinition =
+			    [ [ PHASENumberMetaParameterDefinition alloc ] initWithValue:0 minimum:0 maximum:1 identifier:reflectionSendId ];
+		}
 		reverbSendId = @"fakk2.reverbSend";
 		pipeline.entries[ PHASESpatialCategoryLateReverb ].sendLevelMetaParameterDefinition =
 		    [ [ PHASENumberMetaParameterDefinition alloc ] initWithValue:0 minimum:0 maximum:1 identifier:reverbSendId ];
@@ -228,7 +579,8 @@ static int PH_Open( const sndOpenParams_t *p )
 		reverbType   = -1;
 		streamEvents = [ NSMutableDictionary dictionary ];
 		memset( voices, 0, sizeof( voices ) );
-		Com_Printf( "PHASE: started (%s)\n", p->hrtf > 0 ? "binaural" : p->hrtf == 0 ? "channel based" : "automatic" );
+		Com_Printf( "PHASE: started (%s%s)\n", p->hrtf > 0 ? "binaural" : p->hrtf == 0 ? "channel based" : "automatic",
+		            geometryOn ? ", with the level's walls" : "" );
 		return 1;
 	}
 }
@@ -273,6 +625,10 @@ static void PH_Close( void )
 		}
 		free( buffers );
 		buffers = NULL;
+		FreeOccluders();
+		for ( int m = 0; m < SND_MAT_COUNT; m++ ) {
+			materials[ m ] = nil;
+		}
 		[ engine stop ];
 		listener     = nil;
 		spatialMixer = nil;
@@ -561,6 +917,10 @@ static void PH_Update( const sndVoice_t *table, int count, const sndListener_t *
 			if ( send ) {
 				send.value = @( v->world ? env->reverbLevel : 0 );
 			}
+			PHASEMetaParameter *reflect = pv->event.metaParameters[ reflectionSendId ];
+			if ( reflect ) {
+				reflect.value = @( v->world ? env->reflections : 0 );
+			}
 			memcpy( pv->sentOrigin, v->origin, sizeof( pv->sentOrigin ) );
 			pv->sentGain  = (float)gain;
 			pv->sentState = v->state;
@@ -756,5 +1116,5 @@ const sndBackend_t snd_phase = {
 	"phase",         PH_Open,        PH_Close,        PH_DeviceName,  PH_Connected,  PH_Reopen,
 	PH_ListDevices,  PH_BufferCreate, PH_BufferFree,  PH_Update,      PH_VoiceDone,  PH_VoiceTime,
 	PH_StreamQueue,  PH_StreamQueued, PH_StreamReset, PH_StreamEnd,   NULL,          PH_Stats,
-	PH_ReadBack,
+	PH_ReadBack,     PH_LoadGeometry, PH_PlaceSubmodels, PH_OcclusionReadBack,
 };

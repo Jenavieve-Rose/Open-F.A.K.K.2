@@ -11,6 +11,7 @@
 #define SND_PUBLIC_H
 
 #include "../qcommon/q_shared.h"
+#include "snd_backend.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -45,6 +46,16 @@ void S_UpdateEntity( int entnum, const vec3_t origin, const vec3_t velocity, qbo
 void S_SetReverb( int reverbType, float reverbLevel );
 void S_SetGlobalAmbientVolumeLevel( float volume );
 
+/* The level's walls (PHASE, s_phasegeometry): 1 the game's collision model
+   lowers the gain of sounds behind walls, down to s_occlusion; 2 PHASE's own
+   occluders and early reflections. Read at level load, let go at its end. */
+void S_LoadLevelGeometry( const char *bspName );
+void S_FreeLevelGeometry( void );
+/* Doors and platforms: each frame, the inline models ("*n") the snapshot
+   holds, where their entities are. */
+void S_ClearSubmodels( void );
+void S_AddSubmodel( int submodel, int entnum, const vec3_t origin, const vec3_t angles );
+
 void MUSIC_NewSoundtrack( const char *name );
 void MUSIC_UpdateMood( int current, int fallback );
 void MUSIC_UpdateVolume( float volume, float fadeTime );
@@ -73,6 +84,10 @@ int  S_TakeLoopback( float *out, int maxFrames );
 /* T7.11: what the back end's objects hold for a voice (see snd_backend.h),
    and the core's state for it. Return 0 when the voice is idle. */
 int  S_BackendReadBack( int voice, float origin[ 3 ], float *gain, int *state );
+/* T7.14: what the back end's scene holds, and between the listener and a
+   voice in the world. Returns 0 (scene counts still filled) if the voice
+   has no source or the back end no geometry. */
+int  S_OcclusionReadBack( int voice, sndOcclusionReadBack_t *out );
 int  S_CoreVoiceState( int voice, float origin[ 3 ], float *gain, float *distanceGain, int *state, int *relative );
 /* Backend counts: sources, buffers, underruns. */
 void S_BackendStats( int *sources, int *buffers, int *underruns );

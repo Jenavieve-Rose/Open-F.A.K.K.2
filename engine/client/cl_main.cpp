@@ -1196,6 +1196,7 @@ void CL_Frame( int msec ) {
 
 	// sound, after the client game has placed the listener and the loops
 	// for this frame; the game's pause holds the world's sounds
+	CL_SoundSubmodels();
 	S_Update( msec, paused && paused->integer ? qtrue : qfalse );
 	CL_SoundTrace();
 

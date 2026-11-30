@@ -9,6 +9,32 @@ void S_ClearSoundBuffer( void )
 	S_StopAllSounds();
 }
 
+// Doors, platforms and the other inline models ("*n") the last snapshot
+// holds, where their entities are: PHASE's occluders follow them (chunk
+// 7.14). The snapshot's positions, not the client game's interpolated ones;
+// a door is a few units behind for a frame, which the ear does not notice.
+void CL_SoundSubmodels( void )
+{
+	S_ClearSubmodels();
+	if ( clc.state != CA_ACTIVE || !cl.snap.valid ) {
+		return;
+	}
+	for ( int i = 0; i < cl.snap.numEntities; i++ ) {
+		const entityState_t *es = &cl.parseEntities[ ( cl.snap.parseEntitiesNum + i ) & ( MAX_PARSE_ENTITIES - 1 ) ];
+		if ( es->modelindex <= 0 || es->modelindex >= MAX_MODELS ) {
+			continue;
+		}
+		const int offset = cl.gameState.stringOffsets[ CS_MODELS + es->modelindex ];
+		if ( !offset ) {
+			continue;
+		}
+		const char *model = cl.gameState.stringData + offset;
+		if ( model[ 0 ] == '*' ) {
+			S_AddSubmodel( atoi( model + 1 ), es->number, es->netorigin, es->netangles );
+		}
+	}
+}
+
 // s_liptrace 1 (tests: T6.11): each frame, every dialogue line playing on an
 // entity, how far into it the sound is, and that entity's mouth controller
 // as the last snapshot gave it (the game's actors drive bone controller 0,

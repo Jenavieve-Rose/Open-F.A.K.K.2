@@ -407,6 +407,7 @@ void CL_ShutdownCGame( void ) {
 	// the level's sounds go with it; the music carries on into the next
 	// level when it has the same soundtrack
 	S_StopWorldSounds();
+	S_FreeLevelGeometry();
 
 	Sys_UnloadCGame();
 
@@ -450,6 +451,8 @@ void CL_InitCGame( void ) {
 	cge->CG_Init( (clientGameImport_t *)FC_CGameImports(), clc.serverMessageSequence,
 		cl.snap.valid ? clc.lastExecutedServerCommand : clc.serverCommandSequence );
 	S_EndRegistration();
+	// the level's walls, for PHASE's geometric acoustics
+	S_LoadLevelGeometry( cl.mapname );
 
 	// reset any CVAR_CHEAT cvars registered by cgame
 	if ( !cl_connectedToCheatServer ) {

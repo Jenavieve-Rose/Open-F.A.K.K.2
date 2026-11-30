@@ -61,6 +61,7 @@ typedef struct sndEnvironment_s {
 	int   reverbType;  /* EAX 2 environment, 0 (generic) to 25 (psychotic) */
 	float reverbLevel; /* 0 (dry) to 1 */
 	int   underwater;  /* the listener's head is under water */
+	float reflections; /* early reflections off the level's walls, 0 to 1 (PHASE) */
 } sndEnvironment_t;
 
 typedef struct sndOpenParams_s {
@@ -71,6 +72,7 @@ typedef struct sndOpenParams_s {
 	int   hrtf;           /* -1 automatic, 0 off, 1 on */
 	int   headTracking;   /* follow the listener's head (PHASE, AirPods) */
 	int   maxVoices;
+	int   geometry;       /* geometric acoustics: the level's walls (PHASE) */
 } sndOpenParams_t;
 
 typedef struct sndBackendStats_s {
@@ -80,6 +82,53 @@ typedef struct sndBackendStats_s {
 	int hrtf;             /* head-related (binaural) rendering is on */
 	int headTracking;     /* the listener follows the head (PHASE) */
 } sndBackendStats_t;
+
+/* A level's walls (snd_geometry.h), for back ends with geometric acoustics.
+   The materials are FAKK2's surface types (surfaceflags.h SURF_TYPE_*). */
+typedef enum {
+	SND_MAT_STONE,   /* no type given, and SURF_TYPE_ROCK */
+	SND_MAT_WOOD,
+	SND_MAT_METAL,
+	SND_MAT_DIRT,
+	SND_MAT_GRILL,
+	SND_MAT_ORGANIC,
+	SND_MAT_SQUISHY,
+	SND_MAT_GLASS,   /* translucent and solid: windows */
+	SND_MAT_COUNT
+} sndMaterial_t;
+
+typedef struct sndGeometryMesh_s {
+	int                  submodel;  /* 0 the world; n the inline model "*n" */
+	int                  numVerts;
+	const float         *verts;     /* xyz, game units, in the model's space */
+	int                  numTriangles;
+	const int           *indexes;   /* three per triangle */
+	const unsigned char *materials; /* sndMaterial_t per triangle */
+} sndGeometryMesh_t;
+
+typedef struct sndGeometry_s {
+	int                      numMeshes;
+	const sndGeometryMesh_t *meshes;
+} sndGeometry_t;
+
+/* Where an inline model's entity is this frame. */
+typedef struct sndSubmodelPlace_s {
+	int   submodel;
+	int   entnum;      /* its entity: a sound on it is not occluded by it */
+	float origin[ 3 ];
+	float angles[ 3 ]; /* pitch, yaw, roll, degrees */
+} sndSubmodelPlace_t;
+
+/* What a back end's own objects hold about the walls between the listener
+   and a voice (T7.14). */
+typedef struct sndOcclusionReadBack_s {
+	int occluders;      /* occluders in the back end's scene */
+	int triangles;      /* their triangles */
+	int crossed;        /* triangles the listener-to-voice segment crosses */
+	int materials;      /* bit per sndMaterial_t among those crossed */
+	int sceneObjects;   /* every object in the back end's scene: listener,
+	                       sources, occluders (a leak shows here) */
+} sndOcclusionReadBack_t;
 
 typedef struct sndBackend_s {
 	const char *name;
@@ -122,6 +171,14 @@ typedef struct sndBackend_s {
 	   distance curve in it; OpenAL Soft: without, the library applies it),
 	   and SND_VOICE_*. Returns 0 if the voice has nothing. */
 	int  ( *ReadBack )( int voice, float origin[ 3 ], float *gain, int *state );
+
+	/* Geometric acoustics (chunk 7.14); NULL where the back end has none
+	   (OpenAL Soft). LoadGeometry replaces the level's walls (NULL: none);
+	   the back end copies what it needs. PlaceSubmodels gives every inline
+	   model seen this frame; those not given are taken out of the scene. */
+	void ( *LoadGeometry )( const sndGeometry_t *geometry );
+	void ( *PlaceSubmodels )( const sndSubmodelPlace_t *places, int count );
+	int  ( *OcclusionReadBack )( int voice, sndOcclusionReadBack_t *out );
 } sndBackend_t;
 
 extern const sndBackend_t snd_openal;

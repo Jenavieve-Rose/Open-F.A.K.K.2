@@ -836,4 +836,5 @@ extern "C" const sndBackend_t snd_openal = {
 	"openal",  Open,         Close,       DeviceName,   Connected,  Reopen,     ListDevices,
 	BufferCreate, BufferFree, Update,     VoiceDone,    VoiceTime,  StreamQueue, StreamQueued,
 	StreamReset,  StreamEnd,  Render,     Stats,      ReadBack,
+	nullptr,      nullptr,    nullptr, // no geometric acoustics
 };
