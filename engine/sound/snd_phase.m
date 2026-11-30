@@ -54,6 +54,9 @@
 #include "AL/efx-presets.h" /* the EFX presets' levels, for the reverb send (macros and a struct only) */
 #include "snd_backend.h"
 
+/* the game's "full volume the entire level" distance (q_shared.h) */
+#define PHASE_LEVEL_WIDE_MIN_DIST 10000.0f
+
 /* the engine's printer; qcommon.h's ALIGN clashes with the system headers */
 void Com_Printf( const char *fmt, ... ) __attribute__( ( format( printf, 1, 2 ) ) );
 
@@ -922,7 +925,14 @@ static void PH_Update( const sndVoice_t *table, int count, const sndListener_t *
 						continue;
 					}
 					phaseBuffer_t *b       = &buffers[ v->buffer ];
-					const int      spatial = !v->relative && b->channels == 1;
+					/* a level-wide sound (the game's LEVEL_WIDE_MIN_DIST: script
+					   dialogue, the intro's narrator) is meant to be heard the
+					   same everywhere, as retail's Miles played it; with the
+					   level's walls on it would be occluded from wherever its
+					   entity stands (the intro's narrator, outside the level,
+					   cut out as the camera moved), so it plays unplaced */
+					const int      levelWide = geometryOn && v->minDist >= PHASE_LEVEL_WIDE_MIN_DIST;
+					const int      spatial   = !v->relative && b->channels == 1 && !levelWide;
 					NSString      *asset   = EventAsset( b, spatial, v->looping ? 1 : 0 );
 					if ( !asset || !StartEvent( i, pv, asset, spatial ) ) {
 						pv->generation = v->generation;
