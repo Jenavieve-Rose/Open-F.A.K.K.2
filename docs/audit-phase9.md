@@ -52,5 +52,5 @@ Phase 9 was rescoped on 1 December 2026 by the user: the release is **source onl
 ## Open after 1.0
 
 - T9.2 in a real new user account; T9.6's full regression; T9.7, a fresh retail copy.
-- From phase 8: T8.2 playthrough and T8.7 scene review (the user's); BUG-001 (sliding doors silent under PHASE) and BUG-003 (memory creep over long sessions).
+- From phase 8: T8.2 playthrough and T8.7 scene review (the user's); BUG-001 (sliding doors silent, under PHASE and OpenAL Soft alike) and BUG-003 (memory creep over long sessions).
 - Windows and Linux packages and their machine tests.
