@@ -1196,6 +1196,8 @@ typedef struct {
 	char	screenshotJPG[ MAX_OSPATH ];
 	char	screenshotBMP[ MAX_OSPATH ];
 	qboolean screenShotTGAsilent;
+	int		screenshotScaleWidth;	// Open-F.A.K.K.2: "screenshot <path> <w> <h>" (saveshot); 0 = full size
+	int		screenshotScaleHeight;
 	qboolean screenShotJPGsilent;
 	qboolean screenShotBMPsilent;
 	videoFrameCommand_t	vcmd;	// avi capture

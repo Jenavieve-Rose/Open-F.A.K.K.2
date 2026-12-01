@@ -724,6 +724,11 @@ static void SV_Savegame_f( void ) {
 		return;
 	}
 	Com_Printf( "Saved %s (%s)\n", slot, svs.mapName );
+	// Open-F.A.K.K.2 (BUG-007): retail's save/<slot>.tga, the picture the
+	// load/save menu shows; the client draws it (SCR_SaveShot)
+	if ( !com_dedicated->integer ) {
+		Cbuf_ExecuteText( EXEC_APPEND, va( "saveshot %s 256 256\n", ArchivePath( slot, "tga" ) ) );
+	}
 	// Open-F.A.K.K.2: say so on screen (retail printed "Saving game..." to
 	// the console only, which the game does not show)
 	PF_centerprintf( SV_GentityNum( 0 ), "Game Saved" );

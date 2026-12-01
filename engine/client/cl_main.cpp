@@ -318,6 +318,9 @@ void CL_Disconnect( void ) {
 	// shutting down the client so enter full screen ui mode
 	Cvar_Set( "r_uiFullScreen", "1" );
 
+	// a picture owed to a save belongs to the game being left
+	SCR_CancelSaveShot();
+
 	S_ClearSoundBuffer();
 
 	// send a disconnect message to the server
@@ -1445,6 +1448,7 @@ void CL_Init( void ) {
 	Cmd_AddCommand( "clientstate", CL_ClientState_f );
 	Cmd_AddCommand( "vid_restart", CL_Vid_Restart_f );
 	Cmd_AddCommand( "disconnect", CL_Disconnect_f );
+	Cmd_AddCommand( "saveshot", SCR_SaveShot_f );
 	Cmd_AddCommand( "connect", CL_Connect_f );
 	Cmd_AddCommand( "reconnect", CL_Reconnect_f );
 	Cmd_AddCommand( "cgimportcalls", FC_PrintCGameImportCalls );
@@ -1511,6 +1515,7 @@ void CL_Shutdown( const char *finalmsg, qboolean disconnect, qboolean quit ) {
 	Cmd_RemoveCommand( "clientstate" );
 	Cmd_RemoveCommand( "vid_restart" );
 	Cmd_RemoveCommand( "disconnect" );
+	Cmd_RemoveCommand( "saveshot" );
 	Cmd_RemoveCommand( "connect" );
 	Cmd_RemoveCommand( "reconnect" );
 	Cmd_RemoveCommand( "cgimportcalls" );

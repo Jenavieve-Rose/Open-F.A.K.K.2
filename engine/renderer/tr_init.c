@@ -343,6 +343,69 @@ static byte *RB_ReadPixels(int x, int y, int width, int height, size_t *offset, 
 
 /*
 ==================
+RB_WriteScaledScreenshot
+
+Open-F.A.K.K.2 (BUG-007): writes packed bottom-up BGR pixels as a TGA of
+dstW x dstH, each pixel the average of the source pixels it covers, the
+whole frame squeezed as retail's save pictures are (256 x 256 from any
+screen shape).
+==================
+*/
+static void RB_WriteScaledScreenshot( const byte *src, int srcW, int srcH, int dstW, int dstH, const char *fileName )
+{
+	const int header_size = 18;
+	byte *out, *dst;
+	int x, y, sx, sy, sx0, sx1, sy0, sy1, n;
+	unsigned sum[3];
+
+	out = ri.Hunk_AllocateTempMemory( header_size + dstW * dstH * 3 );
+	Com_Memset( out, 0, header_size );
+	out[2] = 2;		// uncompressed type
+	out[12] = dstW & 255;
+	out[13] = dstW >> 8;
+	out[14] = dstH & 255;
+	out[15] = dstH >> 8;
+	out[16] = 24;	// pixel size
+
+	dst = out + header_size;
+	for ( y = 0; y < dstH; y++ ) {
+		sy0 = y * srcH / dstH;
+		sy1 = ( y + 1 ) * srcH / dstH;
+		if ( sy1 <= sy0 ) {
+			sy1 = sy0 + 1;
+		}
+		for ( x = 0; x < dstW; x++ ) {
+			sx0 = x * srcW / dstW;
+			sx1 = ( x + 1 ) * srcW / dstW;
+			if ( sx1 <= sx0 ) {
+				sx1 = sx0 + 1;
+			}
+			sum[0] = sum[1] = sum[2] = 0;
+			n = 0;
+			for ( sy = sy0; sy < sy1 && sy < srcH; sy++ ) {
+				const byte *row = src + ( sy * srcW + sx0 ) * 3;
+				for ( sx = sx0; sx < sx1 && sx < srcW; sx++, row += 3 ) {
+					sum[0] += row[0];
+					sum[1] += row[1];
+					sum[2] += row[2];
+					n++;
+				}
+			}
+			if ( !n ) {
+				n = 1;
+			}
+			*dst++ = (byte)( sum[0] / n );
+			*dst++ = (byte)( sum[1] / n );
+			*dst++ = (byte)( sum[2] / n );
+		}
+	}
+
+	ri.FS_WriteFile( fileName, out, header_size + dstW * dstH * 3 );
+	ri.Hunk_FreeTempMemory( out );
+}
+
+/*
+==================
 RB_TakeScreenshot
 ==================
 */
@@ -397,7 +460,11 @@ void RB_TakeScreenshot( int x, int y, int width, int height, const char *fileNam
 	// gamma correction
 	R_GammaCorrect( allbuf + offset, (int)memcount );
 
-	ri.FS_WriteFile( fileName, buffer, (int)( memcount + header_size ) );
+	if ( backEnd.screenshotScaleWidth > 0 && backEnd.screenshotScaleHeight > 0 ) {
+		RB_WriteScaledScreenshot( allbuf + offset, width, height, backEnd.screenshotScaleWidth, backEnd.screenshotScaleHeight, fileName );
+	} else {
+		ri.FS_WriteFile( fileName, buffer, (int)( memcount + header_size ) );
+	}
 
 	ri.Hunk_FreeTempMemory( allbuf );
 }
@@ -506,6 +573,7 @@ screenshot
 screenshot [silent]
 screenshot [levelshot]
 screenshot [filename]
+screenshot <path> <width> <height>   (scaled, for saved games' pictures)
 
 Doesn't print the pacifier message if there is a second arg
 ==================
@@ -539,7 +607,22 @@ static void R_ScreenShot_f( void ) {
 		silent = qfalse;
 	}
 
-	if ( ri.Cmd_Argc() == 2 && !silent ) {
+	backEnd.screenshotScaleWidth = 0;
+	backEnd.screenshotScaleHeight = 0;
+	if ( ri.Cmd_Argc() == 4 ) {
+		// Open-F.A.K.K.2 (BUG-007), openmohaa's saveshot form: the exact path
+		// and the size the whole frame is scaled to
+		Q_strncpyz( checkname, ri.Cmd_Argv( 1 ), sizeof( checkname ) );
+		backEnd.screenshotScaleWidth = atoi( ri.Cmd_Argv( 2 ) );
+		backEnd.screenshotScaleHeight = atoi( ri.Cmd_Argv( 3 ) );
+		if ( backEnd.screenshotScaleWidth <= 0 || backEnd.screenshotScaleWidth > 4096 ||
+			backEnd.screenshotScaleHeight <= 0 || backEnd.screenshotScaleHeight > 4096 ) {
+			ri.Printf( PRINT_WARNING, "screenshot: bad size %s x %s\n", ri.Cmd_Argv( 2 ), ri.Cmd_Argv( 3 ) );
+			backEnd.screenshotScaleWidth = backEnd.screenshotScaleHeight = 0;
+			return;
+		}
+		silent = qtrue;
+	} else if ( ri.Cmd_Argc() == 2 && !silent ) {
 		// explicit filename
 		Com_sprintf( checkname, MAX_OSPATH, "screenshots/%s.%s", ri.Cmd_Argv( 1 ), ext );
 	} else {

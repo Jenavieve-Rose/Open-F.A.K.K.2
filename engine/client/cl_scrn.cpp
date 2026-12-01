@@ -225,6 +225,56 @@ void SCR_DrawScreenField( void ) {
 
 /*
 ==================
+SCR_SaveShot
+
+Open-F.A.K.K.2 (BUG-007): a saved game's picture. Retail wrote save/<slot>.tga
+with each save, 256 x 256: the game's view and HUD squeezed, no menus, which
+the load/save menu shows (LoadSaveShot). "saveshot <path> <width> <height>"
+(openmohaa's name; the server sends it after savegame) draws one frame with
+the menus hidden (cls.no_menus) and has the renderer write it scaled. Saving
+runs from the command buffer before the server's next snapshot, so the frame
+is the game as saved; with no game on screen yet (the autosave at a level
+change) the picture waits for the first frame in the game.
+==================
+*/
+static char	scr_saveShotPath[MAX_QPATH];
+static int	scr_saveShotWidth, scr_saveShotHeight;
+
+static void SCR_TakeSaveShot( void ) {
+	if ( !scr_saveShotPath[0] || !scr_initialized || !re || !cls.rendererRegistered ) {
+		return;
+	}
+	if ( clc.state != CA_ACTIVE || !cl.snap.valid ) {
+		return;
+	}
+
+	re->BeginFrame( STEREO_CENTER );
+	cls.no_menus = qtrue;
+	UI_Update();
+	cls.no_menus = qfalse;
+	Cmd_ExecuteString( va( "screenshot %s %d %d", scr_saveShotPath, scr_saveShotWidth, scr_saveShotHeight ) );
+	re->EndFrame( NULL, NULL );
+
+	scr_saveShotPath[0] = '\0';
+}
+
+void SCR_SaveShot_f( void ) {
+	if ( Cmd_Argc() != 4 ) {
+		Com_Printf( "usage: saveshot <path> <width> <height>\n" );
+		return;
+	}
+	Q_strncpyz( scr_saveShotPath, Cmd_Argv( 1 ), sizeof( scr_saveShotPath ) );
+	scr_saveShotWidth = atoi( Cmd_Argv( 2 ) );
+	scr_saveShotHeight = atoi( Cmd_Argv( 3 ) );
+	SCR_TakeSaveShot();
+}
+
+void SCR_CancelSaveShot( void ) {
+	scr_saveShotPath[0] = '\0';
+}
+
+/*
+==================
 SCR_UpdateScreen
 
 This is called every frame, and can also be called explicitly to flush
@@ -246,6 +296,9 @@ void SCR_UpdateScreen( void ) {
 	screen_recursive = qtrue;
 
 	CL_StartHunkUsers( qfalse );
+
+	// a saved game's picture still owed (see SCR_SaveShot)
+	SCR_TakeSaveShot();
 
 	// the interface draws the whole frame, the game's view among its widgets
 	re->BeginFrame( STEREO_CENTER );

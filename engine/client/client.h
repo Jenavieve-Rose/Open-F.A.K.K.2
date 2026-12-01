@@ -357,6 +357,8 @@ void CL_ParseServerMessage( msg_t *msg );
 //
 void	SCR_Init( void );
 void	SCR_UpdateScreen( void );
+void	SCR_SaveShot_f( void );
+void	SCR_CancelSaveShot( void );
 void	SCR_DrawScreenField( void );
 void	SCR_DebugGraph( float value );
 void	SCR_AdjustFrom640( float *x, float *y, float *w, float *h );
