@@ -7,8 +7,9 @@
 // folder chosen in the launcher, or a search of the usual places) or asks for
 // one, checks it (chunk 9.1: pak0 and pak1 there, every pak a zip; enough disk
 // space), and copies into its own folder every pk3 under the installation's
-// fakk folder, at any depth and in its folders, and its default.cfg. Each
-// later start adds any such file the installation has gained. On an APFS
+// fakk folder, at any depth and in its folders. Never its default.cfg: the
+// game writes its own (files.cpp). Each later start adds any pk3 the
+// installation has gained. On an APFS
 // volume the copy is a clone: instant, and it takes no more disk space. The
 // installation is left as it was. FAKK2_DATA_DIR (the tests, developers) is
 // read in place and never copied.
@@ -269,10 +270,10 @@ static NSString *CheckFreeSpace( NSString *fakk, unsigned long long total )
 
 /* --- the copy ----------------------------------------------------------------- */
 
-/* The files the game reads, relative to "fakk": every pk3 in it, at any
-   depth (the language folders, and any other folder of paks the
-   installation has), and its default.cfg. Not the Windows programs, the
-   saves or the logs. */
+/* The files copied, relative to "fakk": every pk3 in it, at any depth (the
+   language folders, and any other folder of paks the installation has).
+   Not its default.cfg (the game writes its own on the first start; see
+   files.cpp), the Windows programs, the saves or the logs. */
 static NSArray<NSString *> *NeededFilesIn( NSString *fakk )
 {
 	NSMutableArray        *files = [ NSMutableArray array ];
@@ -293,9 +294,7 @@ static NSArray<NSString *> *NeededFilesIn( NSString *fakk )
 			continue;
 		}
 		NSString  *rel  = [ path substringFromIndex:root.length + 1 ];
-		const BOOL pak  = [ rel.pathExtension caseInsensitiveCompare:@"pk3" ] == NSOrderedSame;
-		const BOOL cfg  = [ rel caseInsensitiveCompare:@"default.cfg" ] == NSOrderedSame;
-		if ( pak || cfg ) {
+		if ( [ rel.pathExtension caseInsensitiveCompare:@"pk3" ] == NSOrderedSame ) {
 			[ files addObject:rel ];
 		}
 	}
@@ -475,7 +474,16 @@ static void AddNewFiles( void )
 	NSString       *install  = GameFolderIn( [ settings stringForKey:kGameDataPathKey ] );
 	NSString       *copy     = CopyFakk();
 	NSFileManager  *fm       = [ NSFileManager defaultManager ];
-	if ( !install || !copy ) {
+	if ( !copy ) {
+		return;
+	}
+	/* an earlier build copied the installation's default.cfg; the game uses
+	   only the one it writes itself */
+	NSString *staleConfig = [ copy stringByAppendingPathComponent:@"default.cfg" ];
+	if ( [ fm fileExistsAtPath:staleConfig ] && [ fm removeItemAtPath:staleConfig error:nil ] ) {
+		Sys_LogFileWrite( "Game data: removed the installation's default.cfg from the copy; the game writes its own\n" );
+	}
+	if ( !install ) {
 		return;
 	}
 	int added = 0;

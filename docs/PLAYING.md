@@ -37,7 +37,7 @@ It then checks the installation:
 - An installation without both `pak0.pk3` and `pak1.pk3`, or with a pak that is not a real pk3 (zip) file, is refused; the message names the file. Copy it again from your disc or download.
 - When the copy cannot be made instantly (the installation is on another disk), it checks for free space first.
 
-It copies every `.pk3` in your `fakk` folder and in the folders inside it (the language folders, `bin` and any others, keeping their layout), and `default.cfg`, into its own folder, and plays from that copy from then on. Paks you add to your installation later are copied in on the next start. Your installation is never changed. If your copy of the game has no `default.cfg`, the game writes its own on the first start: the standard controls, the highest picture settings, Metal and PHASE, and excessive violence on. Change any of them in the options menus.
+It copies every `.pk3` in your `fakk` folder and in the folders inside it (the language folders, `bin` and any others, keeping their layout) into its own folder, and plays from that copy from then on. Paks you add to your installation later are copied in on the next start. Your installation is never changed. The game does not use your installation's `default.cfg`: on the first start it writes its own, with the standard controls, the highest picture settings, Metal and PHASE, and excessive violence on. Change any of them in the options menus.
 
 After a crash, the next start asks whether to use safe video settings. Answer No unless the crash came from a video setting.
 
