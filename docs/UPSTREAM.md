@@ -155,10 +155,11 @@ Chunk 1.1 copied `code/qcommon`, `code/server`, `code/sys`, `code/sdl` and `code
 | `sys/new/sys_win32_new.c` | `code/sys/new/sys_win32_new.c` | unchanged |  |
 | `sys/openfakk2_main.c` | — | new |  |
 | `sys/sys_loadlib.h` | `code/sys/sys_loadlib.h` | modified | +7 −12 |
-| `sys/sys_local.h` | `code/sys/sys_local.h` | modified | +18 −16 |
-| `sys/sys_main.c` | `code/sys/sys_main.c` | modified | +65 −175 |
+| `sys/sys_local.h` | `code/sys/sys_local.h` | modified | +20 −16 |
+| `sys/sys_main.c` | `code/sys/sys_main.c` | modified | +68 −175 |
 | `sys/sys_openal.c` | — | new |  |
-| `sys/sys_osx.m` | `code/sys/sys_osx.m` | modified | +85 −0 |
+| `sys/sys_osx.m` | `code/sys/sys_osx.m` | modified | +37 −0 |
+| `sys/sys_osx_gamedata.m` | — | new |  |
 | `sys/sys_unix.c` | `code/sys/sys_unix.c` | modified | +15 −7 |
 | `sys/sys_win32.c` | `code/sys/sys_win32.c` | modified | +2 −2 |
 

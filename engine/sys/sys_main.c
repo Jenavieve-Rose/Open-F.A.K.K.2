@@ -729,6 +729,9 @@ int Sys_Main( int argc, char **argv )
 	Sys_ParseArgs( argc, argv );
 	Sys_SetBinaryPath( Sys_Dirname( argv[ 0 ] ) );
 #ifdef __APPLE__
+#ifndef DEDICATED
+	Sys_PrepareGameData( argc, argv );
+#endif
 	if ( Sys_RetailBasePath() ) {
 		Sys_SetDefaultInstallPath( Sys_RetailBasePath() );
 	} else

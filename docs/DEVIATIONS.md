@@ -156,3 +156,9 @@ Phase 8 changed none of Ritual's code. Suite T8 walks the campaign in the order 
 | Where | Retail | Now | Why |
 | --- | --- | --- | --- |
 | Test commands | — (the port added them) | The commands the test suites drive the game with (`after`, `in_event`, `statehash`, `runframes`, `replay_*`, `importexercise`, `clientstate`, `ui_currentmenu` and the rest, listed in `cmd.c`'s `Cmd_IsTestHook`) answer "is a test command; it runs with developer 1" without `developer`, and `sv_manualframes` and `sv_seed` do nothing without it (audit A8.2) | No automation is reachable in a player's game by accident. The retail game's own console commands, its cheats included (`god`, `noclip`, `give`, `script`), are unchanged: Ritual's code blocks cheats only in deathmatch without `cheats` |
+
+## Release (phase 9)
+
+| Where | Retail | Now | Why |
+| --- | --- | --- | --- |
+| Game data location (macOS) | The game ran from its install folder and read `fakk` beside `fakk2.exe` | On its first start the game finds the installation (the folder chosen in the launcher, else the folders around the game, `/Applications`, `~/Applications`, `~/Games` and CrossOver or Wine C: drives) or asks for it, and copies the files it reads (`fakk`'s paks and `default.cfg`, each language folder's paks) into `~/Library/Application Support/Open-F.A.K.K.2/Game/fakk`, which it plays from after that. The installation is left as it is; on an APFS volume the copy is a clone and takes no more space. `FAKK2_DATA_DIR` and `+set fs_basepath` still read a folder in place and copy nothing (`engine/sys/sys_osx_gamedata.m`) | The game keeps working when the installation moves or its disk is gone, and needs no Windows programs, saves or logs from it. Deleting the `Game` folder starts the setup again |

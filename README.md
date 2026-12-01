@@ -58,7 +58,7 @@
 | | |
 | --- | --- |
 | **Version** | 0.8.0 (`engine/qcommon/q_version.h`, `CMakeLists.txt`) |
-| **Status** | Phases 0 to 8 closed. Every level of the campaign reaches its exit, saves restore on every map, six languages play, and a two-hour session runs without a crash (its memory still creeps by about 70 MB, an open bug). Open: the manual playthrough and scene review (the maintainer's), the Windows and Linux runs, PHASE's stream underrun count. Phase 9 (the macOS release) is next |
+| **Status** | Phases 0 to 8 closed. Every level of the campaign reaches its exit, saves restore on every map, six languages play, and a two-hour session runs without a crash (its memory still creeps by about 70 MB, an open bug). Open: the manual playthrough and scene review (the maintainer's), the Windows and Linux runs. Phase 9 (the macOS release) is next |
 | **Lead platform** | macOS on Apple Silicon (built and tested on an M4 Pro, macOS 27, Xcode 27) |
 | **Other targets** | Windows and Linux, x86_64 and arm64 (build targets; play-testing comes in phase 9) |
 | **Renderers** | Metal (macOS default) and Vulkan (MoltenVK on macOS; the only back end elsewhere) |
@@ -769,7 +769,7 @@ Use `windows-arm64` or `linux-arm64` on arm64 machines, and `-release` for Relea
 
 ## Play
 
-Point the game at the `fakk` folder of your retail install, either with `FAKK2_DATA_DIR` or by choosing it in the app. The port writes only under `~/Library/Application Support/Open-F.A.K.K.2` (or `fs_homepath`).
+On its first start on macOS the game finds your retail install (or asks you to choose it) and copies the files it needs, the `fakk` folder's paks and `default.cfg` and the language paks, into `~/Library/Application Support/Open-F.A.K.K.2/Game`. It plays from that copy afterwards; your install is not changed, and on an APFS disk the copy takes no extra space. Delete the `Game` folder to set it up again. `FAKK2_DATA_DIR` instead reads a `fakk` folder in place, as the tests do. The port writes only under `~/Library/Application Support/Open-F.A.K.K.2` (or `fs_homepath`).
 
 ```bash
 open build/macos-ninja-release/openfakk2.app

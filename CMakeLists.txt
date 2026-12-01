@@ -136,6 +136,8 @@ else()
 endif()
 if(APPLE)
     list(APPEND FAKK2_ENGINE_SOURCES engine/sys/sys_osx.m)
+    list(APPEND FAKK2_ENGINE_SOURCES engine/sys/sys_osx_gamedata.m)
+    set_source_files_properties(engine/sys/sys_osx_gamedata.m PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
 endif()
 
 # engine/fakkcompat (phase 4): the FAKK2 game interface the server hands the

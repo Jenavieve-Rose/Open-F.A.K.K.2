@@ -41,6 +41,7 @@ for src in $ENGINE_SOURCES; do
         # the engine's own warnings are checked by the Xcode build
         *.c)   clang   -x c -std=gnu17 $ENGINE_FLAGS -w -c "$src" -o "$obj" ;;
         *.cpp) clang++ -std=c++17 $ENGINE_FLAGS -w -c "$src" -o "$obj" ;;
+        *_gamedata.m) clang -x objective-c -fobjc-arc $ENGINE_FLAGS -w -c "$src" -o "$obj" ;;
         *.m)   clang   -x objective-c $ENGINE_FLAGS -w -c "$src" -o "$obj" ;;
     esac
     OBJS="$OBJS $obj"

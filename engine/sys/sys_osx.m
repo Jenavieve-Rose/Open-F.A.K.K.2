@@ -118,55 +118,7 @@ char *Sys_StripAppBundle( char *dir )
 	return cwd;
 }
 
-/*
-=================
-Sys_RetailBasePath
-
-Finds the retail installation: the folder that holds the "fakk" game folder.
-Looks, in order, at
-  1. the FAKK2_DATA_DIR environment variable (the path of the fakk folder),
-  2. the fakk folder chosen in the app (GameDataPath in org.openfakk2.Open-FAKK2).
-A candidate counts only when it is named "fakk" and holds pak0.pk3.
-Returns NULL when neither is set; "+set fs_basepath" still overrides either.
-=================
-*/
-static qboolean Sys_IsRetailGameFolder( const char *fakkPath )
-{
-	char pak0[ MAX_OSPATH ];
-	struct stat st;
-
-	if( !fakkPath || !*fakkPath || Q_stricmp( Sys_Basename( (char *)fakkPath ), BASEGAME ) ) {
-		return qfalse;
-	}
-	Com_sprintf( pak0, sizeof( pak0 ), "%s/pak0.pk3", fakkPath );
-	return stat( pak0, &st ) == 0 && S_ISREG( st.st_mode );
-}
-
-const char *Sys_RetailBasePath( void )
-{
-	static char basePath[ MAX_OSPATH ];
-	char fakkPath[ MAX_OSPATH ];
-	const char *env;
-
-	env = getenv( "FAKK2_DATA_DIR" );
-	if( env && Sys_IsRetailGameFolder( env ) ) {
-		Q_strncpyz( fakkPath, env, sizeof( fakkPath ) );
-		Q_strncpyz( basePath, Sys_Dirname( fakkPath ), sizeof( basePath ) );
-		return basePath;
-	}
-
-	@autoreleasepool {
-		NSUserDefaults *appSettings = [[[NSUserDefaults alloc] initWithSuiteName:@"org.openfakk2.Open-FAKK2"] autorelease];
-		NSString *saved = [appSettings stringForKey:@"GameDataPath"];
-		if( saved.length > 0 && Sys_IsRetailGameFolder( saved.fileSystemRepresentation ) ) {
-			Q_strncpyz( fakkPath, saved.fileSystemRepresentation, sizeof( fakkPath ) );
-			Q_strncpyz( basePath, Sys_Dirname( fakkPath ), sizeof( basePath ) );
-			return basePath;
-		}
-	}
-
-	return NULL;
-}
+/* Sys_RetailBasePath and Sys_PrepareGameData: sys_osx_gamedata.m */
 
 /*
 ==============

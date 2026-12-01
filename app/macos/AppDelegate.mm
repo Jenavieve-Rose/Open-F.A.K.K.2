@@ -48,7 +48,8 @@ static NSUserDefaults *Settings()
         [self inspectGameDirectory:saved];
     } else {
         _status.stringValue = @"No game data selected.\n\nChoose the \"fakk\" folder from your Heavy Metal: F.A.K.K.2 "
-                              @"installation. It is read in place and never copied.";
+                              @"installation. On its next start the game copies the files it needs into "
+                              @"~/Library/Application Support/Open-F.A.K.K.2/Game; the installation is left as it is.";
     }
 
     [_window makeKeyAndOrderFront:nil];

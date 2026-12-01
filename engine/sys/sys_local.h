@@ -58,6 +58,8 @@ extern void ( *sys_exitHook )( void );
 #ifdef __APPLE__
 char *Sys_StripAppBundle( char *pwd );
 const char *Sys_RetailBasePath( void );
+// the game program: copies the retail files into Application Support on first start (sys_osx_gamedata.m)
+void Sys_PrepareGameData( int argc, char **argv );
 #endif
 
 void Sys_GLimpSafeInit( void );
