@@ -3,15 +3,15 @@
 //
 // The game plays from its own copy of the files it needs, kept in
 //   ~/Library/Application Support/Open-F.A.K.K.2/Game/fakk
-// (pak0.pk3 to pak5.pk3, default.cfg, and each language folder's paks). On
-// the first start without that copy, the game finds an installation (the
+// On the first start without that copy, the game finds an installation (the
 // folder chosen in the launcher, or a search of the usual places) or asks for
 // one, checks it (chunk 9.1: pak0 there and every pak a zip; enough disk
-// space), and copies
-// those files there. On an APFS volume the copy is a clone:
-// instant, and it takes no more disk space. The installation is left as it
-// was. FAKK2_DATA_DIR (the tests, developers) is read in place and never
-// copied.
+// space), and copies into its own folder every pk3 under the installation's
+// fakk folder, at any depth and in its folders, and its default.cfg. Each
+// later start adds any such file the installation has gained. On an APFS
+// volume the copy is a clone: instant, and it takes no more disk space. The
+// installation is left as it was. FAKK2_DATA_DIR (the tests, developers) is
+// read in place and never copied.
 
 #ifndef __APPLE__
 #error This file is for macOS only.
@@ -30,8 +30,6 @@
 static NSString *const kSettingsSuite   = @"org.openfakk2.Open-FAKK2";
 static NSString *const kGameDataPathKey = @"GameDataPath";
 
-/* the language folders a retail installation may ship */
-static NSString *const kLanguages[] = { @"enu", @"deu", @"fra", @"esp", @"ita", @"rus" };
 
 static qboolean Sys_IsRetailGameFolder( const char *fakkPath )
 {
@@ -262,23 +260,34 @@ static NSString *CheckFreeSpace( NSString *fakk, unsigned long long total )
 
 /* --- the copy ----------------------------------------------------------------- */
 
-/* The files the game reads, relative to "fakk": its paks, default.cfg, and
-   the paks of each language folder present. Not the Windows programs, the
+/* The files the game reads, relative to "fakk": every pk3 in it, at any
+   depth (the language folders, and any other folder of paks the
+   installation has), and its default.cfg. Not the Windows programs, the
    saves or the logs. */
 static NSArray<NSString *> *NeededFilesIn( NSString *fakk )
 {
-	NSFileManager       *fm    = [ NSFileManager defaultManager ];
-	NSMutableArray      *files = [ NSMutableArray array ];
-	NSArray<NSString *> *dirs  = [ @[ @"" ] arrayByAddingObjectsFromArray:[ NSArray arrayWithObjects:kLanguages
-	                                                                                             count:6 ] ];
-	for ( NSString *dir in dirs ) {
-		NSString *from = [ fakk stringByAppendingPathComponent:dir ];
-		for ( NSString *name in [ fm contentsOfDirectoryAtPath:from error:nil ] ) {
-			const BOOL pak = [ name.pathExtension caseInsensitiveCompare:@"pk3" ] == NSOrderedSame;
-			const BOOL cfg = dir.length == 0 && [ name caseInsensitiveCompare:@"default.cfg" ] == NSOrderedSame;
-			if ( pak || cfg ) {
-				[ files addObject:[ dir stringByAppendingPathComponent:name ] ];
-			}
+	NSMutableArray        *files = [ NSMutableArray array ];
+	NSDirectoryEnumerator *walk  = [ [ NSFileManager defaultManager ]
+		 enumeratorAtURL:[ NSURL fileURLWithPath:fakk isDirectory:YES ]
+	  includingPropertiesForKeys:@[ NSURLIsRegularFileKey ]
+	                     options:NSDirectoryEnumerationSkipsHiddenFiles
+	                errorHandler:nil ];
+	NSString *root = [ NSURL fileURLWithPath:fakk isDirectory:YES ].URLByStandardizingPath.path;
+	for ( NSURL *url in walk ) {
+		NSNumber *regular = nil;
+		[ url getResourceValue:&regular forKey:NSURLIsRegularFileKey error:nil ];
+		if ( !regular.boolValue ) {
+			continue;
+		}
+		NSString *path = url.URLByStandardizingPath.path;
+		if ( ![ path hasPrefix:[ root stringByAppendingString:@"/" ] ] ) {
+			continue;
+		}
+		NSString  *rel  = [ path substringFromIndex:root.length + 1 ];
+		const BOOL pak  = [ rel.pathExtension caseInsensitiveCompare:@"pk3" ] == NSOrderedSame;
+		const BOOL cfg  = [ rel caseInsensitiveCompare:@"default.cfg" ] == NSOrderedSame;
+		if ( pak || cfg ) {
+			[ files addObject:rel ];
 		}
 	}
 	return files;
@@ -446,6 +455,47 @@ static void Fail( NSString *title, NSString *text )
 	exit( 1 );
 }
 
+/* On a start with the copy already made: any file the remembered
+   installation has and the copy lacks (a pak added to it later, a folder of
+   paks an earlier version did not copy) is copied in. Nothing in the copy is
+   replaced or removed. Each file goes in under a temporary name first, so a
+   file that is there is whole. */
+static void AddNewFiles( void )
+{
+	NSUserDefaults *settings = [ [ NSUserDefaults alloc ] initWithSuiteName:kSettingsSuite ];
+	NSString       *install  = GameFolderIn( [ settings stringForKey:kGameDataPathKey ] );
+	NSString       *copy     = CopyFakk();
+	NSFileManager  *fm       = [ NSFileManager defaultManager ];
+	if ( !install || !copy ) {
+		return;
+	}
+	int added = 0;
+	for ( NSString *file in NeededFilesIn( install ) ) {
+		NSString *to = [ copy stringByAppendingPathComponent:file ];
+		if ( [ fm fileExistsAtPath:to ] ) {
+			continue;
+		}
+		NSString *partial = [ to stringByAppendingString:@".partial" ];
+		NSError  *error   = nil;
+		[ fm removeItemAtPath:partial error:nil ];
+		if ( ![ fm createDirectoryAtPath:to.stringByDeletingLastPathComponent
+		      withIntermediateDirectories:YES
+		                       attributes:nil
+		                            error:&error ] ||
+		     ![ fm copyItemAtPath:[ install stringByAppendingPathComponent:file ] toPath:partial error:&error ] ||
+		     ![ fm moveItemAtPath:partial toPath:to error:&error ] ) {
+			[ fm removeItemAtPath:partial error:nil ];
+			Sys_LogFileWrite( [ NSString stringWithFormat:@"Game data: could not add %@: %@\n", file,
+			                                              error.localizedDescription ?: @"" ].UTF8String );
+			continue;
+		}
+		added++;
+	}
+	if ( added ) {
+		Sys_LogFileWrite( [ NSString stringWithFormat:@"Game data: added %d new file(s) from %@\n", added, install ].UTF8String );
+	}
+}
+
 /* "+set fs_basepath <dir>" on the command line: the player chose the data */
 static BOOL CommandLineSetsBasePath( int argc, char **argv )
 {
@@ -477,7 +527,11 @@ void Sys_PrepareGameData( int argc, char **argv )
 		return;
 	}
 	@autoreleasepool {
-		if ( IsGameFolder( CopyFakk() ) || !CopyBase() ) {
+		if ( !CopyBase() ) {
+			return;
+		}
+		if ( IsGameFolder( CopyFakk() ) ) {
+			AddNewFiles();
 			return;
 		}
 		NSString *install = LocateInstallation();
