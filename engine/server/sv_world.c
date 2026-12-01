@@ -229,8 +229,16 @@ void SV_LinkEntity( gentity_t *gEnt ) {
 	}
 
 	// encode the size into the entityState_t for client prediction
-	if ( gEnt->bmodel ) {
+	// Open-F.A.K.K.2: only a brush model the server collides with. FAKK2's
+	// trigger brushes (common/trigger) are compiled solid and are passable
+	// only by their entity's solid type, which the client does not see: told
+	// SOLID_BMODEL, its prediction ran Julie into the func_supplywater box
+	// over every fountain and stream, and the server corrected her each
+	// snapshot (she stuttered in the water)
+	if ( gEnt->bmodel && gEnt->solid != SOLID_NOT && gEnt->solid != SOLID_TRIGGER ) {
 		gEnt->s.solid = SOLID_BMODEL;		// a solid_box will never create this value
+	} else if ( gEnt->bmodel ) {
+		gEnt->s.solid = 0;
 	} else if ( gEnt->contents & ( CONTENTS_SOLID | CONTENTS_BODY ) ) {
 		gEnt->s.solid = BoundingBoxToInteger( gEnt->mins, gEnt->maxs );
 	} else {
