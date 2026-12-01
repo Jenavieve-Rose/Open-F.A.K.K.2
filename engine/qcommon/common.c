@@ -1405,6 +1405,21 @@ Just freeze in place for a given number of seconds to test
 error recovery
 =============
 */
+/*
+=================
+Com_Crash_f
+
+Open-F.A.K.K.2 (chunk 9.5): a real fault, so the crash report and its
+symbolication (scripts/symbolicate.py) can be tested. A test hook: it needs
+developer set (Cmd_IsTestHook).
+=================
+*/
+static void Com_Crash_f( void ) {
+	volatile int *nowhere = NULL;
+	Com_Printf( "crash: writing through a null pointer\n" );
+	*nowhere = 0;
+}
+
 static void Com_Freeze_f (void) {
 	float	s;
 	int		start, now;
@@ -1722,6 +1737,7 @@ void Com_Init( char *commandLine ) {
 	if( developer && developer->integer ) {
 		Cmd_AddCommand( "error", Com_Error_f );
 		Cmd_AddCommand( "freeze", Com_Freeze_f );
+		Cmd_AddCommand( "crash", Com_Crash_f );
 	}
 	Cmd_AddCommand("quit", Com_Quit_f);
 	Cmd_AddCommand("changeVectors", MSG_ReportChangeVectors_f );

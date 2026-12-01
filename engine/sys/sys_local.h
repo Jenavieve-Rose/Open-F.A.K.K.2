@@ -60,6 +60,14 @@ char *Sys_StripAppBundle( char *pwd );
 const char *Sys_RetailBasePath( void );
 // the game program: copies the retail files into Application Support on first start (sys_osx_gamedata.m)
 void Sys_PrepareGameData( int argc, char **argv );
+// the installed app's session log in ~/Library/Logs/Open-F.A.K.K.2 (sys_osx_log.c, chunk 9.5)
+void Sys_LogFileWrite( const char *msg );
+void Sys_LogFileSignal( int signum );
+void Sys_LogFileClose( void );
+#else
+#define Sys_LogFileWrite( msg ) ( (void)0 )
+#define Sys_LogFileSignal( signum ) ( (void)0 )
+#define Sys_LogFileClose( ) ( (void)0 )
 #endif
 
 void Sys_GLimpSafeInit( void );

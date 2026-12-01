@@ -13,7 +13,8 @@
 #
 # Saves, settings and the copied game files live in
 # ~/Library/Application Support/Open-F.A.K.K.2, so rebuilding and replacing
-# the app keeps them.
+# the app keeps them. Each build's debug symbols are kept there too (dSYMs/),
+# and the game's session log is in ~/Library/Logs/Open-F.A.K.K.2.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -29,7 +30,7 @@ while [ $# -gt 0 ]; do
         --install-deps) INSTALL_DEPS=1 ;;
         --no-install) INSTALL=0 ;;
         --dest) DEST="${2:?--dest needs a folder}"; shift ;;
-        -h|--help) sed -n '3,16p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        -h|--help) sed -n '3,17p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) echo "build-app: unknown option $1 (try --help)" >&2; exit 2 ;;
     esac
     shift
@@ -79,6 +80,19 @@ APP="$ROOT/build/macos-app/openfakk2.app"
 [ -d "$APP/Contents/Frameworks" ] || fail "the app was built without its libraries; see the warnings above"
 codesign --verify --deep --strict "$APP" || fail "the app's signature does not verify"
 say "Built $APP"
+
+# Keep this build's dSYMs, so a crash report from it can be symbolicated
+# later with scripts/symbolicate.py; the ten newest builds are kept.
+if [ -d "$ROOT/build/macos-app/dSYMs" ]; then
+    archive="$HOME/Library/Application Support/Open-F.A.K.K.2/dSYMs"
+    version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Contents/Info.plist")"
+    commit="$(git -C "$ROOT" describe --always --dirty --abbrev=7 --exclude='*' 2>/dev/null || echo unknown)"
+    stamp="$(date +%Y%m%d-%H%M%S)"
+    mkdir -p "$archive"
+    ditto "$ROOT/build/macos-app/dSYMs" "$archive/$stamp-$version-$commit"
+    ls -1d "$archive"/*/ 2>/dev/null | sort -r | tail -n +11 | while read -r old; do rm -rf "$old"; done
+    say "Kept the debug symbols in $archive/$stamp-$version-$commit"
+fi
 
 [ "$INSTALL" = 1 ] || exit 0
 

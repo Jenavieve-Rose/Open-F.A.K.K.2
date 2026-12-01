@@ -61,6 +61,16 @@ foreach(pair IN LISTS LICENSES)
     endif()
 endforeach()
 
+# The app's own code loses its debug map (object-file paths in the build
+# folder, A9.3); the dSYMs beside the app keep the symbols (chunk 9.5).
+file(GLOB own "${APP}/Contents/MacOS/*")
+foreach(code IN LISTS own)
+    execute_process(COMMAND strip -S "${code}" RESULT_VARIABLE rc ERROR_VARIABLE err)
+    if(rc)
+        message(FATAL_ERROR "strip ${code}: ${err}")
+    endif()
+endforeach()
+
 # Sign inside out: the nested code first, then the app (--deep is deprecated).
 file(GLOB nested "${fw}/*.dylib" "${APP}/Contents/MacOS/*.dylib")
 foreach(code IN LISTS nested)

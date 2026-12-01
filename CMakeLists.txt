@@ -31,6 +31,7 @@ option(FAKK2_BUILD_SDL "Build the SDL 3 platform layer and its smoke test" ON)
 option(FAKK2_BUILD_GAME "Build the game modules fgame and cgame (phase 3)" ON)
 option(FAKK2_BUILD_PHASE "macOS: build the PHASE sound back end (phase 7)" ON)
 option(FAKK2_SANITIZE "Build everything with AddressSanitizer and UndefinedBehaviorSanitizer (clang, gcc)" OFF)
+option(FAKK2_DSYM "macOS: compile with debug info and keep dSYMs beside openfakk2.app (chunk 9.5)" OFF)
 
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
@@ -45,6 +46,12 @@ if(APPLE)
 endif()
 
 include(cmake/Warnings.cmake)
+
+if(APPLE AND FAKK2_DSYM)
+    # Debug info for the player's Release build, so crash reports can be
+    # symbolicated (scripts/symbolicate.py); the optimisation stays.
+    add_compile_options(-g)
+endif()
 
 if(FAKK2_SANITIZE AND NOT MSVC)
     # The command-line sanitizer build (scripts/run-tests.sh --sanitize runs
@@ -136,7 +143,7 @@ else()
 endif()
 if(APPLE)
     list(APPEND FAKK2_ENGINE_SOURCES engine/sys/sys_osx.m)
-    list(APPEND FAKK2_ENGINE_SOURCES engine/sys/sys_osx_gamedata.m)
+    list(APPEND FAKK2_ENGINE_SOURCES engine/sys/sys_osx_gamedata.m engine/sys/sys_osx_log.c)
     set_source_files_properties(engine/sys/sys_osx_gamedata.m PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
 endif()
 

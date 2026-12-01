@@ -128,11 +128,19 @@ Open-F.A.K.K.2: the game keeps SDL's text input on for the console and the
 menus, and with it on macOS answers a held key with the accent picker
 instead of repeating it. Registered defaults last only for this run and
 apply only to this program.
+
+Chunk 9.5: window state restoration is off too. The game has no windows to
+restore, and after a crash AppKit would otherwise stop the next start with
+a modal "reopen windows?" alert before the game window appears.
 ==============
 */
 void Sys_DisablePressAndHold( void )
 {
-	[[NSUserDefaults standardUserDefaults] registerDefaults:@{ @"ApplePressAndHoldEnabled" : @NO }];
+	[[NSUserDefaults standardUserDefaults] registerDefaults:@{
+		@"ApplePressAndHoldEnabled" : @NO,
+		@"ApplePersistenceIgnoreState" : @YES,
+		@"NSQuitAlwaysKeepsWindows" : @NO,
+	}];
 }
 
 /*

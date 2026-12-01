@@ -54,12 +54,25 @@ set(MOLTENVK \"${FAKK2_BUNDLE_MVK}\")
 set(LICENSES \"${FAKK2_BUNDLE_LICENSES}\")
 ")
 
+# Chunk 9.5: with FAKK2_DSYM, dsymutil writes each program's dSYM to
+# dSYMs/ beside the app before the copies are signed; build-app.sh archives
+# them by version and commit for scripts/symbolicate.py.
+set(FAKK2_GAME_APP_DSYM_COMMANDS "")
+if(FAKK2_DSYM)
+    foreach(code IN LISTS FAKK2_GAME_APP_CODE)
+        list(APPEND FAKK2_GAME_APP_DSYM_COMMANDS
+            COMMAND dsymutil "${code}" -o "${CMAKE_BINARY_DIR}/dSYMs/$<PATH:GET_FILENAME,${code}>.dSYM")
+    endforeach()
+endif()
+
 add_custom_target(openfakk2_app ALL
     COMMAND "${CMAKE_COMMAND}" -E rm -rf "${FAKK2_GAME_APP}"
     COMMAND "${CMAKE_COMMAND}" -E make_directory "${FAKK2_GAME_APP}/Contents/MacOS" "${FAKK2_GAME_APP}/Contents/Resources"
     COMMAND "${CMAKE_COMMAND}" -E copy "${CMAKE_BINARY_DIR}/openfakk2-Info.plist" "${FAKK2_GAME_APP}/Contents/Info.plist"
     COMMAND "${CMAKE_COMMAND}" -E copy "${CMAKE_SOURCE_DIR}/app/icon/AppIcon.icns" "${FAKK2_MSL_DIR}/fakk2.metallib"
         "${FAKK2_GAME_APP}/Contents/Resources/"
+    COMMAND "${CMAKE_COMMAND}" -E rm -rf "${CMAKE_BINARY_DIR}/dSYMs"
+    ${FAKK2_GAME_APP_DSYM_COMMANDS}
     COMMAND "${CMAKE_COMMAND}" -E copy ${FAKK2_GAME_APP_CODE} "${FAKK2_GAME_APP}/Contents/MacOS/"
     COMMAND "${CMAKE_COMMAND}" "-DCONFIG=${CMAKE_BINARY_DIR}/openfakk2-bundle.cmake"
         -P "${CMAKE_SOURCE_DIR}/cmake/BundleLibs.cmake"

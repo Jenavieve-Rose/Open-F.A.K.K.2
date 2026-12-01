@@ -999,6 +999,7 @@ static const char *const cmd_testHooks[] = {
 	"importcalls", "importexercise", "cgimportcalls", "cgimportexercise", // import tables (T4.1, T6.1)
 	"tikidump", "tikiquery", "tikistats", "tracebox", "areaents", // game-module probes (T4.2)
 	"snd_voices",                                                 // sound voices (T7); snd_devices is the player's
+	"crash",                                                      // a real fault for crash reports (9.5)
 	NULL
 };
 

@@ -295,6 +295,7 @@ static Q_NO_RETURN void Sys_Exit( int exitCode )
 	}
 
 	CON_Shutdown( );
+	Sys_LogFileClose( );
 
 #ifndef DEDICATED
 	SDL_Quit( );
@@ -432,6 +433,7 @@ Sys_Print
 void Sys_Print( const char *msg )
 {
 	CON_LogWrite( msg );
+	Sys_LogFileWrite( msg );
 	CON_Print( msg );
 }
 
@@ -449,6 +451,7 @@ void Sys_Error( const char *error, ... )
 	Q_vsnprintf (string, sizeof(string), error, argptr);
 	va_end (argptr);
 
+	Sys_LogFileWrite( va( "Sys_Error: %s\n", string ) );
 	Sys_ErrorDialog( string );
 
 	Sys_Exit( 3 );
@@ -635,6 +638,7 @@ void Sys_SigHandler( int signum )
 	{
 		signalcaught = qtrue;
 
+        Sys_LogFileSignal( signum );
         fprintf(stderr, "----\nBacktrace:\n");
         Sys_PrintBackTrace();
 		fprintf(stderr, "----\n");
