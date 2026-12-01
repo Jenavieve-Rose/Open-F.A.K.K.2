@@ -10,8 +10,8 @@
 </p>
 
 <p align="center">
-  <img alt="version" src="https://img.shields.io/badge/version-0.7.0-c0392b">
-  <img alt="phase" src="https://img.shields.io/badge/phase-7%20of%209%20closed-e67e22">
+  <img alt="version" src="https://img.shields.io/badge/version-0.8.0-c0392b">
+  <img alt="phase" src="https://img.shields.io/badge/phase-8%20of%209%20closed-e67e22">
   <img alt="macOS" src="https://img.shields.io/badge/macOS-Apple%20Silicon-black">
   <img alt="renderers" src="https://img.shields.io/badge/renderers-Metal%20%7C%20Vulkan-2980b9">
   <img alt="audio" src="https://img.shields.io/badge/audio-PHASE%20%7C%20OpenAL%20Soft-8e44ad">
@@ -57,15 +57,15 @@
 
 | | |
 | --- | --- |
-| **Version** | 0.7.0 (`engine/qcommon/q_version.h`, `CMakeLists.txt`) |
-| **Status** | Phases 0 to 7 closed. The full game plays from the title screen to the end with sound; phase 8 (campaign parity) is next |
+| **Version** | 0.8.0 (`engine/qcommon/q_version.h`, `CMakeLists.txt`) |
+| **Status** | Phases 0 to 8 closed. Every level of the campaign reaches its exit, saves restore on every map, six languages play, and a two-hour session runs without a crash (its memory still creeps by about 70 MB, an open bug). Open: the manual playthrough and scene review (the maintainer's), the Windows and Linux runs, PHASE's stream underrun count. Phase 9 (the macOS release) is next |
 | **Lead platform** | macOS on Apple Silicon (built and tested on an M4 Pro, macOS 27, Xcode 27) |
 | **Other targets** | Windows and Linux, x86_64 and arm64 (build targets; play-testing comes in phase 9) |
 | **Renderers** | Metal (macOS default) and Vulkan (MoltenVK on macOS; the only back end elsewhere) |
 | **Audio** | Apple PHASE (macOS default, with wall occlusion and reflections) and OpenAL Soft |
 | **Game code** | Ritual's own `fgame` and `cgame`, version 1.02, ported to 64-bit |
 | **Engine donors** | [openmohaa](https://github.com/openmoh/openmohaa) 0.83.0 (engine core, client, interface) and [Quake3e](https://github.com/ec-/Quake3e) (Vulkan renderer) |
-| **Tests** | 214 test cases (191 unit, 20 game, 3 client game), mutation fuzzers for every reader, and the retail save games as a behaviour oracle |
+| **Tests** | 219 test cases (196 unit, 20 game, 3 client game), a two-hour soak, mutation fuzzers for every reader, and the retail save games as a behaviour oracle |
 | **Build** | CMake presets, from pinned sources under `vendor/`; nothing is downloaded |
 
 ---
@@ -371,7 +371,7 @@ So the port keeps Ritual's game code, which holds the gameplay, the AI, the scri
 4. **Native on modern hardware.** Metal and PHASE on the Mac, Vulkan and OpenAL Soft elsewhere, SDL 3 for windows and input, built for arm64 and x86_64.
 5. **Nothing hidden.** Donor sources sit untouched under `vendor/` with pinned hashes, every forked file is listed in [docs/UPSTREAM.md](docs/UPSTREAM.md), and each phase closes with a written audit record.
 
-| | Retail F.A.K.K.2 (2000) | Open-F.A.K.K.2 0.7.0 |
+| | Retail F.A.K.K.2 (2000) | Open-F.A.K.K.2 0.8.0 |
 | --- | --- | --- |
 | CPU | 32-bit x86 | 64-bit arm64 (and x86_64) |
 | Operating system | Windows 95, 98, NT | macOS on Apple Silicon; Windows and Linux build |
@@ -531,8 +531,8 @@ gantt
     6 Client, input and interface                      :done, p6, 2026-11-25, 1d
     7 Sound - OpenAL Soft and PHASE                    :done, p7, 2026-11-26, 5d
     section Release
-    8 Campaign parity                                  :active, p8, 2026-12-01, 10d
-    9 macOS release                                    :p9, after p8, 7d
+    8 Campaign parity                                  :done, p8, 2026-11-30, 2d
+    9 macOS release                                    :active, p9, 2026-12-02, 7d
 ```
 
 | Phase | Gate | What it delivered |
@@ -545,18 +545,18 @@ gantt
 | 5 | 24 Nov 2026 | The renderer: Quake3e's Vulkan back end, a native Metal back end, Ritual's features on a shared front end |
 | 6 | 25 Nov 2026 | The client, SDL 3 input, the menus and HUD; the game is playable |
 | 7 | 30 Nov 2026 | Sound: the mixer core, OpenAL Soft and PHASE back ends, music streaming, lip-sync, reverb and wall occlusion |
-| 8 | next | Campaign parity: every level checked against the retail game |
-| 9 | planned | macOS release; Windows and Linux re-run |
+| 8 | 1 Dec 2026 | Campaign parity: the 38-step campaign walked through each level's own exit, 60 save points, six languages, the community 1.4 content, a two-hour soak without a crash, and the speed budget on every map |
+| 9 | next | macOS release; Windows and Linux re-run |
 
 ```mermaid
 xychart-beta
     title "Commits per phase"
-    x-axis ["P0", "P1", "P2", "P3", "P4", "P5", "P6", "P7", "since P7"]
+    x-axis ["P0", "P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8"]
     y-axis "Commits" 0 --> 35
-    bar [4, 18, 15, 32, 13, 15, 12, 2, 13]
+    bar [4, 18, 15, 32, 13, 15, 12, 2, 15]
 ```
 
-<sub>Phase 7's work landed as two large commits; the thirteen since its gate are play-testing fixes (vertical sync, quick save keys, model shadows, PHASE doors and more).</sub>
+<sub>Phase 7's work landed as two large commits. Phase 8 counts the play-testing fixes made after that gate (vertical sync, quick save keys, model shadows, PHASE doors and more) and the campaign suite.</sub>
 
 ---
 
@@ -659,23 +659,24 @@ There is no way to run Ritual's original engine beside the port, so the port is 
 * **Ritual's compiled TIKI caches** (`.cik` in `pak0`) record the original engine's answers about animation order and bounds; the port's answers must match (`tests/oracle/tiki-queries.txt`).
 * **The faults Ritual's own maps print** are reviewed and kept as goldens (`tests/oracle/map-problems.txt`), so a new message is a regression, not noise.
 * **Footage of the retail game** is the reference for the renderer and for frame-by-frame effect checks.
+* **The levels' own exits.** Suite T8 reads the campaign's order from the data: each level's `trigger_changelevel` brushes and the script threads of its closing cinematics. It walks all 38 steps, from the intro to the end credits, through the exit the game itself uses (`tests/unit/Campaign.h`).
 
 ### The suites
 
 ```mermaid
 xychart-beta horizontal
     title "Unit test cases per suite (tests/unit)"
-    x-axis ["Sound (T7)", "Renderer (T5)", "Engine core", "Client (T6)", "Pak", "Server (T4)", "Headers", "Filesystem", "Save format", "Memory", "Delta", "Models", "Audio", "Retail data", "TIKI", "Shaders", "Game data", "UI", "Geometry", "Retail saves", "Images", "Collision", "BSP", "Animation"]
+    x-axis ["Sound (T7)", "Renderer (T5)", "Engine core", "Client (T6)", "Pak", "Server (T4)", "Headers", "Filesystem", "Save format", "Memory", "Delta", "Models", "Audio", "Retail data", "Campaign (T8)", "TIKI", "Shaders", "Game data", "UI", "Geometry", "Retail saves", "Images", "Collision", "BSP", "Animation"]
     y-axis "Test cases" 0 --> 22
-    bar [21, 20, 18, 16, 13, 11, 11, 8, 7, 7, 7, 6, 6, 5, 4, 4, 4, 3, 3, 3, 3, 3, 3, 3]
+    bar [21, 21, 18, 16, 13, 11, 11, 8, 7, 7, 7, 6, 6, 5, 5, 4, 4, 4, 3, 3, 3, 3, 3, 3, 3]
 ```
 
 ```mermaid
 xychart-beta
     title "Unit tests at each phase gate"
-    x-axis ["P0", "P1", "P2", "P3", "P4", "P5", "P6", "0.7.0"]
-    y-axis "Unit tests" 0 --> 200
-    line [44, 82, 117, 115, 127, 146, 160, 191]
+    x-axis ["P0", "P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8"]
+    y-axis "Unit tests" 0 --> 220
+    line [44, 82, 117, 115, 127, 146, 160, 191, 196]
 ```
 
 On top of the unit tests: `fakkgametests` (20 tests) runs Ritual's game code against a mock engine, `fakkcgametests` (3) does the same for the client game, `fakkpmovereplay` checks that player movement is identical at `-O0` and `-O2`, an XCUITest drives the app shell, and two mutation fuzzers cover every format reader and the engine's network, text and pk3 parsers. Fuzzing at the phase 0 gate alone ran nearly 86 million inputs without a sanitizer report.
@@ -696,7 +697,7 @@ On top of the unit tests: `fakkgametests` (20 tests) runs Ritual's game code aga
 
 ## Changes to Ritual's code
 
-Ritual's code is ported, not rewritten, and every change to what it does is logged in [docs/DEVIATIONS.md](docs/DEVIATIONS.md): 86 entries so far. Most fix crashes and undefined behaviour that 32-bit Windows let slide, or replace what the original engine did with its modern equivalent.
+Ritual's code is ported, not rewritten, and every change to what it does is logged in [docs/DEVIATIONS.md](docs/DEVIATIONS.md): 87 entries so far. Most fix crashes and undefined behaviour that 32-bit Windows let slide, or replace what the original engine did with its modern equivalent.
 
 ```mermaid
 pie showData
@@ -821,7 +822,7 @@ On Windows and Linux, the same unit tests, the headless boot and the SDL 3 smoke
 ctest --preset linux-x64-debug
 ```
 
-The unit tests are portable C++ (`tests/unit/fakktest.h`); on macOS XCTest runs them, elsewhere the `fakktests` command does. Suite T4 (`ServerGameTests`) runs `fakkded` on the retail data with scripts of console commands; `fakktests ServerGameTests` runs it alone. Suites T5 (renderer), T6 (client) and T7 (sound) are the CTest tests `renderer`, `client` and `sound`. The game-module tests (suite T3) are `fakkgametests`, which links Ritual's fgame code to a mock engine (`tests/game`), and `fakkcgametests` for cgame. `FAKK2_BOOT_MAP` and `FAKK2_SAVE_SLOT` limit the map and save tests to one map or slot. The renderer's fly-through tests run only with `FAKK2_RUN_FLYTHROUGHS=1`. The UI test (T0.8) drives the app, so the first run asks for permission to control the computer and needs an unlocked screen.
+The unit tests are portable C++ (`tests/unit/fakktest.h`); on macOS XCTest runs them, elsewhere the `fakktests` command does. Suite T4 (`ServerGameTests`) runs `fakkded` on the retail data with scripts of console commands; `fakktests ServerGameTests` runs it alone. Suites T5 (renderer), T6 (client), T7 (sound) and T8 (campaign) are the CTest tests `renderer`, `client`, `sound` and `campaign`. The game-module tests (suite T3) are `fakkgametests`, which links Ritual's fgame code to a mock engine (`tests/game`), and `fakkcgametests` for cgame. `FAKK2_BOOT_MAP` and `FAKK2_SAVE_SLOT` limit the map and save tests to one map or slot. The renderer's fly-through tests (T8.5's speed check among them) run only with `FAKK2_RUN_FLYTHROUGHS=1`, and the two-hour soak (T8.4, `scripts/soak.sh`) only with `FAKK2_RUN_SOAK=1`. The commands the tests drive the game with (`after`, `in_event`, `statehash`, `runframes` and the rest) answer only with `developer 1`. The UI test (T0.8) drives the app, so the first run asks for permission to control the computer and needs an unlocked screen.
 
 Tests that read retail data look for `Heavy Metal - FAKK 2/fakk` beside this folder and are skipped when it is absent. Set `FAKK2_DATA_DIR` to use another location. Goldens are rewritten with `FAKK2_UPDATE_GOLDEN=1`; regenerate the save manifest after adding saves with:
 
@@ -876,7 +877,7 @@ The untouched openmohaa donor can be built and smoke-tested on its own (it still
 | `engine/sdl` | The SDL 3 platform layer: window, input, sound devices |
 | `game` | Ritual's game code ported to 64-bit: `fgame`, `cgame` and shared code. The scripted part of the port replays with `scripts/port/run.sh --check` |
 | `tools` | `fakkassets`, `fakkview`, `pmovereplay`, `sdlsmoke` |
-| `tests/unit` | Suites T0 to T2 and T4 to T7 in portable C++ |
+| `tests/unit` | Suites T0 to T2 and T4 to T8 in portable C++ (`Campaign.h`: the campaign's order and exits) |
 | `tests/game`, `tests/cgame` | Suite T3: Ritual's game code against a mock engine |
 | `tests/oracle`, `tests/golden` | The retail save manifest, TIKI and map-problem goldens, reviewed reference results |
 | `tests/fuzz`, `tests/ui` | Mutation fuzzers; the app-shell UI test |

@@ -1291,11 +1291,7 @@ the menus (latched) takes effect at vid_restart. Metal is the macOS default
 ============
 */
 static void CL_RegisterRendererCvar( void ) {
-#ifdef __APPLE__
-	cl_renderer = Cvar_Get( "r_renderer", "metal", CVAR_ARCHIVE | CVAR_LATCH );
-#else
-	cl_renderer = Cvar_Get( "r_renderer", "vulkan", CVAR_ARCHIVE | CVAR_LATCH );
-#endif
+	cl_renderer = Cvar_Get( "r_renderer", PLATFORM_DEFAULT_RENDERER, CVAR_ARCHIVE | CVAR_LATCH );
 }
 
 void CL_InitRef( void ) {

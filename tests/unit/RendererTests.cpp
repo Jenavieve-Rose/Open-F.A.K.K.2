@@ -19,6 +19,7 @@
 // "unit" test leaves it out. It skips when fakkview, the retail data or the
 // example maps are missing.
 
+#include "Campaign.h"
 #include "TestSupport.h"
 
 #include <algorithm>
@@ -136,6 +137,16 @@ View RunView(const std::string &home, const std::string &script, const ViewOptio
     if (options.width > 0) {
         args.insert(args.end(), {"+set", "r_renderScale", "2", "+set", "r_renderWidth", std::to_string(options.width),
                                  "+set", "r_renderHeight", std::to_string(options.height)});
+    }
+    // The picture settings the references were made with (phase 5's
+    // defaults): the game's defaults have since moved to the highest quality
+    // (trilinear, 16x anisotropy, 8x MSAA, Complex shadows, model detail 10),
+    // which would shift every image. A test that wants another sets it below.
+    static const char *const kReferenceSettings[][2] = {
+        {"r_simpleMipMaps", "1"}, {"r_textureMode", "GL_LINEAR_MIPMAP_NEAREST"}, {"r_lodscale", "5"},
+        {"cg_shadows", "1"},      {"r_ext_max_anisotropy", "8"},                {"r_ext_multisample", "0"}};
+    for (const auto &set : kReferenceSettings) {
+        args.insert(args.end(), {"+set", set[0], set[1]});
     }
     for (const auto &set : options.sets) {
         args.insert(args.end(), {"+set", set.first, set.second});
@@ -742,6 +753,57 @@ FAKK_TEST(RendererTests, testSpeedTarget) // T5.7
     std::printf("T5.7 vulkan %s: %.1f fps, max %.2f ms\n", map.c_str(), speed.fps, speed.maxMs);
     XCTAssertGreaterThanOrEqual(speed.fps, 120.0, "average on %s", map.c_str());
     XCTAssertLessThanOrEqual(speed.maxMs, 33.0, "longest frame on %s", map.c_str());
+}
+
+// T8.5: T5.7's budget on every one of pak0's 30 campaign maps, not only the
+// heaviest, on both back ends: the Release build at 2560 by 1440 without
+// vsync, a 10-second fly-through after a 2-second warm-up, 120 frames per
+// second or more on average and no frame over 33 ms. A fly-through test, so
+// it runs only with FAKK2_RUN_FLYTHROUGHS=1.
+FAKK_TEST(RendererTests, testSpeedBudgetOnEveryCampaignMap) // T8.5
+{
+    FAKK_REQUIRE_FLYTHROUGHS();
+    FAKK_REQUIRE_FAKKVIEW();
+    FAKK_REQUIRE_RETAIL_DATA(dataDir);
+    (void)dataDir;
+    if (ReleaseFakkview().empty()) {
+        XCTSkip("no Release fakkview (cmake --preset macos-ninja-release, or FAKK2_FAKKVIEW_RELEASE)");
+    }
+    std::vector<std::string> maps;
+    for (const campaign::Step &step : campaign::Steps()) {
+        if (std::string(step.map).compare(0, 3, "maf") != 0
+            && std::find(maps.begin(), maps.end(), step.map) == maps.end()) {
+            maps.push_back(step.map);
+        }
+    }
+    XCTAssertEqual(maps.size(), 30u);
+    std::string script;
+    for (const std::string &map : maps) {
+        script += "viewmap " + map + "\nviewsky auto\nviewentities\nviewspawn\nviewflythrough 10 2\n";
+    }
+#if defined(__APPLE__)
+    const char *const backEnds[] = {"metal", "vulkan"};
+#else
+    const char *const backEnds[] = {"vulkan"};
+#endif
+    for (const char *backEnd : backEnds) {
+        ViewOptions options;
+        options.backEnd    = backEnd;
+        options.release    = true;
+        options.validation = false;
+        options.width      = 2560;
+        options.height     = 1440;
+        options.sets       = {{"r_swapInterval", "0"}};
+        const View view    = RunView(MakeHome("t8-speed"), script, options);
+        const auto lines   = Lines(view.log, "viewflythrough frames");
+        XCTAssertEqual(lines.size(), maps.size(), "%s: a fly-through did not finish", backEnd);
+        for (size_t i = 0; i < lines.size() && i < maps.size(); ++i) {
+            const Speed speed = ParseRun(lines[i]);
+            std::printf("T8.5 %s %-16s %6.1f fps, max %5.2f ms\n", backEnd, maps[i].c_str(), speed.fps, speed.maxMs);
+            XCTAssertGreaterThanOrEqual(speed.fps, 120.0, "%s: average on %s", backEnd, maps[i].c_str());
+            XCTAssertLessThanOrEqual(speed.maxMs, 33.0, "%s: longest frame on %s", backEnd, maps[i].c_str());
+        }
+    }
 }
 
 // T5.8: loading and unloading each retail map twice leaves the renderer

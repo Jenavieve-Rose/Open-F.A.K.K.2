@@ -64,6 +64,13 @@ UIGMBox::UIGMBox()
     m_drawoutline = false; // MOHAA Spearhead's outlined messages; FAKK2 draws them plain
 }
 
+// Open-F.A.K.K.2 (audit A8.3): the bold font is the box's own; openmohaa
+// never freed it, and the box is made again with the interface at each level
+UIGMBox::~UIGMBox()
+{
+    delete m_fontbold;
+}
+
 void UIGMBox::VerifyBoxOut(void)
 {
     PostMoveinEvent();

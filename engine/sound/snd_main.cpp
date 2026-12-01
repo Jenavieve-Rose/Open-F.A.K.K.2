@@ -1019,6 +1019,9 @@ void S_Shutdown( void )
 	submodelPlaces.clear();
 	sfxList.resize( 1 );
 	sfxByName.clear();
+	// the loops asked for this frame name sounds the list no longer holds
+	// (phase 8: S3, an out-of-range read in S_Update after snd_restart)
+	loopRequests.clear();
 	soundDefaults.clear();
 	defaultsRead = false;
 	Cmd_RemoveCommand( "snd_restart" );
@@ -1349,6 +1352,9 @@ void S_Update( int msec, qboolean paused )
 			}
 		}
 		if ( best < 0 ) {
+			if ( r.sfx <= 0 || size_t( r.sfx ) >= sfxList.size() ) {
+				continue;
+			}
 			Sfx &sfx = sfxList[ size_t( r.sfx ) ];
 			if ( !LoadSfx( sfx ) ) {
 				continue;

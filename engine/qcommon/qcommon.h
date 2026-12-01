@@ -464,6 +464,8 @@ void	Cmd_TokenizeStringIgnoreQuotes( const char *text_in );
 // breaks the string up into arg tokens.
 
 void	Cmd_ExecuteString( const char *text );
+// Open-F.A.K.K.2: a command the port added for tests, refused without developer
+qboolean Cmd_IsTestHook( const char *name );
 // Parses a single line of text into arguments and tries to execute it
 // as if it was typed at the console
 

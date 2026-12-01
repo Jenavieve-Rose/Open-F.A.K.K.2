@@ -980,12 +980,47 @@ const char *Cmd_CompleteCommandByNumber( const char *partial, int number )
 
 /*
 ============
+Cmd_IsTestHook
+
+Open-F.A.K.K.2 (audit A8.2): the commands the port added for its test
+suites and automation (scripted input, frame stepping, state dumps, import
+exercises) run only with developer set. The retail game's own commands,
+cheats included (Ritual blocks those only in deathmatch without "cheats"),
+are not on this list.
+============
+*/
+static const char *const cmd_testHooks[] = {
+	"after", "afterframes",                                       // timed commands (T6, T7)
+	"in_event", "in_virtualpad",                                  // synthetic input (T6.4, T6.8)
+	"clientcmd", "clientorigin", "clientstate", "clientstats",    // client state dumps (T6)
+	"ui_currentmenu", "ui_consolestate", "ui_huds",               // interface state (T6)
+	"runframes", "statehash", "reseed",                           // frame stepping, state hash (T4)
+	"replay_record", "replay_play", "replay_stop",                // recorded input (T4.7)
+	"importcalls", "importexercise", "cgimportcalls", "cgimportexercise", // import tables (T4.1, T6.1)
+	"tikidump", "tikiquery", "tikistats", "tracebox", "areaents", // game-module probes (T4.2)
+	"snd_voices",                                                 // sound voices (T7); snd_devices is the player's
+	NULL
+};
+
+qboolean Cmd_IsTestHook( const char *name ) {
+	int i;
+
+	for ( i = 0; cmd_testHooks[ i ]; i++ ) {
+		if ( !Q_stricmp( name, cmd_testHooks[ i ] ) ) {
+			return qtrue;
+		}
+	}
+	return qfalse;
+}
+
+/*
+============
 Cmd_ExecuteString
 
 A complete command line has been parsed, so try to execute it
 ============
 */
-void	Cmd_ExecuteString( const char *text ) {	
+void	Cmd_ExecuteString( const char *text ) {
 	cmd_function_t	*cmd, **prev;
 	cmdalias_t		*a;
 
@@ -1009,6 +1044,8 @@ void	Cmd_ExecuteString( const char *text ) {
 			if ( !cmd->function ) {
 				// let the cgame or game handle it
 				break;
+			} else if ( ( !developer || !developer->integer ) && Cmd_IsTestHook( cmd->name ) ) {
+				Com_Printf( "%s is a test command; it runs with developer 1\n", cmd->name );
 			} else {
 				cmd->function ();
 			}

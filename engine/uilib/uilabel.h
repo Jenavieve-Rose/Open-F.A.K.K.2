@@ -82,6 +82,7 @@ private:
 
 public:
     UILabel();
+    ~UILabel() override;
 
     void SetLabel(str lab);
     void Draw(void) override;

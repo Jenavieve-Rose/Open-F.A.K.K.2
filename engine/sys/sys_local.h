@@ -66,6 +66,8 @@ void Sys_PlatformInit( void );
 #ifdef __APPLE__
 // Open-F.A.K.K.2: no accent picker when a key is held (sys_osx.m)
 void Sys_DisablePressAndHold( void );
+// Open-F.A.K.K.2: runs one frame inside its own autorelease pool (sys_osx.m)
+void Sys_FrameInPool( void ( *frame )( void ) );
 #endif
 void Sys_PlatformExit( void );
 void Sys_SigHandler( int signal ) Q_NO_RETURN;

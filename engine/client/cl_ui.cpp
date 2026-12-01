@@ -2698,9 +2698,7 @@ with it (it is then the default), and the display's modes.
 */
 void CL_GetMenuPatchOptions(menuPatchOptions_t &options)
 {
-#ifdef __APPLE__
-    options.metal = true;
-#endif
+    options.metal = PLATFORM_HAS_METAL != 0;
     {
         cvar_t *backend = Cvar_FindVar("s_backend");
         options.phase   = backend && backend->resetString && !Q_stricmp(backend->resetString, "phase");
@@ -3043,8 +3041,8 @@ void CL_ShutdownUI(void)
         delete gmbox;
         gmbox = NULL;
     }
-    // clear inventory
-    client_inv.Clear();
+    // free the inventory (it is loaded again with the interface)
+    CL_FreeInventories();
 
     // shutdown the UI
     uie.Shutdown();

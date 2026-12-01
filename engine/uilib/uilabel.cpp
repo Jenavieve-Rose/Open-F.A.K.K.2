@@ -113,6 +113,16 @@ UILabel::UILabel()
     m_bOutlinedText     = false;
 }
 
+// Open-F.A.K.K.2 (audit A8.3): the link strings are the label's own; openmohaa
+// never freed them, so every menu and HUD that went away leaked its labels'
+UILabel::~UILabel()
+{
+    for (int i = m_linkstrings.NumObjects(); i > 0; i--) {
+        delete m_linkstrings.ObjectAt(i);
+    }
+    m_linkstrings.FreeObjectList();
+}
+
 void UILabel::MouseEntered(Event *ev)
 {
     SetHovermaterialActive(true);

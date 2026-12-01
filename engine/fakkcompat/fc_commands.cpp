@@ -235,7 +235,14 @@ void AreaEnts_f( void )
         Com_Printf( "usage: areaents <entnum>\n" );
         return;
     }
-    gentity_t *ent = SV_GentityNum( atoi( Cmd_Argv( 1 ) ) );
+    // the number comes from the console: an entity of the running level only
+    // (audit A8.5; SV_GentityNum does no bounds check)
+    const int num = atoi( Cmd_Argv( 1 ) );
+    if ( !sv.gentities || num < 0 || num >= sv.num_entities ) {
+        Com_Printf( "areaents: no entity %d\n", num );
+        return;
+    }
+    gentity_t *ent = SV_GentityNum( num );
     int        list[ MAX_GENTITIES ];
     const int  n = SV_AreaEntities( ent->absmin, ent->absmax, list, MAX_GENTITIES );
     Com_Printf( "areaents %d box %.1f %.1f %.1f %.1f %.1f %.1f:", ent->s.number, ent->absmin[ 0 ], ent->absmin[ 1 ],

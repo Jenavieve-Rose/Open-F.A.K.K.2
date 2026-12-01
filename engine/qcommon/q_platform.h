@@ -483,6 +483,21 @@ void SwapValue(void* dest, size_t size);
 #error "Endianness not defined"
 #endif
 
+// Open-F.A.K.K.2: what the client offers on this platform, so the client's
+// own files name features, not platforms (audit A2.6). Metal is the macOS
+// renderer and its default; Vulkan is the only one elsewhere. The Mac's Cmd
+// key gives quick save and load (Cmd+S, Cmd+L), since macOS takes the top
+// row's F6 and F9 unless Fn is held.
+#ifdef __APPLE__
+#define PLATFORM_HAS_METAL 1
+#define PLATFORM_DEFAULT_RENDERER "metal"
+#define PLATFORM_COMMAND_KEY_SAVES 1
+#else
+#define PLATFORM_HAS_METAL 0
+#define PLATFORM_DEFAULT_RENDERER "vulkan"
+#define PLATFORM_COMMAND_KEY_SAVES 0
+#endif
+
 //platform string
 #ifdef NDEBUG
 #define PLATFORM_STRING OS_STRING "-" ARCH_STRING

@@ -990,8 +990,9 @@ void SV_Frame( int msec ) {
 	// update ping based on the all received frames
 	SV_CalcPings();
 
-	// scripted sessions advance the game only with runframes (sv_level.c)
-	if ( sv_manualframes && sv_manualframes->integer ) {
+	// scripted sessions advance the game only with runframes (sv_level.c);
+	// a test setting, so only with developer (audit A8.2)
+	if ( sv_manualframes && sv_manualframes->integer && developer->integer ) {
 		sv.timeResidual = 0;
 	}
 

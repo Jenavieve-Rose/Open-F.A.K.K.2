@@ -182,3 +182,21 @@ void Sys_DisablePressAndHold( void )
 {
 	[[NSUserDefaults standardUserDefaults] registerDefaults:@{ @"ApplePressAndHoldEnabled" : @NO }];
 }
+
+/*
+==============
+Sys_FrameInPool
+
+Open-F.A.K.K.2 (suite T8.4): the main loop never returns to an event loop
+that would drain an autorelease pool, so every Objective-C object a frame
+autoreleases (Metal's command encoders and drawables, the arrays and
+dictionaries behind them) was kept for the life of the process: about 9 MB
+a minute at 120 frames a second. Each frame now drains its own pool.
+==============
+*/
+void Sys_FrameInPool( void ( *frame )( void ) )
+{
+	@autoreleasepool {
+		frame();
+	}
+}

@@ -32,6 +32,16 @@ UConnection::UConnection(const Event& inevent, const Event& outevent)
 {
 }
 
+// Open-F.A.K.K.2 (audit A8.3): a connection owns the event copies it sends,
+// and a signal its connections; openmohaa freed neither, so every widget
+// that went away (menus and the HUD reload with each level) leaked them
+UConnection::~UConnection()
+{
+	for ( int i = m_events.NumObjects(); i > 0; i-- ) {
+		delete m_events.ObjectAt( i );
+	}
+}
+
 bool UConnection::TypeIs
 	(
 	Event& ev
@@ -147,6 +157,13 @@ CLASS_DECLARATION( Listener, USignal, NULL )
 {
 	{ NULL, NULL }
 };
+
+USignal::~USignal()
+{
+	for ( int i = m_connections.NumObjects(); i > 0; i-- ) {
+		delete m_connections.ObjectAt( i );
+	}
+}
 
 bool USignal::SendSignal
 	(

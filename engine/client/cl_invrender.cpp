@@ -390,6 +390,26 @@ qboolean UI_InventoryKeyEvent(int key, unsigned int time)
     return s_main_inv->KeyEvent(key, time) ? qtrue : qfalse;
 }
 
+void CL_FreeInventories()
+{
+    // the window and every widget let go of their item pointers first
+    UI_CloseInventory();
+    // the shown copy owns its types; the items are client_inv's
+    for (int i = 1; i <= s_processed_inv.types.NumObjects(); i++) {
+        delete s_processed_inv.types.ObjectAt(i);
+    }
+    s_processed_inv.types.ClearObjectList();
+    // audit A8.3: openmohaa only emptied the list, leaking every type and item
+    for (int i = 1; i <= client_inv.types.NumObjects(); i++) {
+        inventory_type_t *type = client_inv.types.ObjectAt(i);
+        for (int j = 1; j <= type->items.NumObjects(); j++) {
+            delete type->items.ObjectAt(j);
+        }
+        delete type;
+    }
+    client_inv.Clear();
+}
+
 qboolean UI_CloseInventory()
 {
     menuManager.PassEventToAllWidgets(EV_ClearInvItemReference);

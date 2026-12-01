@@ -992,9 +992,10 @@ void SV_InitGameProgs( void ) {
 		Com_Error( ERR_DROP, "game module is version %d, expected %d", version, GAME_API_VERSION );
 	}
 
-	// sv_seed fixes the game's random seed (determinism tests); 0 uses the clock
+	// sv_seed fixes the game's random seed (determinism tests, so only with
+	// developer: audit A8.2); 0 uses the clock
 	seed = Cvar_Get( "sv_seed", "0", CVAR_TEMP );
-	randomSeed = seed->integer ? seed->integer : Com_Milliseconds();
+	randomSeed = seed->integer && developer->integer ? seed->integer : Com_Milliseconds();
 
 	ge->Init( svs.time, randomSeed );
 	SV_CheckGameError();

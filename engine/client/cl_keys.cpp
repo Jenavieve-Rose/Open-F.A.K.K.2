@@ -1150,7 +1150,7 @@ void CL_KeyEvent(int key, qboolean down, unsigned time)
     // bind (1 ran "saveweaps 1", not "warpinv swords"); the key-up path below
     // clears what was set above
 
-#ifdef __APPLE__
+#if PLATFORM_COMMAND_KEY_SAVES
     // Open-F.A.K.K.2: Cmd+S quick saves and Cmd+L quick loads while playing.
     // With the Mac's top row as media keys (the default), F6 is Do Not
     // Disturb and F9 a media key: macOS takes them and the game never sees

@@ -133,3 +133,6 @@ void     UI_NextInventory(void);
 void     UI_PrevInventory(void);
 void     UI_WarpInventory(void);
 qboolean UI_CloseInventory(void);
+// Open-F.A.K.K.2: closes the inventory and frees the loaded and shown
+// inventories (CL_ShutdownUI; the interface reloads them at every level)
+void     CL_FreeInventories(void);

@@ -96,9 +96,11 @@ FAKK_TEST(ClientTests, testImportTableIsComplete)
     FAKK_REQUIRE_OPENFAKK2();
     FAKK_REQUIRE_RETAIL_DATA(dataDir);
 
-    // say: the server answers with a print, a reliable command to fetch again
+    // say: the server answers with a print, a reliable command to fetch again;
+    // cg_shadows 1: blob shadows are what calls CM_MarkFragments (the default
+    // is now Complex, 3, which draws no marks)
     const Game game = RunGame(dataDir, "t6-imports", "training",
-                              "say t6;wait 1000;cgimportexercise a b;wait 1000;cgimportexercise error;wait 1000;"
+                              "set cg_shadows 1;say t6;wait 1000;cgimportexercise a b;wait 1000;cgimportexercise error;wait 1000;"
                               "cgimportcalls;clientstate;quit");
     for (const std::string &line : LinesStartingWith(game.log, "cgimportexercise fail ")) {
         XCTFail("%s", line.c_str());
@@ -614,18 +616,22 @@ FAKK_TEST(ClientTests, testConsoleOpensCompletesScrollsAndLogs)
     FAKK_REQUIRE_RETAIL_DATA(dataDir);
 
     const std::vector<std::string> lines = {
-        "ui_consolestate",
-        "in_event key ` 1",           "in_event key ` 0",
-        "after 500 ui_consolestate",  "after 600 in_event text cvarli",
-        "after 700 in_event key Tab 1", "after 750 in_event key Tab 0",
-        "after 800 ui_consolestate",  "after 900 in_event key Return 1",
-        "after 950 in_event key Return 0", "after 1200 ui_consolestate",
-        "after 1300 in_event key PageUp 1", "after 1350 in_event key PageUp 0",
-        "after 1500 ui_consolestate", "after 1600 in_event wheel down",
-        "after 1700 ui_consolestate", "after 1800 quit",
+        // five seconds in: the level's effects have loaded, so no line is
+        // printed while it scrolls (a full console drops its oldest line for
+        // each new one and moves the top to keep the view, T6.10)
+        "after 4800 ui_consolestate",
+        "after 4900 in_event key ` 1", "after 4950 in_event key ` 0",
+        "after 5500 ui_consolestate",  "after 5600 in_event text cvarli",
+        "after 5700 in_event key Tab 1", "after 5750 in_event key Tab 0",
+        "after 5800 ui_consolestate",  "after 5900 in_event key Return 1",
+        "after 5950 in_event key Return 0", "after 6200 ui_consolestate",
+        "after 6300 in_event key PageUp 1", "after 6350 in_event key PageUp 0",
+        "after 6500 ui_consolestate", "after 6600 in_event wheel down",
+        "after 6700 ui_consolestate", "after 6800 quit",
     };
     std::string home;
-    const Game  game = RunScript(dataDir, "t6-console", 1280, 720, lines, "landersroost", &home, {"+set", "logfile", "1"});
+    const Game  game = RunScript(dataDir, "t6-console", 1280, 720, lines, "landersroost", &home,
+                                 {"+set", "logfile", "1", "+set", "com_verbose", "0"});
 
     struct State {
         int         open = -1, top = -1, items = -1, page = -1;

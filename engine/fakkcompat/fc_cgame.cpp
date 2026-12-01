@@ -16,8 +16,7 @@
 //                                    file the renderer registered)
 //   aliases                          fc_alias.c: the global list, and each
 //                                    tiki handle's own list
-//   sound, music, lip-sync           nothing yet: phase 7 brings audio, and
-//                                    until then these are counted no-ops
+//   sound, music, lip-sync           the sound system (engine/sound, phase 7)
 
 #include "fc_local.h"
 

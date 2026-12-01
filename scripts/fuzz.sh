@@ -26,7 +26,9 @@ clang++ -std=c++17 -O1 -g -fno-omit-frame-pointer -arch arm64 \
 # The engine core: the same sources as the fakkengine target, without main().
 ENGINE_SOURCES=$(find engine/qcommon engine/server engine/null engine/sys engine/fakkcompat \
     \( -name '*.c' -o -name '*.cpp' -o -name '*.m' \) \
-    ! -name fakkded_main.c ! -name con_passive.c ! -name '*win32*' ! -name null_cm.c ! -name null_server.c ! -name null_sys.c | sort)
+    ! -name fakkded_main.c ! -name con_passive.c ! -name '*win32*' ! -name null_cm.c ! -name null_server.c ! -name null_sys.c \
+    ! -name 'fc_cgame*' ! -name openfakk2_main.c ! -name sys_openal.c | sort)
+# (fc_cgame*.cpp, openfakk2_main.c and sys_openal.c are the client's: cmake/Client.cmake)
 ENGINE_OBJ="$OUT/engine-obj"
 mkdir -p "$ENGINE_OBJ"
 ENGINE_FLAGS="-O1 -g -fno-omit-frame-pointer -arch arm64 -fsanitize=address,undefined -fno-sanitize-recover=all \

@@ -18,8 +18,8 @@
 #include "fakk/gamedata.h"
 
 #include <algorithm>
-#include <sys/resource.h>
 #include <chrono>
+#include <ctime>
 #include <thread>
 #include <cmath>
 #include <cstring>
@@ -1123,11 +1123,11 @@ bool PickScene(vec3_t ear, vec3_t open, vec3_t walled)
     return haveOpen && haveWalled;
 }
 
+// The process's CPU time (std::clock is that on macOS, where the PHASE tests
+// that use it run; getrusage is POSIX only and broke the Windows build)
 double CpuSeconds()
 {
-    struct rusage r {};
-    getrusage(RUSAGE_SELF, &r);
-    return double(r.ru_utime.tv_sec + r.ru_stime.tv_sec) + double(r.ru_utime.tv_usec + r.ru_stime.tv_usec) / 1e6;
+    return double(std::clock()) / CLOCKS_PER_SEC;
 }
 
 } // namespace
@@ -1400,7 +1400,9 @@ FAKK_TEST(SoundTests, testOcclusionLowersButNeverSilences)
         std::this_thread::sleep_for(std::chrono::milliseconds(kStepMs));
     }
     std::printf("T7.14 traced: S_Update %.3f ms a frame with sixty sounds\n", spent / frames);
-    XCTAssertLessThan(spent / frames, 1.0);
+    if (!FAKK_SANITIZED) { // AddressSanitizer runs the traces several times slower
+        XCTAssertLessThan(spent / frames, 1.0);
+    }
     S_FreeLevelGeometry();
 }
 

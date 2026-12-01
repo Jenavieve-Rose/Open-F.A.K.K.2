@@ -34,6 +34,10 @@ class UConnection
 public:
     UConnection();
     UConnection(const Event& inevent, const Event& outevent);
+    ~UConnection();
+    // owns its events: not copyable (Open-F.A.K.K.2)
+    UConnection(const UConnection&)            = delete;
+    UConnection& operator=(const UConnection&) = delete;
     bool TypeIs(Event& ev);
     bool AddListener(Listener *object, Event& ev);
     bool RemoveListener(Listener *object);
@@ -46,6 +50,8 @@ class USignal : public Listener
 
 public:
     CLASS_PROTOTYPE(USignal);
+
+    ~USignal();
 
     bool SendSignal(Event& ev);
     bool Connect(Listener *object, Event& inevent, Event& outevent);

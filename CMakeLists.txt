@@ -21,7 +21,7 @@
 #   Open-F.A.K.K.2, OpenFAKK2Tests, OpenFAKK2UITests   macOS only: the app shell and XCTest bundles
 cmake_minimum_required(VERSION 3.24)
 
-project(OpenFAKK2 VERSION 0.7.0 LANGUAGES C CXX)
+project(OpenFAKK2 VERSION 0.8.0 LANGUAGES C CXX)
 if(APPLE)
     enable_language(OBJC OBJCXX)
 endif()
@@ -298,8 +298,12 @@ if(FAKK2_BUILD_TESTS)
     fakk2_test_warnings(fakktests)
     # Suite T5 (RendererTests) opens windows and needs a GPU: CTest's
     # "renderer" test, where fakkview is built (cmake/Renderer.cmake)
-    add_test(NAME unit COMMAND fakktests -RendererTests -ClientTests -SoundTests)
+    add_test(NAME unit COMMAND fakktests -RendererTests -ClientTests -SoundTests -CampaignTests)
     set_tests_properties(unit PROPERTIES TIMEOUT 1800)
+    # Suite T8 (CampaignTests): every level's exit, 60 saves, and the six
+    # language paks (which open a window); the soak only with FAKK2_RUN_SOAK=1
+    add_test(NAME campaign COMMAND fakktests CampaignTests)
+    set_tests_properties(campaign PROPERTIES TIMEOUT 14400 LABELS "window;gpu")
     # Suite T7 (SoundTests): OpenAL Soft's loopback device, and the default
     # output in real time for PHASE and device changes; skips what this
     # machine lacks (OpenAL Soft, an output device)

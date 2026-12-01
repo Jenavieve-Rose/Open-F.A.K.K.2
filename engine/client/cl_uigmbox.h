@@ -77,6 +77,7 @@ protected:
 
 public:
     UIGMBox();
+    ~UIGMBox() override;
 
     void Print(const char *text);
     void OnSizeChanged(Event *ev);

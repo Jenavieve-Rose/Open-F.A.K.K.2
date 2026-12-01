@@ -661,6 +661,20 @@ void Sys_SigHandler( int signum )
 
 /*
 =================
+Sys_Frame
+
+One pass of the main loop: the engine's frame, then the test harness's hook.
+=================
+*/
+static void Sys_Frame( void ) {
+	Com_Frame( );
+	if ( sys_frameHook ) {
+		sys_frameHook( );
+	}
+}
+
+/*
+=================
 Sys_Main
 
 The engine's entry point. fakkded's main() calls it; keeping main() out of
@@ -763,10 +777,11 @@ int Sys_Main( int argc, char **argv )
 
 	while( 1 )
 	{
-		Com_Frame( );
-		if ( sys_frameHook ) {
-			sys_frameHook( );
-		}
+#ifdef __APPLE__
+		Sys_FrameInPool( Sys_Frame );
+#else
+		Sys_Frame( );
+#endif
 	}
 
 	return 0;

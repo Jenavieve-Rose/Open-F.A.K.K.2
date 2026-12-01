@@ -118,20 +118,15 @@ SV_GetConfigstring
 */
 char *SV_GetConfigstring( int index )
 {
-	char *buffer;
-
 	if ( index < 0 || index >= MAX_CONFIGSTRINGS ) {
 		Com_Error (ERR_DROP, "SV_GetConfigstring: bad index %i\n", index);
 	}
-	if ( !sv.configstrings[index] ) {
-		return NULL;
-	}
-
-	buffer = Hunk_AllocateTempMemory( (int)(strlen( sv.configstrings[ index ] ) + 1) );
-
-	strcpy( buffer, sv.configstrings[index] );
-
-	return buffer;
+	// Open-F.A.K.K.2 (suite T8.4): the server's own string, as FAKK2's
+	// gi.getConfigstring returned it. openmohaa handed back a copy in temp
+	// memory that no caller freed; the game and the TIKI queries ask many
+	// times a frame, so the copies grew the process by about 1 MB a minute.
+	// The string stays valid until the configstring is set again.
+	return sv.configstrings[ index ];
 }
 
 /*

@@ -73,6 +73,19 @@ std::string ProjectPath(const char *relative);
         XCTSkip("Retail game data not found. Set FAKK2_DATA_DIR to the \"fakk\" folder.");        \
     }
 
+// True in a sanitized build (FAKK2_SANITIZE), where speed checks do not hold.
+#if defined(__has_feature)
+#if __has_feature(address_sanitizer)
+#define FAKK_SANITIZED 1
+#endif
+#endif
+#if !defined(FAKK_SANITIZED) && defined(__SANITIZE_ADDRESS__)
+#define FAKK_SANITIZED 1
+#endif
+#ifndef FAKK_SANITIZED
+#define FAKK_SANITIZED 0
+#endif
+
 // Skips the calling test when the example maps are not on this machine.
 #define FAKK_REQUIRE_EXAMPLE_MAPS(directoryVariable)                                                \
     const std::string directoryVariable = fakktest::ExampleMapsDirectory();                         \

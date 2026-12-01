@@ -38,47 +38,49 @@ Chunk 1.1 copied `code/qcommon`, `code/server`, `code/sys`, `code/sdl` and `code
 | File under `engine/` | Upstream file | Status | Lines changed |
 | --- | --- | --- | --- |
 | `client/cg_public.h` | — | new |  |
-| `client/cl_cgame.cpp` | `code/client/cl_cgame.cpp` | modified | +145 −784 |
+| `client/cl_cgame.cpp` | `code/client/cl_cgame.cpp` | modified | +149 −785 |
 | `client/cl_input.cpp` | `code/client/cl_input.cpp` | modified | +111 −206 |
 | `client/cl_inv.cpp` | `code/client/cl_inv.cpp` | modified | +32 −20 |
 | `client/cl_inv.h` | `code/client/cl_inv.h` | modified | +18 −14 |
-| `client/cl_invrender.cpp` | `code/client/cl_invrender.cpp` | modified | +301 −90 |
-| `client/cl_invrender.h` | `code/client/cl_invrender.h` | modified | +15 −1 |
-| `client/cl_keys.cpp` | `code/client/cl_keys.cpp` | modified | +87 −58 |
+| `client/cl_invrender.cpp` | `code/client/cl_invrender.cpp` | modified | +321 −90 |
+| `client/cl_invrender.h` | `code/client/cl_invrender.h` | modified | +18 −1 |
+| `client/cl_keys.cpp` | `code/client/cl_keys.cpp` | modified | +100 −58 |
 | `client/cl_localization.c` | — | new |  |
 | `client/cl_lv.h` | — | new |  |
-| `client/cl_main.cpp` | `code/client/cl_main.cpp` | modified | +788 −4239 |
+| `client/cl_main.cpp` | `code/client/cl_main.cpp` | modified | +840 −4246 |
 | `client/cl_net_chan.cpp` | `code/client/cl_net_chan.cpp` | modified | +4 −107 |
 | `client/cl_parse.cpp` | `code/client/cl_parse.cpp` | modified | +38 −513 |
 | `client/cl_renderer.c` | — | new |  |
 | `client/cl_renderer.h` | — | new |  |
 | `client/cl_scrn.cpp` | `code/client/cl_scrn.cpp` | modified | +68 −372 |
 | `client/cl_snd.cpp` | — | new |  |
-| `client/cl_ui.cpp` | `code/client/cl_ui.cpp` | modified | +657 −2877 |
+| `client/cl_ui.cpp` | `code/client/cl_ui.cpp` | modified | +706 −2837 |
 | `client/cl_ui.h` | `code/client/cl_ui.h` | modified | +3 −44 |
 | `client/cl_uiapi.h` | — | new |  |
 | `client/cl_uibind.cpp` | `code/client/cl_uibind.cpp` | unchanged |  |
 | `client/cl_uibind.h` | `code/client/cl_uibind.h` | unchanged |  |
 | `client/cl_uifilepicker.cpp` | `code/client/cl_uifilepicker.cpp` | modified | +1 −1 |
 | `client/cl_uifilepicker.h` | `code/client/cl_uifilepicker.h` | unchanged |  |
-| `client/cl_uigmbox.cpp` | `code/client/cl_uigmbox.cpp` | modified | +3 −5 |
-| `client/cl_uigmbox.h` | `code/client/cl_uigmbox.h` | modified | +13 −0 |
-| `client/cl_uiloadsave.cpp` | `code/client/cl_uiloadsave.cpp` | modified | +2 −6 |
+| `client/cl_uigmbox.cpp` | `code/client/cl_uigmbox.cpp` | modified | +10 −5 |
+| `client/cl_uigmbox.h` | `code/client/cl_uigmbox.h` | modified | +14 −0 |
+| `client/cl_uiloadsave.cpp` | `code/client/cl_uiloadsave.cpp` | modified | +61 −38 |
 | `client/cl_uiloadsave.h` | `code/client/cl_uiloadsave.h` | unchanged |  |
 | `client/cl_uimaprunner.cpp` | `code/client/cl_uimaprunner.cpp` | modified | +1 −1 |
 | `client/cl_uimaprunner.h` | `code/client/cl_uimaprunner.h` | unchanged |  |
-| `client/cl_uiminicon.cpp` | `code/client/cl_uiminicon.cpp` | unchanged |  |
-| `client/cl_uiminicon.h` | `code/client/cl_uiminicon.h` | unchanged |  |
+| `client/cl_uimenupatch.cpp` | — | new |  |
+| `client/cl_uimenupatch.h` | — | new |  |
+| `client/cl_uiminicon.cpp` | `code/client/cl_uiminicon.cpp` | modified | +31 −0 |
+| `client/cl_uiminicon.h` | `code/client/cl_uiminicon.h` | modified | +3 −0 |
 | `client/cl_uisoundpicker.cpp` | `code/client/cl_uisoundpicker.cpp` | modified | +1 −1 |
 | `client/cl_uisoundpicker.h` | `code/client/cl_uisoundpicker.h` | unchanged |  |
 | `client/cl_uistd.cpp` | `code/client/cl_uistd.cpp` | modified | +101 −89 |
 | `client/cl_uistd.h` | `code/client/cl_uistd.h` | unchanged |  |
 | `client/cl_uiview3d.cpp` | `code/client/cl_uiview3d.cpp` | modified | +40 −669 |
 | `client/cl_uiview3d.h` | `code/client/cl_uiview3d.h` | modified | +0 −7 |
-| `client/client.h` | `code/client/client.h` | modified | +70 −446 |
+| `client/client.h` | `code/client/client.h` | modified | +71 −446 |
 | `client/keycodes.h` | `code/client/keycodes.h` | unchanged |  |
 | `client/keys.h` | `code/client/keys.h` | modified | +5 −0 |
-| `client/usignal.cpp` | `code/client/usignal.cpp` | unchanged |  |
+| `client/usignal.cpp` | `code/client/usignal.cpp` | modified | +17 −0 |
 | `null/null_client.c` | `code/null/null_client.c` | modified | +5 −23 |
 | `null/null_cm.c` | `code/null/null_cm.c` | unchanged |  |
 | `null/null_input.c` | `code/null/null_input.c` | modified | +2 −1 |
@@ -99,8 +101,8 @@ Chunk 1.1 copied `code/qcommon`, `code/server`, `code/sys`, `code/sdl` and `code
 | `qcommon/cm_test.c` | `code/qcommon/cm_test.c` | modified | +1 −1 |
 | `qcommon/cm_trace.c` | `code/qcommon/cm_trace.c` | modified | +10 −17 |
 | `qcommon/cm_trace_obfuscation.cpp` | `code/qcommon/cm_trace_obfuscation.cpp` | unchanged |  |
-| `qcommon/cmd.c` | `code/qcommon/cmd.c` | unchanged |  |
-| `qcommon/common.c` | `code/qcommon/common.c` | modified | +90 −424 |
+| `qcommon/cmd.c` | `code/qcommon/cmd.c` | modified | +38 −1 |
+| `qcommon/common.c` | `code/qcommon/common.c` | modified | +140 −430 |
 | `qcommon/crc.c` | `code/qcommon/crc.c` | unchanged |  |
 | `qcommon/crc.h` | `code/qcommon/crc.h` | unchanged |  |
 | `qcommon/cvar.c` | `code/qcommon/cvar.c` | modified | +3 −10 |
@@ -111,21 +113,21 @@ Chunk 1.1 copied `code/qcommon`, `code/server`, `code/sys`, `code/sdl` and `code
 | `qcommon/md4.c` | `code/qcommon/md4.c` | unchanged |  |
 | `qcommon/md5.c` | `code/qcommon/md5.c` | modified | +2 −2 |
 | `qcommon/memory.c` | `code/qcommon/memory.c` | modified | +148 −44 |
-| `qcommon/msg.cpp` | `code/qcommon/msg.cpp` | modified | +604 −3070 |
+| `qcommon/msg.cpp` | `code/qcommon/msg.cpp` | modified | +616 −3067 |
 | `qcommon/net_chan.c` | `code/qcommon/net_chan.c` | modified | +12 −23 |
 | `qcommon/net_ip.c` | `code/qcommon/net_ip.c` | modified | +12 −12 |
 | `qcommon/q_math.c` | `code/qcommon/q_math.c` | modified | +12 −80 |
-| `qcommon/q_platform.h` | `code/qcommon/q_platform.h` | modified | +4 −49 |
+| `qcommon/q_platform.h` | `code/qcommon/q_platform.h` | modified | +19 −49 |
 | `qcommon/q_shared.c` | `code/qcommon/q_shared.c` | modified | +10 −69 |
 | `qcommon/q_shared.h` | `code/qcommon/q_shared.h` | modified | +2161 −2321 |
 | `qcommon/q_version.h` | `code/qcommon/q_version.h` | modified | +5 −3 |
-| `qcommon/qcommon.h` | `code/qcommon/qcommon.h` | modified | +58 −174 |
+| `qcommon/qcommon.h` | `code/qcommon/qcommon.h` | modified | +62 −174 |
 | `qcommon/qfiles.h` | `code/qcommon/qfiles.h` | modified | +1 −29 |
 | `qcommon/surfaceflags.h` | `code/qcommon/surfaceflags.h` | unchanged |  |
 | `qcommon/unzip.c` | `code/qcommon/unzip.c` | unchanged |  |
 | `qcommon/unzip.h` | `code/qcommon/unzip.h` | unchanged |  |
 | `sdl/sdl_client.h` | — | new |  |
-| `sdl/sdl_input.c` | `code/sdl/sdl_input.c` | modified | +429 −183 |
+| `sdl/sdl_input.c` | `code/sdl/sdl_input.c` | modified | +471 −188 |
 | `sdl/sdl_mouse.c` | `code/sdl/sdl_mouse.c` | modified | +48 −17 |
 | `sdl/sdl_window.c` | — | new |  |
 | `sdl/sdl_window.h` | — | new |  |
@@ -134,14 +136,14 @@ Chunk 1.1 copied `code/qcommon`, `code/server`, `code/sys`, `code/sdl` and `code
 | `server/server.h` | `code/server/server.h` | modified | +45 −118 |
 | `server/sv_ccmds.c` | `code/server/sv_ccmds.c` | modified | +11 −1184 |
 | `server/sv_client.c` | `code/server/sv_client.c` | modified | +41 −502 |
-| `server/sv_game.c` | `code/server/sv_game.c` | modified | +44 −1024 |
-| `server/sv_init.c` | `code/server/sv_init.c` | modified | +18 −739 |
+| `server/sv_game.c` | `code/server/sv_game.c` | modified | +45 −1024 |
+| `server/sv_init.c` | `code/server/sv_init.c` | modified | +23 −749 |
 | `server/sv_level.c` | — | new |  |
-| `server/sv_main.c` | `code/server/sv_main.c` | modified | +41 −188 |
+| `server/sv_main.c` | `code/server/sv_main.c` | modified | +42 −188 |
 | `server/sv_net_chan.c` | `code/server/sv_net_chan.c` | modified | +1 −126 |
 | `server/sv_snapshot.c` | `code/server/sv_snapshot.c` | modified | +44 −377 |
 | `server/sv_snd.c` | `code/server/sv_snd.c` | modified | +18 −23 |
-| `server/sv_world.c` | `code/server/sv_world.c` | modified | +72 −105 |
+| `server/sv_world.c` | `code/server/sv_world.c` | modified | +80 −105 |
 | `sys/con_log.c` | `code/sys/con_log.c` | modified | +1 −1 |
 | `sys/con_passive.c` | `code/sys/con_passive.c` | unchanged |  |
 | `sys/con_tty.c` | `code/sys/con_tty.c` | modified | +4 −4 |
@@ -153,11 +155,11 @@ Chunk 1.1 copied `code/qcommon`, `code/server`, `code/sys`, `code/sdl` and `code
 | `sys/new/sys_win32_new.c` | `code/sys/new/sys_win32_new.c` | unchanged |  |
 | `sys/openfakk2_main.c` | — | new |  |
 | `sys/sys_loadlib.h` | `code/sys/sys_loadlib.h` | modified | +7 −12 |
-| `sys/sys_local.h` | `code/sys/sys_local.h` | modified | +12 −16 |
-| `sys/sys_main.c` | `code/sys/sys_main.c` | modified | +49 −174 |
+| `sys/sys_local.h` | `code/sys/sys_local.h` | modified | +18 −16 |
+| `sys/sys_main.c` | `code/sys/sys_main.c` | modified | +65 −175 |
 | `sys/sys_openal.c` | — | new |  |
-| `sys/sys_osx.m` | `code/sys/sys_osx.m` | modified | +52 −0 |
-| `sys/sys_unix.c` | `code/sys/sys_unix.c` | modified | +11 −7 |
+| `sys/sys_osx.m` | `code/sys/sys_osx.m` | modified | +85 −0 |
+| `sys/sys_unix.c` | `code/sys/sys_unix.c` | modified | +15 −7 |
 | `sys/sys_win32.c` | `code/sys/sys_win32.c` | modified | +2 −2 |
 
 ### Imported and then removed
@@ -204,23 +206,23 @@ Chunk 5.2 copied Quake3e's Vulkan renderer (`code/renderervk` at the commit abov
 | `renderer/tr_fakk.c` | — | new |  |
 | `renderer/tr_fakk.h` | — | new |  |
 | `renderer/tr_flares.c` | `quake3e/code/renderervk/vk_flares.c` | modified | +15 −17 |
-| `renderer/tr_image.c` | `quake3e/code/renderervk/tr_image.c` | modified | +107 −435 |
+| `renderer/tr_image.c` | `quake3e/code/renderervk/tr_image.c` | modified | +109 −434 |
 | `renderer/tr_imagefile.cpp` | — | new |  |
 | `renderer/tr_imagefile.h` | — | new |  |
-| `renderer/tr_init.c` | `quake3e/code/renderervk/tr_init.c` | modified | +164 −899 |
+| `renderer/tr_init.c` | `quake3e/code/renderervk/tr_init.c` | modified | +170 −905 |
 | `renderer/tr_light.c` | `quake3e/code/renderervk/tr_light.c` | unchanged |  |
 | `renderer/tr_local.h` | `quake3e/code/renderervk/tr_local.h` | modified | +188 −144 |
 | `renderer/tr_main.c` | `quake3e/code/renderervk/tr_main.c` | modified | +100 −25 |
 | `renderer/tr_marks.c` | `quake3e/code/renderervk/tr_marks.c` | modified | +1 −1 |
-| `renderer/tr_model.c` | `quake3e/code/renderervk/tr_model.c` | modified | +411 −958 |
+| `renderer/tr_model.c` | `quake3e/code/renderervk/tr_model.c` | modified | +430 −957 |
 | `renderer/tr_noise.c` | `openmohaa/code/renderercommon/tr_noise.c` | unchanged |  |
 | `renderer/tr_pipelines.c` | — | new |  |
 | `renderer/tr_public.h` | — | new |  |
 | `renderer/tr_qcompat.c` | — | new |  |
 | `renderer/tr_scene.c` | `quake3e/code/renderervk/tr_scene.c` | modified | +57 −78 |
-| `renderer/tr_shade.c` | `quake3e/code/renderervk/tr_shade.c` | modified | +112 −441 |
+| `renderer/tr_shade.c` | `quake3e/code/renderervk/tr_shade.c` | modified | +169 −436 |
 | `renderer/tr_shade_calc.c` | `quake3e/code/renderervk/tr_shade_calc.c` | modified | +113 −11 |
-| `renderer/tr_shader.c` | `quake3e/code/renderervk/tr_shader.c` | modified | +477 −363 |
+| `renderer/tr_shader.c` | `quake3e/code/renderervk/tr_shader.c` | modified | +479 −362 |
 | `renderer/tr_shadows.c` | `quake3e/code/renderervk/tr_shadows.c` | modified | +21 −107 |
 | `renderer/tr_sky.c` | `quake3e/code/renderervk/tr_sky.c` | modified | +6 −49 |
 | `renderer/tr_sprite.c` | — | new |  |
@@ -245,7 +247,7 @@ Chunk 5.2 copied Quake3e's Vulkan renderer (`code/renderervk` at the commit abov
 | `renderer_vk/shaders/light_frag.tmpl` | `quake3e/code/renderervk/shaders/light_frag.tmpl` | unchanged |  |
 | `renderer_vk/shaders/light_vert.tmpl` | `quake3e/code/renderervk/shaders/light_vert.tmpl` | unchanged |  |
 | `renderer_vk/shaders/variants.txt` | — | new |  |
-| `renderer_vk/vk.c` | `quake3e/code/renderervk/vk.c` | modified | +400 −381 |
+| `renderer_vk/vk.c` | `quake3e/code/renderervk/vk.c` | modified | +412 −382 |
 | `renderer_vk/vk.h` | `quake3e/code/renderervk/vk.h` | modified | +36 −247 |
 | `renderer_mtl/mtl.m` | — | new | |
 | `renderer_mtl/mtl_bindings.h` | — | new | |
