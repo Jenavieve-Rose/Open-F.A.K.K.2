@@ -341,7 +341,11 @@ static qboolean CLR_WindowInit( glconfig_t *config, rbKind_t kind )
 static void CLR_WindowShutdown( qboolean destroyWindow )
 {
 #if defined( __APPLE__ )
-	if ( clr_metalView ) {
+	// Open-F.A.K.K.2: the Metal view and its layer live as long as the
+	// window. A level load restarts the renderer keeping the window; making
+	// the layer again each time left the Metal performance HUD
+	// (MTL_HUD_ENABLED) reading the freed one, which crashed the game.
+	if ( clr_metalView && destroyWindow ) {
 		SDL_Metal_DestroyView( clr_metalView );
 		clr_metalView = NULL;
 	}
