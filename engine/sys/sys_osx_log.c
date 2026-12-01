@@ -55,11 +55,14 @@ static void Sys_LogOpen( void )
 	if ( !Sys_LogWanted( ) || !home || !home[0] ) {
 		return;
 	}
-	snprintf( dir, sizeof( dir ), "%s/Library/Logs", home );
-	mkdir( dir, 0755 );
-	snprintf( dir, sizeof( dir ), "%s/Library/Logs/" HOMEPATH_NAME, home );
-	if ( mkdir( dir, 0755 ) != 0 && errno != EEXIST ) {
-		return;
+	{
+		static const char *const levels[] = { "/Library", "/Library/Logs", ( "/Library/Logs/" HOMEPATH_NAME ) };
+		for ( i = 0; i < 3; i++ ) {
+			snprintf( dir, sizeof( dir ), "%s%s", home, levels[i] );
+			if ( mkdir( dir, 0755 ) != 0 && errno != EEXIST ) {
+				return;
+			}
+		}
 	}
 
 	/* openfakk2-4 -> -5, ..., openfakk2 -> -1 */

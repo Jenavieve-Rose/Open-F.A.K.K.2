@@ -6,7 +6,9 @@
 // (pak0.pk3 to pak5.pk3, default.cfg, and each language folder's paks). On
 // the first start without that copy, the game finds an installation (the
 // folder chosen in the launcher, or a search of the usual places) or asks for
-// one, and copies those files there. On an APFS volume the copy is a clone:
+// one, checks it (chunk 9.1: every pak a zip, pak0 there; an install without
+// the 1.4 patches only if the player agrees; enough disk space), and copies
+// those files there. On an APFS volume the copy is a clone:
 // instant, and it takes no more disk space. The installation is left as it
 // was. FAKK2_DATA_DIR (the tests, developers) is read in place and never
 // copied.
@@ -197,12 +199,81 @@ static NSString *LocateInstallation( void )
 	return nil;
 }
 
+/* --- checking an installation (chunk 9.1) ------------------------------------ */
+
+static NSArray<NSString *> *NeededFilesIn( NSString *fakk );
+
+/* the paks of the retail 1.4 installation the suites are run against; pak0
+   is the game, the others its patches */
+static NSString *const kRetailPaks[] = { @"pak0.pk3", @"pak1.pk3", @"pak4.pk3", @"pak5.pk3" };
+
+/* a pk3 is a zip: it starts with a local file header, "PK\3\4" */
+static BOOL LooksLikeZip( NSString *path )
+{
+	NSFileHandle *file = [ NSFileHandle fileHandleForReadingAtPath:path ];
+	NSData       *head = [ file readDataUpToLength:4 error:nil ];
+	[ file closeAndReturnError:nil ];
+	static const unsigned char magic[ 4 ] = { 'P', 'K', 3, 4 };
+	return head.length == 4 && memcmp( head.bytes, magic, 4 ) == 0;
+}
+
+/* Why the installation cannot be played (a damaged or missing pak), or nil.
+   `missing` gets the retail 1.4 paks that are not there. */
+static NSString *CheckInstallation( NSString *fakk, NSMutableArray<NSString *> *missing )
+{
+	NSFileManager *fm = [ NSFileManager defaultManager ];
+	for ( NSString *pak in [ NSArray arrayWithObjects:kRetailPaks count:4 ] ) {
+		if ( ![ fm fileExistsAtPath:[ fakk stringByAppendingPathComponent:pak ] ] ) {
+			[ missing addObject:pak ];
+		}
+	}
+	if ( [ missing containsObject:@"pak0.pk3" ] ) {
+		return @"pak0.pk3, the game's main data, is not there.";
+	}
+	for ( NSString *file in NeededFilesIn( fakk ) ) {
+		if ( [ file.pathExtension caseInsensitiveCompare:@"pk3" ] == NSOrderedSame &&
+		     !LooksLikeZip( [ fakk stringByAppendingPathComponent:file ] ) ) {
+			return [ NSString stringWithFormat:@"%@ is damaged: it is not a pk3 (zip) file. Copy it again from "
+			                                   @"the game's disc or download, or reinstall the game.",
+			                                   file ];
+		}
+	}
+	return nil;
+}
+
+/* The copy needs the space of the files unless it is a clone on the same
+   APFS volume; a message when the volume of the copy is too full, or nil. */
+static NSString *CheckFreeSpace( NSString *fakk, unsigned long long total )
+{
+	NSFileManager *fm   = [ NSFileManager defaultManager ];
+	NSString      *dest = CopyBase().stringByDeletingLastPathComponent;
+	[ fm createDirectoryAtPath:dest withIntermediateDirectories:YES attributes:nil error:nil ];
+	NSNumber *fromVolume = [ fm attributesOfItemAtPath:fakk error:nil ][ NSFileSystemNumber ];
+	NSNumber *toVolume   = [ fm attributesOfItemAtPath:dest error:nil ][ NSFileSystemNumber ];
+	if ( fromVolume && [ fromVolume isEqual:toVolume ] ) {
+		return nil;
+	}
+	NSURL    *url = [ NSURL fileURLWithPath:dest ];
+	NSNumber *free = nil;
+	[ url getResourceValue:&free forKey:NSURLVolumeAvailableCapacityForImportantUsageKey error:nil ];
+	const unsigned long long needed = total + 64ull * 1024 * 1024;
+	if ( free && free.unsignedLongLongValue < needed ) {
+		return [ NSString stringWithFormat:@"The game's files take %@, and the disk with your home folder has %@ "
+		                                   @"free. Free some space and start Open-F.A.K.K.2 again.",
+		                                   [ NSByteCountFormatter stringFromByteCount:(long long)total
+		                                                                   countStyle:NSByteCountFormatterCountStyleFile ],
+		                                   [ NSByteCountFormatter stringFromByteCount:free.longLongValue
+		                                                                   countStyle:NSByteCountFormatterCountStyleFile ] ];
+	}
+	return nil;
+}
+
 /* --- the copy ----------------------------------------------------------------- */
 
 /* The files the game reads, relative to "fakk": its paks, default.cfg, and
    the paks of each language folder present. Not the Windows programs, the
    saves or the logs. */
-static NSArray<NSString *> *NeededFiles( NSString *fakk )
+static NSArray<NSString *> *NeededFilesIn( NSString *fakk )
 {
 	NSFileManager       *fm    = [ NSFileManager defaultManager ];
 	NSMutableArray      *files = [ NSMutableArray array ];
@@ -258,6 +329,7 @@ static NSString *CopyGameFiles( NSString *fakk, NSArray<NSString *> *files, _Ato
 
 static void StartAppKit( void )
 {
+	Sys_DisablePressAndHold(); /* no window restoration alert before the first-run windows */
 	[ NSApplication sharedApplication ];
 	[ NSApp setActivationPolicy:NSApplicationActivationPolicyRegular ];
 	[ NSApp activateIgnoringOtherApps:YES ];
@@ -266,7 +338,7 @@ static void StartAppKit( void )
 /* Copies with a small window showing progress; returns an error message or nil */
 static NSString *CopyWithProgress( NSString *fakk )
 {
-	NSArray<NSString *> *files = NeededFiles( fakk );
+	NSArray<NSString *> *files = NeededFilesIn( fakk );
 	unsigned long long   total = 0;
 	for ( NSString *file in files ) {
 		total += SizeOf( [ fakk stringByAppendingPathComponent:file ] );
@@ -339,12 +411,63 @@ static NSString *AskForInstallation( void )
 	}
 }
 
+/* what the first start tells the player also goes to the session log */
+static void LogAlert( NSAlert *alert )
+{
+	Sys_LogFileWrite( [ NSString stringWithFormat:@"First start: %@\n%@\n", alert.messageText, alert.informativeText ].UTF8String );
+}
+
+/* Checks the installation; a damaged one is refused and an older one
+   (without the 1.4 patches) is used only if the player says so. Returns the
+   installation to copy, another one the player chose, or nil to quit. */
+static NSString *ConfirmInstallation( NSString *install )
+{
+	while ( install ) {
+		NSMutableArray<NSString *> *missing = [ NSMutableArray array ];
+		NSString                   *problem = CheckInstallation( install, missing );
+		NSAlert                    *alert   = [ [ NSAlert alloc ] init ];
+		if ( problem ) {
+			alert.alertStyle      = NSAlertStyleCritical;
+			alert.messageText     = @"This installation cannot be used";
+			alert.informativeText = [ NSString stringWithFormat:@"%@\n\n%@", install, problem ];
+			[ alert addButtonWithTitle:@"Choose Another" ];
+			[ alert addButtonWithTitle:@"Quit" ];
+			LogAlert( alert );
+			if ( [ alert runModal ] != NSAlertFirstButtonReturn ) {
+				return nil;
+			}
+		} else if ( missing.count ) {
+			alert.messageText     = @"This looks like an older version of the game";
+			alert.informativeText = [ NSString
+				stringWithFormat:@"%@\n\nIt has no %@. Open-F.A.K.K.2 is tested with version 1.4 of "
+				                 @"F.A.K.K.2; an older version may differ in places, or not start.",
+				                 install, [ missing componentsJoinedByString:@", " ] ];
+			[ alert addButtonWithTitle:@"Use It Anyway" ];
+			[ alert addButtonWithTitle:@"Choose Another" ];
+			[ alert addButtonWithTitle:@"Quit" ];
+			LogAlert( alert );
+			const NSModalResponse answer = [ alert runModal ];
+			if ( answer == NSAlertFirstButtonReturn ) {
+				return install;
+			}
+			if ( answer != NSAlertSecondButtonReturn ) {
+				return nil;
+			}
+		} else {
+			return install;
+		}
+		install = AskForInstallation();
+	}
+	return nil;
+}
+
 static void Fail( NSString *title, NSString *text )
 {
 	NSAlert *alert        = [ [ NSAlert alloc ] init ];
 	alert.alertStyle      = NSAlertStyleCritical;
 	alert.messageText     = title;
 	alert.informativeText = text;
+	LogAlert( alert );
 	[ alert runModal ];
 	exit( 1 );
 }
@@ -390,6 +513,18 @@ void Sys_PrepareGameData( int argc, char **argv )
 			if ( !install ) {
 				exit( 0 );
 			}
+		}
+		install = ConfirmInstallation( install );
+		if ( !install ) {
+			exit( 0 );
+		}
+		unsigned long long total = 0;
+		for ( NSString *file in NeededFilesIn( install ) ) {
+			total += SizeOf( [ install stringByAppendingPathComponent:file ] );
+		}
+		NSString *full = CheckFreeSpace( install, total );
+		if ( full ) {
+			Fail( @"Not enough disk space", full );
 		}
 		NSString *error = CopyWithProgress( install );
 		if ( error ) {
