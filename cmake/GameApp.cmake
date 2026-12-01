@@ -15,6 +15,45 @@ foreach(module fgame cgame)
         list(APPEND FAKK2_GAME_APP_DEPS ${module})
     endif()
 endforeach()
+# Chunk 9.3: the libraries the program loads at run time (the Vulkan loader,
+# MoltenVK, OpenAL Soft) are copied from Homebrew into Contents/Frameworks,
+# with their licence texts; one missing leaves the app on Homebrew's copy.
+set(FAKK2_HOMEBREW_PREFIXES /opt/homebrew /usr/local)
+find_file(FAKK2_BUNDLE_VULKAN libvulkan.1.dylib PATHS ${FAKK2_HOMEBREW_PREFIXES} PATH_SUFFIXES opt/vulkan-loader/lib NO_DEFAULT_PATH)
+find_file(FAKK2_BUNDLE_MOLTENVK libMoltenVK.dylib PATHS ${FAKK2_HOMEBREW_PREFIXES} PATH_SUFFIXES opt/molten-vk/lib NO_DEFAULT_PATH)
+find_file(FAKK2_BUNDLE_OPENAL libopenal.1.dylib PATHS ${FAKK2_HOMEBREW_PREFIXES} PATH_SUFFIXES opt/openal-soft/lib NO_DEFAULT_PATH)
+set(FAKK2_BUNDLE_LIBS "")
+set(FAKK2_BUNDLE_MVK "")
+set(FAKK2_BUNDLE_LICENSES
+    "COPYING.txt=${CMAKE_SOURCE_DIR}/COPYING"
+    "Ritual.md=${CMAKE_SOURCE_DIR}/game/LICENSE-ritual.md"
+    "SDL3.txt=${CMAKE_SOURCE_DIR}/vendor/sdl3/LICENSE.txt"
+    "zlib.txt=${CMAKE_SOURCE_DIR}/vendor/zlib/LICENSE"
+    "minimp3.txt=${CMAKE_SOURCE_DIR}/vendor/minimp3/LICENSE")
+if(FAKK2_BUNDLE_VULKAN AND FAKK2_BUNDLE_MOLTENVK)
+    list(APPEND FAKK2_BUNDLE_LIBS "${FAKK2_BUNDLE_VULKAN}" "${FAKK2_BUNDLE_MOLTENVK}")
+    set(FAKK2_BUNDLE_MVK "${FAKK2_BUNDLE_MOLTENVK}")
+    get_filename_component(dir "${FAKK2_BUNDLE_VULKAN}" DIRECTORY)
+    list(APPEND FAKK2_BUNDLE_LICENSES "Vulkan-Loader.txt=${dir}/../LICENSE.txt")
+    get_filename_component(dir "${FAKK2_BUNDLE_MOLTENVK}" DIRECTORY)
+    list(APPEND FAKK2_BUNDLE_LICENSES "MoltenVK.txt=${dir}/../LICENSE")
+else()
+    message(WARNING "openfakk2.app: Homebrew's vulkan-loader or molten-vk not found; the app will not carry Vulkan")
+endif()
+if(FAKK2_BUNDLE_OPENAL)
+    list(APPEND FAKK2_BUNDLE_LIBS "${FAKK2_BUNDLE_OPENAL}")
+    get_filename_component(dir "${FAKK2_BUNDLE_OPENAL}" DIRECTORY)
+    list(APPEND FAKK2_BUNDLE_LICENSES "OpenAL-Soft.txt=${dir}/../COPYING")
+else()
+    message(WARNING "openfakk2.app: Homebrew's openal-soft not found; the app will not carry OpenAL Soft")
+endif()
+file(CONFIGURE OUTPUT "${CMAKE_BINARY_DIR}/openfakk2-bundle.cmake" CONTENT
+"set(APP \"${FAKK2_GAME_APP}\")
+set(LIBS \"${FAKK2_BUNDLE_LIBS}\")
+set(MOLTENVK \"${FAKK2_BUNDLE_MVK}\")
+set(LICENSES \"${FAKK2_BUNDLE_LICENSES}\")
+")
+
 add_custom_target(openfakk2_app ALL
     COMMAND "${CMAKE_COMMAND}" -E rm -rf "${FAKK2_GAME_APP}"
     COMMAND "${CMAKE_COMMAND}" -E make_directory "${FAKK2_GAME_APP}/Contents/MacOS" "${FAKK2_GAME_APP}/Contents/Resources"
@@ -22,7 +61,8 @@ add_custom_target(openfakk2_app ALL
     COMMAND "${CMAKE_COMMAND}" -E copy "${CMAKE_SOURCE_DIR}/app/icon/AppIcon.icns" "${FAKK2_MSL_DIR}/fakk2.metallib"
         "${FAKK2_GAME_APP}/Contents/Resources/"
     COMMAND "${CMAKE_COMMAND}" -E copy ${FAKK2_GAME_APP_CODE} "${FAKK2_GAME_APP}/Contents/MacOS/"
-    COMMAND codesign --force --sign - "${FAKK2_GAME_APP}"
+    COMMAND "${CMAKE_COMMAND}" "-DCONFIG=${CMAKE_BINARY_DIR}/openfakk2-bundle.cmake"
+        -P "${CMAKE_SOURCE_DIR}/cmake/BundleLibs.cmake"
     DEPENDS ${FAKK2_GAME_APP_DEPS} fakkmsl
     COMMENT "Assembling openfakk2.app"
     VERBATIM)

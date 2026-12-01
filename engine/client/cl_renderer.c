@@ -18,6 +18,7 @@ version 2 or later.
 #include <SDL3/SDL_vulkan.h>
 #if defined( __APPLE__ )
 #include <SDL3/SDL_metal.h>
+#include <mach-o/dyld.h>
 #endif
 
 #include "cl_renderer.h"
@@ -197,8 +198,9 @@ static qboolean CLR_FSFileExists( const char *file )
 
 // --- the window ---------------------------------------------------------------
 
-// Where to find the Vulkan loader: r_vulkanLibrary if set; on macOS, until
-// the app bundle carries MoltenVK (chunk 9.3), the Homebrew loader too.
+// Where to find the Vulkan loader: r_vulkanLibrary if set; on macOS the app
+// bundle's copy (chunk 9.3, which finds the bundle's MoltenVK through
+// Contents/Resources/vulkan/icd.d), then Homebrew's for the bare program.
 static void CLR_ChooseVulkanLibrary( void )
 {
 	const char *chosen = Cvar_VariableString( "r_vulkanLibrary" );
@@ -209,15 +211,35 @@ static void CLR_ChooseVulkanLibrary( void )
 	}
 #if defined( __APPLE__ )
 	{
-		static const char *const candidates[] = {
-			"/opt/homebrew/lib/libvulkan.1.dylib", "/usr/local/lib/libvulkan.1.dylib",
+		static char bundled[MAX_OSPATH];
+		const char *candidates[] = {
+			bundled, "/opt/homebrew/lib/libvulkan.1.dylib", "/usr/local/lib/libvulkan.1.dylib",
 		};
-		size_t i;
+		char     exe[MAX_OSPATH], *slash;
+		uint32_t exeSize = sizeof( exe );
+		size_t   i;
+
+		bundled[0] = '\0';
+		if ( _NSGetExecutablePath( exe, &exeSize ) == 0 && ( slash = strrchr( exe, '/' ) ) != NULL ) {
+			*slash = '\0';
+			Com_sprintf( bundled, sizeof( bundled ), "%s/../Frameworks/libvulkan.1.dylib", exe );
+		}
 		for ( i = 0; i < ARRAY_LEN( candidates ); i++ ) {
-			FILE *f = fopen( candidates[i], "rb" );
+			FILE *f = candidates[i][0] ? fopen( candidates[i], "rb" ) : NULL;
 			if ( f ) {
 				fclose( f );
 				SDL_SetHint( SDL_HINT_VULKAN_LIBRARY, candidates[i] );
+				if ( i == 0 ) {
+					// The bundle's loader would also take every driver
+					// installed on the machine (Homebrew's MoltenVK, Mesa's),
+					// loading a second MoltenVK beside the bundle's; keep it
+					// to the bundle's own unless the player chose drivers.
+					char icd[MAX_OSPATH];
+					Com_sprintf( icd, sizeof( icd ), "%s/../Resources/vulkan/icd.d/MoltenVK_icd.json", exe );
+					if ( !SDL_getenv( "VK_ICD_FILENAMES" ) ) {
+						SDL_setenv_unsafe( "VK_DRIVER_FILES", icd, 0 );
+					}
+				}
 				return;
 			}
 		}
