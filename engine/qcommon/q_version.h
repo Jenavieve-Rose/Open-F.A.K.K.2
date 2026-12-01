@@ -34,8 +34,14 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #define PRODUCT_VERSION_PATCH 0
 
 //
-// Generated version info
+// Generated version info: the build's generated/git_revision.h
+// (cmake/GitRevision.cmake, audit A9.4), when there is one
 //
+#if defined( __has_include )
+#   if __has_include( "git_revision.h" )
+#       include "git_revision.h"
+#   endif
+#endif
 
 #ifdef GIT_REVISION_BUILD_NUMBER
 #   define PRODUCT_VERSION_BUILD_NUMBER GIT_REVISION_BUILD_NUMBER

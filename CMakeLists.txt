@@ -47,6 +47,17 @@ endif()
 
 include(cmake/Warnings.cmake)
 
+# Audit A9.4: generated/git_revision.h carries the build number and commit
+# into q_version.h; fakkgitrev rewrites it on each build when they change.
+set(FAKK2_GENERATED_DIR "${CMAKE_BINARY_DIR}/generated")
+file(MAKE_DIRECTORY "${FAKK2_GENERATED_DIR}")
+add_custom_target(fakkgitrev
+    COMMAND "${CMAKE_COMMAND}" "-DSRC=${CMAKE_SOURCE_DIR}" "-DOUT=${FAKK2_GENERATED_DIR}/git_revision.h"
+        -P "${CMAKE_SOURCE_DIR}/cmake/GitRevision.cmake"
+    BYPRODUCTS "${FAKK2_GENERATED_DIR}/git_revision.h"
+    COMMENT "Checking the git revision"
+    VERBATIM)
+
 if(APPLE AND FAKK2_DSYM)
     # Debug info for the player's Release build, so crash reports can be
     # symbolicated (scripts/symbolicate.py); the optimisation stays.
@@ -165,6 +176,8 @@ endif()
 fakk2_strict_warnings(fakkcompat)
 
 add_library(fakkengine STATIC ${FAKK2_ENGINE_SOURCES} $<TARGET_OBJECTS:fakkcompat>)
+target_include_directories(fakkengine PRIVATE "${FAKK2_GENERATED_DIR}")
+add_dependencies(fakkengine fakkgitrev)
 target_include_directories(fakkengine PUBLIC engine/qcommon engine/server engine/sys engine/fakkcompat)
 target_compile_definitions(fakkengine PUBLIC DEDICATED APP_MODULE)
 # engine/fakkcompat reads models, sounds and saves through engine/formats

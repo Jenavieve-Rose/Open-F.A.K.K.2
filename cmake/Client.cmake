@@ -51,6 +51,10 @@ fakk2_strict_warnings(fakkcompatcl)
 
 add_library(fakkenginecl STATIC ${FAKK2_CLIENT_ENGINE_SOURCES} ${FAKK2_CLIENT_SOURCES}
     $<TARGET_OBJECTS:fakkcompatcl>)
+target_include_directories(fakkenginecl PRIVATE "${FAKK2_GENERATED_DIR}")
+target_include_directories(fakkuicl PRIVATE "${FAKK2_GENERATED_DIR}")
+add_dependencies(fakkenginecl fakkgitrev)
+add_dependencies(fakkuicl fakkgitrev)
 target_include_directories(fakkenginecl PUBLIC engine/qcommon engine/server engine/sys engine/fakkcompat
     engine/client engine/sound)
 target_compile_definitions(fakkenginecl PUBLIC APP_MODULE)

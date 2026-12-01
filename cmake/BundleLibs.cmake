@@ -9,6 +9,7 @@
 #              manifest naming it goes in Contents/Resources/vulkan/icd.d,
 #              where the Vulkan loader looks first inside an app bundle
 #   LICENSES   ;-list of name=path pairs copied to Contents/Resources/Licenses
+#   GIT_REVISION_HEADER  the build's git_revision.h (build number, commit)
 #
 # Each copied dylib gets an @rpath install name, so `otool -L` shows no
 # Homebrew path (T9.5); then everything is signed ad hoc, inside out (T9.1).
@@ -70,6 +71,23 @@ foreach(code IN LISTS own)
         message(FATAL_ERROR "strip ${code}: ${err}")
     endif()
 endforeach()
+
+# Audit A9.4: the About box shows the build number (CFBundleVersion) and,
+# under it, the commit, both from the build's git_revision.h.
+if(GIT_REVISION_HEADER AND EXISTS "${GIT_REVISION_HEADER}")
+    file(READ "${GIT_REVISION_HEADER}" rev)
+    if(rev MATCHES "GIT_REVISION_BUILD_NUMBER ([0-9]+)" )
+        set(count "${CMAKE_MATCH_1}")
+        string(REGEX MATCH "GIT_REVISION_HASH_ABBREVIATED \"([^\"]*)\"" _ "${rev}")
+        set(short "${CMAKE_MATCH_1}")
+        set(plist "${APP}/Contents/Info.plist")
+        execute_process(COMMAND /usr/libexec/PlistBuddy -c "Set :CFBundleVersion ${count}" "${plist}")
+        execute_process(COMMAND /usr/libexec/PlistBuddy -c "Print :NSHumanReadableCopyright" "${plist}"
+            OUTPUT_VARIABLE notice OUTPUT_STRIP_TRAILING_WHITESPACE)
+        execute_process(COMMAND /usr/libexec/PlistBuddy -c
+            "Set :NSHumanReadableCopyright Build ${count}, commit ${short}. ${notice}" "${plist}")
+    endif()
+endif()
 
 # Sign inside out: the nested code first, then the app (--deep is deprecated).
 file(GLOB nested "${fw}/*.dylib" "${APP}/Contents/MacOS/*.dylib")

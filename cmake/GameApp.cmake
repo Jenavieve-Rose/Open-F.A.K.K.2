@@ -52,6 +52,7 @@ file(CONFIGURE OUTPUT "${CMAKE_BINARY_DIR}/openfakk2-bundle.cmake" CONTENT
 set(LIBS \"${FAKK2_BUNDLE_LIBS}\")
 set(MOLTENVK \"${FAKK2_BUNDLE_MVK}\")
 set(LICENSES \"${FAKK2_BUNDLE_LICENSES}\")
+set(GIT_REVISION_HEADER \"${FAKK2_GENERATED_DIR}/git_revision.h\")
 ")
 
 # Chunk 9.5: with FAKK2_DSYM, dsymutil writes each program's dSYM to
