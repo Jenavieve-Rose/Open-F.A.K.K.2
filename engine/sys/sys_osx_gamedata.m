@@ -6,8 +6,8 @@
 // (pak0.pk3 to pak5.pk3, default.cfg, and each language folder's paks). On
 // the first start without that copy, the game finds an installation (the
 // folder chosen in the launcher, or a search of the usual places) or asks for
-// one, checks it (chunk 9.1: every pak a zip, pak0 there; an install without
-// the 1.4 patches only if the player agrees; enough disk space), and copies
+// one, checks it (chunk 9.1: pak0 there and every pak a zip; enough disk
+// space), and copies
 // those files there. On an APFS volume the copy is a clone:
 // instant, and it takes no more disk space. The installation is left as it
 // was. FAKK2_DATA_DIR (the tests, developers) is read in place and never
@@ -30,7 +30,7 @@
 static NSString *const kSettingsSuite   = @"org.openfakk2.Open-FAKK2";
 static NSString *const kGameDataPathKey = @"GameDataPath";
 
-/* the language folders the retail 1.4 installation ships */
+/* the language folders a retail installation may ship */
 static NSString *const kLanguages[] = { @"enu", @"deu", @"fra", @"esp", @"ita", @"rus" };
 
 static qboolean Sys_IsRetailGameFolder( const char *fakkPath )
@@ -203,10 +203,6 @@ static NSString *LocateInstallation( void )
 
 static NSArray<NSString *> *NeededFilesIn( NSString *fakk );
 
-/* the paks of the retail 1.4 installation the suites are run against; pak0
-   is the game, the others its patches */
-static NSString *const kRetailPaks[] = { @"pak0.pk3", @"pak1.pk3", @"pak4.pk3", @"pak5.pk3" };
-
 /* a pk3 is a zip: it starts with a local file header, "PK\3\4" */
 static BOOL LooksLikeZip( NSString *path )
 {
@@ -217,17 +213,13 @@ static BOOL LooksLikeZip( NSString *path )
 	return head.length == 4 && memcmp( head.bytes, magic, 4 ) == 0;
 }
 
-/* Why the installation cannot be played (a damaged or missing pak), or nil.
-   `missing` gets the retail 1.4 paks that are not there. */
-static NSString *CheckInstallation( NSString *fakk, NSMutableArray<NSString *> *missing )
+/* Why the installation cannot be played (pak0.pk3 missing, or a damaged
+   pak), or nil. Which other paks are there is not checked: the port is
+   tested with F.A.K.K.2 1.02, and later or modified installations add their
+   own paks. */
+static NSString *CheckInstallation( NSString *fakk )
 {
-	NSFileManager *fm = [ NSFileManager defaultManager ];
-	for ( NSString *pak in [ NSArray arrayWithObjects:kRetailPaks count:4 ] ) {
-		if ( ![ fm fileExistsAtPath:[ fakk stringByAppendingPathComponent:pak ] ] ) {
-			[ missing addObject:pak ];
-		}
-	}
-	if ( [ missing containsObject:@"pak0.pk3" ] ) {
+	if ( ![ [ NSFileManager defaultManager ] fileExistsAtPath:[ fakk stringByAppendingPathComponent:@"pak0.pk3" ] ] ) {
 		return @"pak0.pk3, the game's main data, is not there.";
 	}
 	for ( NSString *file in NeededFilesIn( fakk ) ) {
@@ -417,16 +409,15 @@ static void LogAlert( NSAlert *alert )
 	Sys_LogFileWrite( [ NSString stringWithFormat:@"First start: %@\n%@\n", alert.messageText, alert.informativeText ].UTF8String );
 }
 
-/* Checks the installation; a damaged one is refused and an older one
-   (without the 1.4 patches) is used only if the player says so. Returns the
-   installation to copy, another one the player chose, or nil to quit. */
+/* Checks the installation; one that cannot be played is refused, with the
+   choice of another. Returns the installation to copy, another one the
+   player chose, or nil to quit. */
 static NSString *ConfirmInstallation( NSString *install )
 {
 	while ( install ) {
-		NSMutableArray<NSString *> *missing = [ NSMutableArray array ];
-		NSString                   *problem = CheckInstallation( install, missing );
-		NSAlert                    *alert   = [ [ NSAlert alloc ] init ];
+		NSString *problem = CheckInstallation( install );
 		if ( problem ) {
+			NSAlert *alert        = [ [ NSAlert alloc ] init ];
 			alert.alertStyle      = NSAlertStyleCritical;
 			alert.messageText     = @"This installation cannot be used";
 			alert.informativeText = [ NSString stringWithFormat:@"%@\n\n%@", install, problem ];
@@ -434,23 +425,6 @@ static NSString *ConfirmInstallation( NSString *install )
 			[ alert addButtonWithTitle:@"Quit" ];
 			LogAlert( alert );
 			if ( [ alert runModal ] != NSAlertFirstButtonReturn ) {
-				return nil;
-			}
-		} else if ( missing.count ) {
-			alert.messageText     = @"This looks like an older version of the game";
-			alert.informativeText = [ NSString
-				stringWithFormat:@"%@\n\nIt has no %@. Open-F.A.K.K.2 is tested with version 1.4 of "
-				                 @"F.A.K.K.2; an older version may differ in places, or not start.",
-				                 install, [ missing componentsJoinedByString:@", " ] ];
-			[ alert addButtonWithTitle:@"Use It Anyway" ];
-			[ alert addButtonWithTitle:@"Choose Another" ];
-			[ alert addButtonWithTitle:@"Quit" ];
-			LogAlert( alert );
-			const NSModalResponse answer = [ alert runModal ];
-			if ( answer == NSAlertFirstButtonReturn ) {
-				return install;
-			}
-			if ( answer != NSAlertSecondButtonReturn ) {
 				return nil;
 			}
 		} else {

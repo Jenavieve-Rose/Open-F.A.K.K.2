@@ -35,7 +35,6 @@ Open the app. On its first start it looks for your F.A.K.K.2 installation in the
 It then checks the installation:
 
 - A missing `pak0.pk3`, or a pak that is not a real pk3 (zip) file, is refused; the message names the file. Copy it again from your disc or download.
-- An installation without `pak1.pk3`, `pak4.pk3` or `pak5.pk3` is used only if you agree; it may differ in places.
 - When the copy cannot be made instantly (the installation is on another disk), it checks for free space first.
 
 It copies the files it needs (the paks, `default.cfg` and the language paks) into its own folder and plays from that copy from then on. Your installation is never changed. If your copy of the game has no `default.cfg`, the game writes its own on the first start: the standard controls, the highest picture settings, Metal and PHASE, and excessive violence on. Change any of them in the options menus.
