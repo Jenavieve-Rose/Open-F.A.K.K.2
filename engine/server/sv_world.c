@@ -46,6 +46,26 @@ clipHandle_t SV_ClipHandleForEntity( const gentity_t *ent ) {
 
 
 /*
+================
+SV_ClipAnglesForEntity
+
+Open-F.A.K.K.2 (BUG-005): the angles a trace turns an entity's clip model by.
+A box (SV_ClipHandleForEntity's temp box) does not rotate, as in Quake III's
+SV_ClipMoveToEntities: the game has already turned its size with its angles
+(the crank in creeperpens has a 30 x 77 box, linked as such). Turning the box
+again by currentAngles moved the crank's solid off its model, so Julie's use
+trace missed it from most of the spots in front of it.
+================
+*/
+static const float *SV_ClipAnglesForEntity( const gentity_t *ent ) {
+	if ( ent->bmodel && ent->solid != SOLID_BBOX ) {
+		return ent->currentAngles;
+	}
+	return vec3_origin;
+}
+
+
+/*
 ===============================================================================
 
 ENTITY CHECKING
@@ -502,7 +522,7 @@ void SV_ClipToEntity( trace_t *trace, const vec3_t start, const vec3_t mins, con
 
 	CM_TransformedBoxTrace ( trace, start, end,
 		mins, maxs, clipHandle,  contentmask,
-		touch->currentOrigin, touch->currentAngles, qfalse );
+		touch->currentOrigin, SV_ClipAnglesForEntity( touch ), qfalse );
 
 	if ( trace->fraction < 1 ) {
 		trace->entityNum = touch->s.number;
@@ -573,7 +593,7 @@ static void SV_ClipMoveToEntities( moveclip_t *clip ) {
 
 		CM_TransformedBoxTrace( &trace, clip->start, clip->end,
 			clip->mins, clip->maxs, clipHandle, clip->contentmask,
-			touch->currentOrigin, touch->currentAngles, clip->cylinder );
+			touch->currentOrigin, SV_ClipAnglesForEntity( touch ), clip->cylinder );
 
 		if ( trace.allsolid ) {
 			clip->trace.allsolid = qtrue;
@@ -679,7 +699,7 @@ qboolean SV_ClipSightToEntities( moveclip_t *clip, int passEntityNum2 )
 
 		if( !CM_TransformedBoxSightTrace( clip->start, clip->end,
 			clip->mins, clip->maxs, clipHandle, clip->contentmask,
-			touch->currentOrigin, touch->currentAngles, clip->cylinder ) ) {
+			touch->currentOrigin, SV_ClipAnglesForEntity( touch ), clip->cylinder ) ) {
 			return qfalse;
 		}
 	}
@@ -696,7 +716,7 @@ Returns false if something was hit.
 */
 qboolean SV_SightTraceEntity( gentity_t *touch, const vec3_t start, const vec3_t mins, const vec3_t maxs, const vec3_t end, int contentmask, qboolean cylinder ) {
 	clipHandle_t clipHandle = SV_ClipHandleForEntity( touch );
-	return CM_TransformedBoxSightTrace( start, end, mins, maxs, clipHandle, contentmask, touch->currentOrigin, touch->currentAngles, cylinder );
+	return CM_TransformedBoxSightTrace( start, end, mins, maxs, clipHandle, contentmask, touch->currentOrigin, SV_ClipAnglesForEntity( touch ), cylinder );
 }
 
 /*
@@ -759,7 +779,7 @@ qboolean SV_HitEntity(gentity_t* pEnt, gentity_t* pOther)
 		handle,
 		CONTENTS_SOLID,
 		pOther->currentOrigin,
-		pOther->currentAngles,
+		SV_ClipAnglesForEntity( pOther ),
 		qfalse
 	);
 }
@@ -836,7 +856,7 @@ int SV_PointContents( const vec3_t p, int passEntityNum ) {
 	int			i, num;
 	int			contents, c2;
 	clipHandle_t	clipHandle;
-	float		*angles;
+	const float	*angles;
 
 	// get base contents from world
 	contents = CM_PointContents( p, 0 );
@@ -851,10 +871,7 @@ int SV_PointContents( const vec3_t p, int passEntityNum ) {
 		hit = SV_GentityNum( touch[i] );
 		// might intersect, so do an exact clip
 		clipHandle = SV_ClipHandleForEntity( hit );
-		angles = hit->currentAngles;
-		if ( !hit->bmodel ) {
-			angles = vec3_origin;	// boxes don't rotate
-		}
+		angles = SV_ClipAnglesForEntity( hit );
 
 		c2 = CM_TransformedPointContents (p, clipHandle, hit->currentOrigin, angles);
 
