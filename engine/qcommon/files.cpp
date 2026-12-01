@@ -4147,6 +4147,93 @@ void FS_PureServerSetReferencedPaks( const char *pakSums, const char *pakNames )
 
 /*
 ================
+FS_WriteDefaultConfig
+
+Open-F.A.K.K.2: the retail install keeps default.cfg loose in "fakk", not
+in a pak, so a game folder copied from some installs (or only its paks)
+has none. When the paks are there but default.cfg is not, the game writes
+its own into the home folder: the controls a new player starts with, the
+same as the retail game's, and the port's own defaults (the highest picture
+settings, Metal and PHASE on macOS, excessive violence on). An existing
+default.cfg is never replaced.
+================
+*/
+static const char fs_defaultConfig[] =
+	"// Open-F.A.K.K.2: default controls, written because no default.cfg was found\n"
+	"unbindall\n"
+	"// movement\n"
+	"bind w \"+forward\"\nbind UPARROW \"+forward\"\n"
+	"bind s \"+back\"\nbind DOWNARROW \"+back\"\n"
+	"bind a \"+moveleft\"\nbind LEFTARROW \"+moveleft\"\n"
+	"bind d \"+moveright\"\nbind RIGHTARROW \"+moveright\"\n"
+	"bind SPACE \"+moveup\"\nbind c \"+movedown\"\n"
+	"bind ALT \"+strafe\"\nbind SHIFT \"+speed\"\n"
+	"// view\n"
+	"bind q \"+left\"\nbind e \"+right\"\n"
+	"bind PGDN \"+lookup\"\nbind DEL \"+lookdown\"\nbind END \"centerview\"\n"
+	"// weapons and inventory\n"
+	"bind 1 \"warpinv swords\"\nbind 2 \"warpinv defense\"\nbind 3 \"warpinv guns\"\n"
+	"bind 4 \"warpinv explosives\"\nbind 5 \"warpinv bigguns\"\nbind 6 \"warpinv health\"\n"
+	"bind MWHEELUP \"previnv\"\nbind MWHEELDOWN \"nextinv\"\n"
+	"bind r \"nextinv\"\nbind f \"previnv\"\nbind z \"holster\"\n"
+	"// combat\n"
+	"bind MOUSE1 \"+attackleft\"\nbind MOUSE2 \"+attackright\"\nbind CTRL \"+attackright\"\n"
+	"// play\n"
+	"bind TAB \"+cameralook\"\nbind MOUSE3 \"+use\"\nbind x \"+use\"\nbind PAUSE \"pause\"\n"
+	"// interface\n"
+	"bind i \"inventory\"\nbind ESCAPE \"togglemenu\"\n"
+	"bind ` \"toggleconsole\"\nbind ~ \"toggleconsole\"\n"
+	"bind F2 \"savegame\"\nbind F3 \"pushmenu LoadSave\"\nbind F4 \"pushmenu Controls\"\n"
+	"bind F5 \"pushmenu Options\"\nbind F6 \"savegame quick\"\nbind F9 \"loadgame quick\"\n"
+	"bind F11 \"screenshot\"\n"
+	"// weapon groups: Ctrl+number saves the weapons in hand, Alt+number takes them back\n"
+	"ctrlbind 0 saveweaps 0\nctrlbind 1 saveweaps 1\nctrlbind 2 saveweaps 2\nctrlbind 3 saveweaps 3\n"
+	"ctrlbind 4 saveweaps 4\nctrlbind 5 saveweaps 5\nctrlbind 6 saveweaps 6\nctrlbind 7 saveweaps 7\n"
+	"ctrlbind 8 saveweaps 8\nctrlbind 9 saveweaps 9\n"
+	"altbind 0 weapgroup0\naltbind 1 weapgroup1\naltbind 2 weapgroup2\naltbind 3 weapgroup3\n"
+	"altbind 4 weapgroup4\naltbind 5 weapgroup5\naltbind 6 weapgroup6\naltbind 7 weapgroup7\n"
+	"altbind 8 weapgroup8\naltbind 9 weapgroup9\n"
+	"// renderer and sound back ends\n"
+	"seta r_renderer \"" PLATFORM_DEFAULT_RENDERER "\"\n"
+	"seta s_backend \"" PLATFORM_DEFAULT_SOUND "\"\n"
+	"// the highest picture settings\n"
+	"seta r_picmip 0\nseta r_texturebits 0\nseta r_detailtextures 1\nseta r_simpleMipMaps 0\n"
+	"seta r_textureMode GL_LINEAR_MIPMAP_LINEAR\nseta r_ext_texture_filter_anisotropic 1\n"
+	"seta r_ext_max_anisotropy 16\nseta r_ext_multisample 8\nseta r_subdivisions 1\nseta r_lodbias -2\n"
+	"seta r_dynamiclight 1\nseta r_fastsky 0\nseta r_renderScale 0\nseta r_swapInterval 1\n"
+	"seta cg_shadows 3\nseta cg_marks 1\nseta cg_effectdetail 1\n"
+	"// excessive violence (the options menu's checkbox)\n"
+	"seta com_blood 1\n";
+
+static qboolean FS_EnsureDefaultConfig( void )
+{
+	searchpath_t *search;
+	fileHandle_t  f;
+
+	if ( FS_ReadFile( "default.cfg", NULL ) > 0 ) {
+		return qtrue;
+	}
+	// only with the game's paks loaded: without them the paths are wrong
+	for ( search = fs_searchpaths; search; search = search->next ) {
+		if ( search->pack ) {
+			break;
+		}
+	}
+	if ( !search ) {
+		return qfalse;
+	}
+	f = FS_FOpenFileWrite_HomeConfig( "default.cfg" );
+	if ( !f ) {
+		return qfalse;
+	}
+	FS_Write( fs_defaultConfig, sizeof( fs_defaultConfig ) - 1, f );
+	FS_FCloseFile( f );
+	Com_Printf( "No default.cfg in the game data: wrote the default controls to the home folder\n" );
+	return FS_ReadFile( "default.cfg", NULL ) > 0;
+}
+
+/*
+================
 FS_InitFilesystem
 
 Called only at initial startup, not when the filesystem
@@ -4177,7 +4264,7 @@ void FS_InitFilesystem( void ) {
 	// if we can't find default.cfg, assume that the paths are
 	// busted and error out now, rather than getting an unreadable
 	// graphics screen when the font fails to load
-	if ( FS_ReadFile( "default.cfg", NULL ) <= 0 ) {
+	if ( !FS_EnsureDefaultConfig() ) {
 		Com_Error( ERR_FATAL, "Couldn't load default.cfg" );
 	}
 
@@ -4210,7 +4297,7 @@ void FS_Restart( int checksumFeed ) {
 	// if we can't find default.cfg, assume that the paths are
 	// busted and error out now, rather than getting an unreadable
 	// graphics screen when the font fails to load
-	if( FS_ReadFile( "default.cfg", NULL ) <= 0 ) {
+	if( !FS_EnsureDefaultConfig() ) {
 		// this might happen when connecting to a pure server not using BASEGAME/pak0.pk3
 		// (for instance a TA demo server)
 		if (lastValidBase[0]) {

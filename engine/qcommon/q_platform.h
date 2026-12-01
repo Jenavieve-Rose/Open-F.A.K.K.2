@@ -491,10 +491,12 @@ void SwapValue(void* dest, size_t size);
 #ifdef __APPLE__
 #define PLATFORM_HAS_METAL 1
 #define PLATFORM_DEFAULT_RENDERER "metal"
+#define PLATFORM_DEFAULT_SOUND "phase" /* falls back to OpenAL Soft if PHASE cannot start */
 #define PLATFORM_COMMAND_KEY_SAVES 1
 #else
 #define PLATFORM_HAS_METAL 0
 #define PLATFORM_DEFAULT_RENDERER "vulkan"
+#define PLATFORM_DEFAULT_SOUND "openal"
 #define PLATFORM_COMMAND_KEY_SAVES 0
 #endif
 

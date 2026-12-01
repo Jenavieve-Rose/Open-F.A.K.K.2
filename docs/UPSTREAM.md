@@ -101,12 +101,12 @@ Chunk 1.1 copied `code/qcommon`, `code/server`, `code/sys`, `code/sdl` and `code
 | `qcommon/cm_test.c` | `code/qcommon/cm_test.c` | modified | +1 −1 |
 | `qcommon/cm_trace.c` | `code/qcommon/cm_trace.c` | modified | +10 −17 |
 | `qcommon/cm_trace_obfuscation.cpp` | `code/qcommon/cm_trace_obfuscation.cpp` | unchanged |  |
-| `qcommon/cmd.c` | `code/qcommon/cmd.c` | modified | +38 −1 |
-| `qcommon/common.c` | `code/qcommon/common.c` | modified | +140 −430 |
+| `qcommon/cmd.c` | `code/qcommon/cmd.c` | modified | +39 −1 |
+| `qcommon/common.c` | `code/qcommon/common.c` | modified | +155 −429 |
 | `qcommon/crc.c` | `code/qcommon/crc.c` | unchanged |  |
 | `qcommon/crc.h` | `code/qcommon/crc.h` | unchanged |  |
 | `qcommon/cvar.c` | `code/qcommon/cvar.c` | modified | +3 −10 |
-| `qcommon/files.cpp` | `code/qcommon/files.cpp` | modified | +238 −170 |
+| `qcommon/files.cpp` | `code/qcommon/files.cpp` | modified | +327 −172 |
 | `qcommon/huffman.cpp` | `code/qcommon/huffman.cpp` | modified | +25 −6 |
 | `qcommon/ioapi.c` | `code/qcommon/ioapi.c` | unchanged |  |
 | `qcommon/ioapi.h` | `code/qcommon/ioapi.h` | unchanged |  |
@@ -117,10 +117,10 @@ Chunk 1.1 copied `code/qcommon`, `code/server`, `code/sys`, `code/sdl` and `code
 | `qcommon/net_chan.c` | `code/qcommon/net_chan.c` | modified | +12 −23 |
 | `qcommon/net_ip.c` | `code/qcommon/net_ip.c` | modified | +12 −12 |
 | `qcommon/q_math.c` | `code/qcommon/q_math.c` | modified | +12 −80 |
-| `qcommon/q_platform.h` | `code/qcommon/q_platform.h` | modified | +19 −49 |
+| `qcommon/q_platform.h` | `code/qcommon/q_platform.h` | modified | +21 −49 |
 | `qcommon/q_shared.c` | `code/qcommon/q_shared.c` | modified | +10 −69 |
 | `qcommon/q_shared.h` | `code/qcommon/q_shared.h` | modified | +2161 −2321 |
-| `qcommon/q_version.h` | `code/qcommon/q_version.h` | modified | +5 −3 |
+| `qcommon/q_version.h` | `code/qcommon/q_version.h` | modified | +12 −4 |
 | `qcommon/qcommon.h` | `code/qcommon/qcommon.h` | modified | +62 −174 |
 | `qcommon/qfiles.h` | `code/qcommon/qfiles.h` | modified | +1 −29 |
 | `qcommon/surfaceflags.h` | `code/qcommon/surfaceflags.h` | unchanged |  |
@@ -155,11 +155,12 @@ Chunk 1.1 copied `code/qcommon`, `code/server`, `code/sys`, `code/sdl` and `code
 | `sys/new/sys_win32_new.c` | `code/sys/new/sys_win32_new.c` | unchanged |  |
 | `sys/openfakk2_main.c` | — | new |  |
 | `sys/sys_loadlib.h` | `code/sys/sys_loadlib.h` | modified | +7 −12 |
-| `sys/sys_local.h` | `code/sys/sys_local.h` | modified | +20 −16 |
-| `sys/sys_main.c` | `code/sys/sys_main.c` | modified | +68 −175 |
+| `sys/sys_local.h` | `code/sys/sys_local.h` | modified | +28 −16 |
+| `sys/sys_main.c` | `code/sys/sys_main.c` | modified | +72 −175 |
 | `sys/sys_openal.c` | — | new |  |
-| `sys/sys_osx.m` | `code/sys/sys_osx.m` | modified | +37 −0 |
+| `sys/sys_osx.m` | `code/sys/sys_osx.m` | modified | +45 −0 |
 | `sys/sys_osx_gamedata.m` | — | new |  |
+| `sys/sys_osx_log.c` | — | new |  |
 | `sys/sys_unix.c` | `code/sys/sys_unix.c` | modified | +15 −7 |
 | `sys/sys_win32.c` | `code/sys/sys_win32.c` | modified | +2 −2 |
 
