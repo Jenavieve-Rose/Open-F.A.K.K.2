@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <img alt="version" src="https://img.shields.io/badge/version-0.8.0-c0392b">
+  <img alt="version" src="https://img.shields.io/badge/version-0.9.0-c0392b">
   <img alt="phase" src="https://img.shields.io/badge/phase-8%20of%209%20closed-e67e22">
   <img alt="macOS" src="https://img.shields.io/badge/macOS-Apple%20Silicon-black">
   <img alt="renderers" src="https://img.shields.io/badge/renderers-Metal%20%7C%20Vulkan-2980b9">
@@ -57,7 +57,7 @@
 
 | | |
 | --- | --- |
-| **Version** | 0.8.0 (`engine/qcommon/q_version.h`, `CMakeLists.txt`) |
+| **Version** | 0.9.0 (`engine/qcommon/q_version.h`, `CMakeLists.txt`) |
 | **Status** | Phases 0 to 8 closed. Every level of the campaign reaches its exit, saves restore on every map, six languages play, and a two-hour session runs without a crash (its memory still creeps by about 70 MB, an open bug). Open: the manual playthrough and scene review (the maintainer's), the Windows and Linux runs. Phase 9 (the macOS release) is next |
 | **Lead platform** | macOS on Apple Silicon (built and tested on an M4 Pro, macOS 27, Xcode 27) |
 | **Other targets** | Windows and Linux, x86_64 and arm64 (build targets; play-testing comes in phase 9) |
@@ -371,7 +371,7 @@ So the port keeps Ritual's game code, which holds the gameplay, the AI, the scri
 4. **Native on modern hardware.** Metal and PHASE on the Mac, Vulkan and OpenAL Soft elsewhere, SDL 3 for windows and input, built for arm64 and x86_64.
 5. **Nothing hidden.** Donor sources sit untouched under `vendor/` with pinned hashes, every forked file is listed in [docs/UPSTREAM.md](docs/UPSTREAM.md), and each phase closes with a written audit record.
 
-| | Retail F.A.K.K.2 (2000) | Open-F.A.K.K.2 0.8.0 |
+| | Retail F.A.K.K.2 (2000) | Open-F.A.K.K.2 0.9.0 |
 | --- | --- | --- |
 | CPU | 32-bit x86 | 64-bit arm64 (and x86_64) |
 | Operating system | Windows 95, 98, NT | macOS on Apple Silicon; Windows and Linux build |
