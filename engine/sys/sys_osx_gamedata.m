@@ -5,7 +5,7 @@
 //   ~/Library/Application Support/Open-F.A.K.K.2/Game/fakk
 // On the first start without that copy, the game finds an installation (the
 // folder chosen in the launcher, or a search of the usual places) or asks for
-// one, checks it (chunk 9.1: pak0 there and every pak a zip; enough disk
+// one, checks it (chunk 9.1: pak0 and pak1 there, every pak a zip; enough disk
 // space), and copies into its own folder every pk3 under the installation's
 // fakk folder, at any depth and in its folders, and its default.cfg. Each
 // later start adds any such file the installation has gained. On an APFS
@@ -211,14 +211,23 @@ static BOOL LooksLikeZip( NSString *path )
 	return head.length == 4 && memcmp( head.bytes, magic, 4 ) == 0;
 }
 
-/* Why the installation cannot be played (pak0.pk3 missing, or a damaged
-   pak), or nil. Which other paks are there is not checked: the port is
-   tested with F.A.K.K.2 1.02, and later or modified installations add their
-   own paks. */
+/* Why the installation cannot be played (pak0.pk3 or pak1.pk3 missing, or
+   a damaged pak), or nil. Which other paks are there is not checked: the
+   port is tested with F.A.K.K.2 1.02, and later or modified installations
+   add their own paks. */
 static NSString *CheckInstallation( NSString *fakk )
 {
-	if ( ![ [ NSFileManager defaultManager ] fileExistsAtPath:[ fakk stringByAppendingPathComponent:@"pak0.pk3" ] ] ) {
-		return @"pak0.pk3, the game's main data, is not there.";
+	NSMutableArray<NSString *> *missing = [ NSMutableArray array ];
+	for ( NSString *pak in @[ @"pak0.pk3", @"pak1.pk3" ] ) {
+		if ( ![ [ NSFileManager defaultManager ] fileExistsAtPath:[ fakk stringByAppendingPathComponent:pak ] ] ) {
+			[ missing addObject:pak ];
+		}
+	}
+	if ( missing.count ) {
+		return [ NSString stringWithFormat:@"%@ %@ not there. F.A.K.K.2 needs both pak0.pk3 and pak1.pk3 in its "
+		                                   @"fakk folder.",
+		                                   [ missing componentsJoinedByString:@" and " ],
+		                                   missing.count > 1 ? @"are" : @"is" ];
 	}
 	for ( NSString *file in NeededFilesIn( fakk ) ) {
 		if ( [ file.pathExtension caseInsensitiveCompare:@"pk3" ] == NSOrderedSame &&
