@@ -60,7 +60,7 @@
 | **Version** | 0.9.0 (`engine/qcommon/q_version.h`, `CMakeLists.txt`) |
 | **Status** | Phases 0 to 8 closed. Every level of the campaign reaches its exit, saves restore on every map, six languages play, and a two-hour session runs without a crash (its memory still creeps by about 70 MB, an open bug). Open: the manual playthrough and scene review (the maintainer's), the Windows and Linux runs. Phase 9 (the macOS release) is next |
 | **Lead platform** | macOS on Apple Silicon (built and tested on an M4 Pro, macOS 27, Xcode 27) |
-| **Other targets** | Windows and Linux, x86_64 and arm64 (build targets; play-testing comes in phase 9) |
+| **Other targets** | Windows and Linux, x86_64 and arm64 (build targets; packages and play-testing come after 1.0) |
 | **Renderers** | Metal (macOS default) and Vulkan (MoltenVK on macOS; the only back end elsewhere) |
 | **Audio** | Apple PHASE (macOS default, with wall occlusion and reflections) and OpenAL Soft |
 | **Game code** | Ritual's own `fgame` and `cgame`, version 1.02, ported to 64-bit |
@@ -775,6 +775,8 @@ Use `windows-arm64` or `linux-arm64` on arm64 machines, and `-release` for Relea
 
 ## Play
 
+**Players:** [docs/PLAYING.md](docs/PLAYING.md) covers building and installing, the first start, where saves and logs live, keys, known problems and how to report one. The rest of this section is for developers.
+
 On its first start on macOS the game finds your retail install (or asks you to choose it) and copies the files it needs, the `fakk` folder's paks and `default.cfg` and the language paks, into `~/Library/Application Support/Open-F.A.K.K.2/Game`. It plays from that copy afterwards; your install is not changed, and on an APFS disk the copy takes no extra space. Delete the `Game` folder to set it up again. `FAKK2_DATA_DIR` instead reads a `fakk` folder in place, as the tests do. The port writes only under `~/Library/Application Support/Open-F.A.K.K.2` (or `fs_homepath`).
 
 ```bash
@@ -930,5 +932,7 @@ The engine stands on the work of **id Software** (the Quake III Arena engine, re
 **Images** in this README are Ritual Entertainment's press screenshots, wallpapers and concept art; artwork by Luis Royo; stills from *Heavy Metal 2000*; frames from Ritual's 1999 trailer; illustrations from Scott Alden's [Gamasutra postmortem](https://web.archive.org/web/2001/http://www.gamasutra.com/features/20001220/alden_01.htm) (20 December 2000) and graphics from ritual.com, both as kept by the [Internet Archive](https://web.archive.org/web/20000304014643/http://www.ritual.com/); and screenshots of this port. They belong to their owners and are shown here to document the game's history.
 
 **Licence.** New code is GPL-2.0-or-later ([COPYING](COPYING)). Files forked from openmohaa, Quake3e and ioquake3 keep their upstream GPL notices (minizip keeps its zlib-style licence). Ritual's game source, in `vendor/ritual` and under `game/`, stays under Ritual's licence ([game/LICENSE-ritual.md](game/LICENSE-ritual.md)) and keeps its original headers.
+
+**Source only.** No built program is distributed: whether a binary that combines the GPL engine with Ritual's game code may be passed on was answered no, so each player builds their own copy (`scripts/build-app.sh`; see [docs/PLAYING.md](docs/PLAYING.md)). Releases carry the source archive alone, and neither the source nor the app holds any of the game's data.
 
 Plan, phases, test suites, audit checklists and the bug tracker: [design doc](https://claude.ai/artifact/TT7XQojU2mSuLu3HRN3Fkk).
