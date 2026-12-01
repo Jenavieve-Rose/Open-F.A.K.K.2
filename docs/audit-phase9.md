@@ -2,7 +2,7 @@
 
 Standard audit S1 to S10, phase audit A9 and suite T9, run on 1 December 2026 on an Apple M4 Pro under macOS 27.2.1 with Xcode 27.2, against the phase diff `phase-8-gate..v1.0.0`: the self-contained app (`cmake/GameApp.cmake`, `cmake/BundleLibs.cmake`), the player build (`scripts/build-app.sh`, the `macos-app` preset), the session log and crash symbolication (`engine/sys/sys_osx_log.c`, `scripts/symbolicate.py`), the first-start checks (`engine/sys/sys_osx_gamedata.m`), the generated default.cfg (`engine/qcommon/files.cpp`), the build number in the version (`cmake/GitRevision.cmake`), and the player guide (`docs/PLAYING.md`).
 
-Phase 9 was rescoped on 1 December 2026 by the user: the release is **source only** (no Developer ID, no DMG, no distributed binary; the licence question was answered no), and Windows and Linux move past 1.0. It closed the same day at the user's word ("complete 9.8 bump and release") as version 1.0.0, with the items listed under Open left for after 1.0. No CI was run (stopped by the user on 24 November 2026).
+Phase 9 was rescoped on 1 December 2026 by the user: the release is **source only** (no Developer ID, no DMG, no distributed binary; the licence question was answered no), and Windows and Linux move past 1.0. It closed the same day at the user's word ("complete 9.8 bump and release") as version 1.0.0, with the items listed under Open left for after 1.0. Chunk 9.2 (settings) is met by the game's own Options menus, which hold the display, controller and sound settings (the user, 1 December 2026); the renderer, sound back end and language (`fs_language`) are console settings, documented in `docs/PLAYING.md`. No CI was run (stopped by the user on 24 November 2026).
 
 ## Standard audit
 
@@ -51,7 +51,6 @@ Phase 9 was rescoped on 1 December 2026 by the user: the release is **source onl
 
 ## Open after 1.0
 
-- 9.2: in-game settings for resolution, display mode, controller, audio device and language (renderer and sound back end are console settings today).
 - T9.2 in a real new user account; T9.6's full regression; T9.7, a fresh retail copy.
 - From phase 8: T8.2 playthrough and T8.7 scene review (the user's); BUG-001 (sliding doors silent under PHASE) and BUG-003 (memory creep over long sessions).
 - Windows and Linux packages and their machine tests.

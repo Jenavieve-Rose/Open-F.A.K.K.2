@@ -58,7 +58,7 @@
 | | |
 | --- | --- |
 | **Version** | 1.0.0 (`engine/qcommon/q_version.h`, `CMakeLists.txt`) |
-| **Status** | Version 1.0.0, released 1 December 2026 as source only: build it on your own Mac with `scripts/build-app.sh` ([docs/PLAYING.md](docs/PLAYING.md)). Every level of the campaign reaches its exit, saves restore on every map, six languages play, and a two-hour session runs without a crash. Open after 1.0: in-game settings screens for display, controller, audio device and language; Windows and Linux packages; two parked bugs (silent sliding doors under PHASE, memory creep over long sessions) |
+| **Status** | Version 1.0.0, released 1 December 2026 as source only: build it on your own Mac with `scripts/build-app.sh` ([docs/PLAYING.md](docs/PLAYING.md)). Every level of the campaign reaches its exit, saves restore on every map, six languages play, and a two-hour session runs without a crash. Display, controller and sound settings are in the game's Options menus. Open after 1.0: Windows and Linux packages; two parked bugs (silent sliding doors under PHASE, memory creep over long sessions) |
 | **Lead platform** | macOS on Apple Silicon (built and tested on an M4 Pro, macOS 27, Xcode 27) |
 | **Other targets** | Windows and Linux, x86_64 and arm64 (build targets; packages and play-testing come after 1.0) |
 | **Renderers** | Metal (macOS default) and Vulkan (MoltenVK on macOS; the only back end elsewhere) |

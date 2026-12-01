@@ -82,13 +82,16 @@ Building again replaces the app and keeps your saves, settings and the game's co
 
 With the Mac's top row set to media keys (the default), macOS takes F6 and F9 for itself unless Fn is held; hence Cmd+S and Cmd+L.
 
-The game's own Options menus hold the usual settings. A few more are console settings:
+The game's Options menus hold the display settings (resolution, full screen or window, picture quality, vertical sync), the controls, and the sound settings. A few more are console settings:
 
 | Setting | Default | Choices |
 | --- | --- | --- |
 | `r_renderer` | `metal` | `metal`, `vulkan` (through MoltenVK) |
 | `s_backend` | `phase` (Apple's spatial audio) | `phase`, `openal` (OpenAL Soft) |
 | `com_maxfps` | 120 | any frame rate |
+| `fs_language` | the `fakk` folder's own language | `enu`, `deu`, `fra`, `esp`, `ita`, `rus` (a language folder of your installation) |
+
+`fs_language` is read at start-up, then kept: start the game once with it, for example `open -a Open-F.A.K.K.2 --args +set fs_language deu`.
 
 ## How it differs from the original
 
