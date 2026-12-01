@@ -31,7 +31,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 
 #define PRODUCT_VERSION_MAJOR 1
 #define PRODUCT_VERSION_MINOR 0
-#define PRODUCT_VERSION_PATCH 0
+#define PRODUCT_VERSION_PATCH 1
 
 //
 // Generated version info: the build's generated/git_revision.h

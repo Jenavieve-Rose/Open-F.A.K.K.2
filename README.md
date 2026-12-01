@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <img alt="version" src="https://img.shields.io/badge/version-1.0.0-c0392b">
+  <img alt="version" src="https://img.shields.io/badge/version-1.0.1-c0392b">
   <img alt="phase" src="https://img.shields.io/badge/phase-8%20of%209%20closed-e67e22">
   <img alt="macOS" src="https://img.shields.io/badge/macOS-Apple%20Silicon-black">
   <img alt="renderers" src="https://img.shields.io/badge/renderers-Metal%20%7C%20Vulkan-2980b9">
@@ -57,8 +57,8 @@
 
 | | |
 | --- | --- |
-| **Version** | 1.0.0 (`engine/qcommon/q_version.h`, `CMakeLists.txt`) |
-| **Status** | Version 1.0.0, released 1 December 2026 as source only: build it on your own Mac with `scripts/build-app.sh` ([docs/PLAYING.md](docs/PLAYING.md)). Every level of the campaign reaches its exit, saves restore on every map, six languages play, and a two-hour session runs without a crash. Display, controller and sound settings are in the game's Options menus. Open after 1.0: Windows and Linux packages; two parked bugs (silent sliding doors, memory creep over long sessions) |
+| **Version** | 1.0.1 (`engine/qcommon/q_version.h`, `CMakeLists.txt`) |
+| **Status** | Version 1.0.1, released 1 December 2026 as source only (1.0.1 adds the auto-save on every level change that 1.0.0 lacked): build it on your own Mac with `scripts/build-app.sh` ([docs/PLAYING.md](docs/PLAYING.md)). Every level of the campaign reaches its exit, saves restore on every map, six languages play, and a two-hour session runs without a crash. Display, controller and sound settings are in the game's Options menus. Open after 1.0: Windows and Linux packages; two parked bugs (silent sliding doors, memory creep over long sessions) |
 | **Lead platform** | macOS on Apple Silicon (built and tested on an M4 Pro, macOS 27, Xcode 27) |
 | **Other targets** | Windows and Linux, x86_64 and arm64 (build targets; packages and play-testing come after 1.0) |
 | **Renderers** | Metal (macOS default) and Vulkan (MoltenVK on macOS; the only back end elsewhere) |
