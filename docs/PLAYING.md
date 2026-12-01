@@ -26,7 +26,7 @@ cd Open-F.A.K.K.2
 scripts/build-app.sh --install-deps
 ```
 
-The script checks your Mac, installs any missing Homebrew packages, builds the game (a few minutes the first time), and installs `Open-F.A.K.K.2.app` in `~/Applications`. Add `--dest /Applications` to put it beside your other apps. It replaces only an earlier Open-F.A.K.K.2, and only when that one is not running.
+The script checks your Mac, installs any missing Homebrew packages, builds the game (a few minutes the first time), and opens the build folder in Finder with `Open-F.A.K.K.2.app` selected. Drag it to your Applications folder, or anywhere you like; the script never puts anything there itself. To update, build again and replace your copy (quit the game first); saves and settings are kept. `--no-open` builds without opening Finder.
 
 ## First start
 
@@ -38,7 +38,7 @@ It then checks the installation:
 - An installation without the 1.4 patch files is used only if you agree; an older version may differ in places.
 - When the copy cannot be made instantly (the installation is on another disk), it checks for free space first.
 
-It copies the files it needs (the paks, `default.cfg` and the language paks) into its own folder and plays from that copy from then on. Your installation is never changed.
+It copies the files it needs (the paks, `default.cfg` and the language paks) into its own folder and plays from that copy from then on. Your installation is never changed. If your copy of the game has no `default.cfg`, the game writes its own on the first start: the standard controls, the highest picture settings, Metal and PHASE, and excessive violence on. Change any of them in the options menus.
 
 After a crash, the next start asks whether to use safe video settings. Answer No unless the crash came from a video setting.
 
@@ -46,7 +46,7 @@ After a crash, the next start asks whether to use safe video settings. Answer No
 
 | What | Where |
 | --- | --- |
-| The app | `~/Applications/Open-F.A.K.K.2.app` (or where `--dest` put it) |
+| The app | Wherever you moved it; built in `build/macos-app/Open-F.A.K.K.2.app` |
 | The game's copy of the data | `~/Library/Application Support/Open-F.A.K.K.2/Game/fakk` |
 | Saves | `~/Library/Application Support/Open-F.A.K.K.2/fakk/save` |
 | Settings | `~/Library/Application Support/Open-F.A.K.K.2/fakk/config.cfg` |

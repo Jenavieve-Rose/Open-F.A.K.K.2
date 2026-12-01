@@ -1,15 +1,16 @@
 #!/bin/bash
 # SPDX-License-Identifier: GPL-2.0-or-later
-# Open-F.A.K.K.2 - chunk 9.4: build the game on this Mac and install it.
+# Open-F.A.K.K.2 - chunk 9.4: build the game on this Mac.
 #
 # Open-F.A.K.K.2 ships as source only: each player builds their own copy.
 # This script checks the tools, builds Release with the macos-app preset,
-# and copies the self-contained, ad-hoc-signed app to ~/Applications.
+# and leaves the self-contained, ad-hoc-signed Open-F.A.K.K.2.app in
+# build/macos-app, then shows it in Finder: drag it to Applications (or
+# anywhere) yourself. The script never puts anything in Applications.
 #
-#   scripts/build-app.sh                  check, build, install
+#   scripts/build-app.sh                  check, build, show the app in Finder
 #   scripts/build-app.sh --install-deps   first run `brew install` for what is missing
-#   scripts/build-app.sh --no-install     build only (build/macos-app/openfakk2.app)
-#   scripts/build-app.sh --dest DIR       install into DIR instead of ~/Applications
+#   scripts/build-app.sh --no-open        build only, without opening Finder
 #
 # Saves, settings and the copied game files live in
 # ~/Library/Application Support/Open-F.A.K.K.2, so rebuilding and replacing
@@ -18,18 +19,15 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-DEST="$HOME/Applications"
-INSTALL=1
+OPEN=1
 INSTALL_DEPS=0
 APP_NAME="Open-F.A.K.K.2.app"
-BUNDLE_ID="org.openfakk2.openfakk2"
 BREW_PACKAGES=(cmake ninja glslang spirv-tools spirv-cross vulkan-headers vulkan-loader molten-vk openal-soft)
 
 while [ $# -gt 0 ]; do
     case "$1" in
         --install-deps) INSTALL_DEPS=1 ;;
-        --no-install) INSTALL=0 ;;
-        --dest) DEST="${2:?--dest needs a folder}"; shift ;;
+        --no-open) OPEN=0 ;;
         -h|--help) sed -n '3,17p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) echo "build-app: unknown option $1 (try --help)" >&2; exit 2 ;;
     esac
@@ -94,22 +92,15 @@ if [ -d "$ROOT/build/macos-app/dSYMs" ]; then
     say "Kept the debug symbols in $archive/$stamp-$version-$commit"
 fi
 
-[ "$INSTALL" = 1 ] || exit 0
+# --- the app ------------------------------------------------------------------
 
-# --- install ------------------------------------------------------------------
-
-mkdir -p "$DEST"
-target="$DEST/$APP_NAME"
-if [ -e "$target" ]; then
-    # replace only an earlier Open-F.A.K.K.2, never some other app
-    old_id="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$target/Contents/Info.plist" 2>/dev/null || true)"
-    [ "$old_id" = "$BUNDLE_ID" ] || fail "$target exists and is not Open-F.A.K.K.2; move it aside first"
-    if pgrep -f "$target/Contents/MacOS/" >/dev/null 2>&1; then
-        fail "Open-F.A.K.K.2 is running; quit it first"
-    fi
-    say "Replacing the earlier build in $DEST"
-    rm -rf "$target"
-fi
-ditto "$APP" "$target"
-say "Installed $target"
-echo "Open it from $DEST, or run:  open \"$target\""
+# The player's copy, under the name it should have in Applications; it stays
+# in the build folder until the player moves it.
+FINAL="$ROOT/build/macos-app/$APP_NAME"
+rm -rf "$FINAL"
+ditto "$APP" "$FINAL"
+say "Ready: $FINAL"
+echo "Drag Open-F.A.K.K.2 to your Applications folder (or anywhere you like), then open it."
+echo "To update later, build again and replace the old copy; saves and settings are kept."
+[ "$OPEN" = 1 ] && open -R "$FINAL"
+exit 0

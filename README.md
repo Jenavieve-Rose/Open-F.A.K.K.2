@@ -31,20 +31,20 @@
 ## Contents
 
 1. [At a glance](#at-a-glance)
-2. [The game](#the-game)
-3. [Ritual Entertainment](#ritual-entertainment)
-4. [How Ritual made F.A.K.K.2](#how-ritual-made-fakk2)
-5. [Why port it, and how](#why-port-it-and-how)
-6. [Architecture](#architecture)
-7. [Where the code comes from](#where-the-code-comes-from)
-8. [Roadmap and progress](#roadmap-and-progress)
-9. [The renderer](#the-renderer)
-10. [Sound](#sound)
-11. [Asset formats](#asset-formats)
-12. [Testing](#testing)
-13. [Changes to Ritual's code](#changes-to-rituals-code)
-14. [Build](#build)
-15. [Play](#play)
+2. [Build](#build)
+3. [Play](#play)
+4. [The game](#the-game)
+5. [Ritual Entertainment](#ritual-entertainment)
+6. [How Ritual made F.A.K.K.2](#how-ritual-made-fakk2)
+7. [Why port it, and how](#why-port-it-and-how)
+8. [Architecture](#architecture)
+9. [Where the code comes from](#where-the-code-comes-from)
+10. [Roadmap and progress](#roadmap-and-progress)
+11. [The renderer](#the-renderer)
+12. [Sound](#sound)
+13. [Asset formats](#asset-formats)
+14. [Testing](#testing)
+15. [Changes to Ritual's code](#changes-to-rituals-code)
 16. [Test](#test)
 17. [Tools](#tools)
 18. [Repository layout](#repository-layout)
@@ -67,6 +67,91 @@
 | **Engine donors** | [openmohaa](https://github.com/openmoh/openmohaa) 0.83.0 (engine core, client, interface) and [Quake3e](https://github.com/ec-/Quake3e) (Vulkan renderer) |
 | **Tests** | 219 test cases (196 unit, 20 game, 3 client game), a two-hour soak, mutation fuzzers for every reader, and the retail save games as a behaviour oracle |
 | **Build** | CMake presets, from pinned sources under `vendor/`; nothing is downloaded |
+
+---
+
+## Build
+
+CMake 3.25 or later and Ninja, from the pinned sources under `vendor/` (SDL 3, zlib, minimp3, Vulkan headers); nothing is fetched.
+
+**Players on a Mac** (Apple Silicon, macOS 14 or later, Xcode and [Homebrew](https://brew.sh)). Open-F.A.K.K.2 is released as source only, so you build your own copy. One script checks the tools, builds Release, and shows the self-contained `Open-F.A.K.K.2.app` in Finder for you to drag to Applications; `--install-deps` first installs any missing Homebrew packages. Run it again after updating the source: your saves and settings stay in `~/Library/Application Support/Open-F.A.K.K.2`.
+
+```bash
+scripts/build-app.sh --install-deps
+```
+
+**macOS developers** (Apple Silicon, Xcode 27). The Xcode project is generated into `build/macos`. The Vulkan back end needs the Homebrew `vulkan-headers`, `vulkan-loader` and `molten-vk` packages; OpenAL Soft (`openal-soft`) is loaded at run time when chosen.
+
+```bash
+cmake --preset macos
+```
+
+```bash
+cmake --build --preset macos-debug
+```
+
+```bash
+open build/macos/OpenFAKK2.xcodeproj
+```
+
+For a fast Release build of the game with Ninja:
+
+```bash
+cmake --preset macos-ninja-release
+```
+
+```bash
+cmake --build --preset macos-ninja-release
+```
+
+**Windows** (x86_64 or arm64, Visual Studio 2022 with the C++ tools; run from its developer prompt for the matching architecture):
+
+```bash
+cmake --preset windows-x64
+```
+
+```bash
+cmake --build --preset windows-x64-debug
+```
+
+**Linux** (x86_64 or arm64, clang, and SDL's X11/Wayland/audio development packages; `.github/workflows/ci.yml` lists them):
+
+```bash
+cmake --preset linux-x64
+```
+
+```bash
+cmake --build --preset linux-x64-debug
+```
+
+Use `windows-arm64` or `linux-arm64` on arm64 machines, and `-release` for Release builds.
+
+---
+
+## Play
+
+**Players:** [docs/PLAYING.md](docs/PLAYING.md) covers building and installing, the first start, where saves and logs live, keys, known problems and how to report one. The rest of this section is for developers.
+
+On its first start on macOS the game finds your retail install (or asks you to choose it) and copies the files it needs, the `fakk` folder's paks and `default.cfg` and the language paks, into `~/Library/Application Support/Open-F.A.K.K.2/Game`. Without a `default.cfg` in the data, the game writes its own (standard controls, highest picture settings, Metal and PHASE on macOS, excessive violence on). It plays from that copy afterwards; your install is not changed, and on an APFS disk the copy takes no extra space. Delete the `Game` folder to set it up again. `FAKK2_DATA_DIR` instead reads a `fakk` folder in place, as the tests do. The port writes only under `~/Library/Application Support/Open-F.A.K.K.2` (or `fs_homepath`).
+
+```bash
+open build/macos-ninja-release/openfakk2.app
+```
+
+```bash
+FAKK2_DATA_DIR="../Heavy Metal - FAKK 2/fakk" build/macos-ninja-release/openfakk2
+```
+
+| Setting | Default | Choices |
+| --- | --- | --- |
+| `r_renderer` | `metal` on macOS, `vulkan` elsewhere | `metal`, `vulkan` |
+| `s_backend` | `phase` on macOS, `openal` elsewhere | `phase`, `openal` |
+| `com_maxfps` | 120 | any frame rate |
+| Vertical sync, graphics quality | on, highest | the Video menu |
+| Quick save, quick load | Cmd+S, Cmd+L on the Mac (F6, F9 elsewhere) | |
+| Full screen | Cmd+Return | |
+
+`openfakk2.app` declares itself a game, so macOS gives it Game Mode in full screen. Set `MTL_HUD_ENABLED=1` for Apple's Metal performance HUD.
 
 ---
 
@@ -712,91 +797,6 @@ pie showData
     "Saves" : 3
     "Build" : 1
 ```
-
----
-
-## Build
-
-CMake 3.25 or later and Ninja, from the pinned sources under `vendor/` (SDL 3, zlib, minimp3, Vulkan headers); nothing is fetched.
-
-**Players on a Mac** (Apple Silicon, macOS 14 or later, Xcode and [Homebrew](https://brew.sh)). Open-F.A.K.K.2 is released as source only, so you build your own copy. One script checks the tools, builds Release, and installs a self-contained `Open-F.A.K.K.2.app` in `~/Applications`; `--install-deps` first installs any missing Homebrew packages. Run it again after updating the source: your saves and settings stay in `~/Library/Application Support/Open-F.A.K.K.2`.
-
-```bash
-scripts/build-app.sh --install-deps
-```
-
-**macOS developers** (Apple Silicon, Xcode 27). The Xcode project is generated into `build/macos`. The Vulkan back end needs the Homebrew `vulkan-headers`, `vulkan-loader` and `molten-vk` packages; OpenAL Soft (`openal-soft`) is loaded at run time when chosen.
-
-```bash
-cmake --preset macos
-```
-
-```bash
-cmake --build --preset macos-debug
-```
-
-```bash
-open build/macos/OpenFAKK2.xcodeproj
-```
-
-For a fast Release build of the game with Ninja:
-
-```bash
-cmake --preset macos-ninja-release
-```
-
-```bash
-cmake --build --preset macos-ninja-release
-```
-
-**Windows** (x86_64 or arm64, Visual Studio 2022 with the C++ tools; run from its developer prompt for the matching architecture):
-
-```bash
-cmake --preset windows-x64
-```
-
-```bash
-cmake --build --preset windows-x64-debug
-```
-
-**Linux** (x86_64 or arm64, clang, and SDL's X11/Wayland/audio development packages; `.github/workflows/ci.yml` lists them):
-
-```bash
-cmake --preset linux-x64
-```
-
-```bash
-cmake --build --preset linux-x64-debug
-```
-
-Use `windows-arm64` or `linux-arm64` on arm64 machines, and `-release` for Release builds.
-
----
-
-## Play
-
-**Players:** [docs/PLAYING.md](docs/PLAYING.md) covers building and installing, the first start, where saves and logs live, keys, known problems and how to report one. The rest of this section is for developers.
-
-On its first start on macOS the game finds your retail install (or asks you to choose it) and copies the files it needs, the `fakk` folder's paks and `default.cfg` and the language paks, into `~/Library/Application Support/Open-F.A.K.K.2/Game`. It plays from that copy afterwards; your install is not changed, and on an APFS disk the copy takes no extra space. Delete the `Game` folder to set it up again. `FAKK2_DATA_DIR` instead reads a `fakk` folder in place, as the tests do. The port writes only under `~/Library/Application Support/Open-F.A.K.K.2` (or `fs_homepath`).
-
-```bash
-open build/macos-ninja-release/openfakk2.app
-```
-
-```bash
-FAKK2_DATA_DIR="../Heavy Metal - FAKK 2/fakk" build/macos-ninja-release/openfakk2
-```
-
-| Setting | Default | Choices |
-| --- | --- | --- |
-| `r_renderer` | `metal` on macOS, `vulkan` elsewhere | `metal`, `vulkan` |
-| `s_backend` | `phase` on macOS, `openal` elsewhere | `phase`, `openal` |
-| `com_maxfps` | 120 | any frame rate |
-| Vertical sync, graphics quality | on, highest | the Video menu |
-| Quick save, quick load | Cmd+S, Cmd+L on the Mac (F6, F9 elsewhere) | |
-| Full screen | Cmd+Return | |
-
-`openfakk2.app` declares itself a game, so macOS gives it Game Mode in full screen. Set `MTL_HUD_ENABLED=1` for Apple's Metal performance HUD.
 
 ---
 
