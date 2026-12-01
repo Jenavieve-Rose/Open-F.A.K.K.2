@@ -338,6 +338,9 @@ endif()
 if(FAKK2_BUILD_GAME)
     include(cmake/Game.cmake)
 endif()
+if(APPLE AND TARGET openfakk2)
+    include(cmake/GameApp.cmake)
+endif()
 
 # ---------------------------------------------------------------------------
 # macOS: the app shell and the XCTest bundles (Xcode generator)

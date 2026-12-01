@@ -1150,6 +1150,18 @@ void CL_KeyEvent(int key, qboolean down, unsigned time)
     // bind (1 ran "saveweaps 1", not "warpinv swords"); the key-up path below
     // clears what was set above
 
+#ifdef __APPLE__
+    // Open-F.A.K.K.2: Cmd+S quick saves and Cmd+L quick loads while playing.
+    // With the Mac's top row as media keys (the default), F6 is Do Not
+    // Disturb and F9 a media key: macOS takes them and the game never sees
+    // retail's quick save and load keys unless Fn is held.
+    if (down && keys[K_COMMAND].down && (key == 's' || key == 'l') && clc.state == CA_ACTIVE
+        && !Key_GetCatcher() && !UI_MenuActive()) {
+        Cbuf_AddText(key == 's' ? "savegame quick\n" : "loadgame quick\n");
+        return;
+    }
+#endif
+
     // Alt+Enter, and on the Mac Cmd+Return (Open-F.A.K.K.2), toggle full screen
     if (key == K_ENTER) {
         if (down) {

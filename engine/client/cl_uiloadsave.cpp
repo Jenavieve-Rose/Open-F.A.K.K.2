@@ -23,6 +23,24 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include "cl_ui.h"
 #include "cl_lv.h"
 
+#include <time.h>
+
+// Open-F.A.K.K.2: FAKK2's saves are the server's (sv_level.c): save/<slot>.sav,
+// .spv and .ssv, the .ssv holding u32 save time, u32 1750, char[64] comment
+// (the level's title), char[64] map name, char[64] slot name
+extern "C" void SV_GetArchiveName(const char *base, const char *extension, char *out, int size);
+extern "C" int  FC_SavedLevelTime(const char *qpath);
+
+static const char *LoadSave_Path(const char *slot, const char *extension)
+{
+    static char path[2][MAX_QPATH];
+    static int  which;
+
+    which ^= 1;
+    SV_GetArchiveName(slot, extension, path[which], sizeof(path[which]));
+    return path[which];
+}
+
 class FAKKLoadGameItem : public UIListCtrlItem
 {
     str strings[4];
@@ -125,52 +143,50 @@ void UIFAKKLoadGameClass::UpdateUIElement(void)
 
 void UIFAKKLoadGameClass::SetupFiles(void)
 {
-    char      **filenames;
-    int         numfiles;
-    int         i;
-    const char *searchFolder = Com_GetArchiveFolder();
+    char **filenames;
+    int    numfiles;
+    int    i;
 
     // cleanup
     DeleteAllItems();
 
-    filenames = FS_ListFiles(searchFolder, "ssv", qfalse, &numfiles);
+    filenames = FS_ListFiles("save", "ssv", qfalse, &numfiles);
 
     for (i = 0; i < numfiles; i++) {
-        const char      *filename;
-        str              work;
-        str              gametime;
-        str              date;
-        fileHandle_t     f;
-        savegamestruct_t save;
+        char         slot[MAX_QPATH];
+        int          header[2];
+        char         text[3][64];
+        fileHandle_t f;
+        int          leveltime;
 
-        filename = filenames[i];
-        work     = searchFolder;
-        work += "/";
-        work += filename;
+        COM_StripExtension(filenames[i], slot, sizeof(slot));
 
-        FS_FOpenFileRead(work, &f, qfalse, qtrue);
+        FS_FOpenFileRead(LoadSave_Path(slot, "ssv"), &f, qfalse, qtrue);
         if (!f) {
             continue;
         }
-
-        FS_Read(&save, sizeof(savegamestruct_t), f);
-        FS_FCloseFile(f);
-        Com_SwapSaveStruct(&save);
-
-        if (save.version != SAVEGAME_STRUCT_VERSION) {
-            // wrong save game version
+        if (FS_Read(header, sizeof(header), f) != sizeof(header) || FS_Read(text, sizeof(text), f) != sizeof(text)) {
+            FS_FCloseFile(f);
             continue;
         }
+        FS_FCloseFile(f);
 
-        gametime = (save.mapTime / 1000);
-        date     = save.time;
+        text[0][63] = text[1][63] = 0;
+        if (!text[1][0]) {
+            continue; // no map: not a save
+        }
 
-        AddItem(new FAKKLoadGameItem(save.comment, gametime, date, save.saveName));
+        leveltime = FC_SavedLevelTime(LoadSave_Path(slot, "sav"));
+
+        // the mission is the level's title, or its map; the file name loads it
+        AddItem(new FAKKLoadGameItem(
+            text[0][0] ? text[0] : text[1], str(leveltime > 0 ? leveltime / 1000 : 0), str(header[0]), slot
+        ));
     }
 
     FS_FreeFileList(filenames);
 
-    // sort by date
+    // the newest first (the date column sorts in reverse)
     SortByColumn(2);
 
     // select the first item
@@ -183,15 +199,21 @@ void UIFAKKLoadGameClass::SelectGame(Event *ev)
     UIWidget   *wid;
     const char *shotName;
 
-    if (getCurrentItem() > 0) {
-        shotName = Com_GetArchiveFileName(GetItem(getCurrentItem())->getListItemString(3), "tga");
-    } else {
-        shotName = "textures/menu/no_saved_games.tga";
-    }
-
     wid = findSibling("LoadSaveShot");
     if (!wid) {
         return;
+    }
+
+    if (getCurrentItem() > 0) {
+        shotName = LoadSave_Path(GetItem(getCurrentItem())->getListItemString(3), "tga");
+        if (FS_ReadFile(shotName, NULL) <= 0) {
+            // the port's saves have no picture (retail's .tga): an empty box,
+            // not "no saved games"
+            wid->setMaterial(NULL);
+            return;
+        }
+    } else {
+        shotName = "textures/menu/no_saved_games.tga";
     }
 
     wid->setMaterial(uWinMan.RefreshShader(shotName));
@@ -234,7 +256,10 @@ void UIFAKKLoadGameClass::DeleteGame(Event *ev)
         Cvar_Set("g_lastsave", "");
     }
 
-    Com_WipeSavegame(name);
+    FS_Remove_HomeData(LoadSave_Path(name, "sav"));
+    FS_Remove_HomeData(LoadSave_Path(name, "spv"));
+    FS_Remove_HomeData(LoadSave_Path(name, "ssv"));
+    FS_Remove_HomeData(LoadSave_Path(name, "tga"));
     SetupFiles();
 }
 
@@ -256,6 +281,8 @@ void UIFAKKLoadGameClass::LoadGame(Event *ev)
 void UIFAKKLoadGameClass::SaveGame(Event *ev)
 {
     Cbuf_ExecuteText(EXEC_NOW, "savegame");
+    // Open-F.A.K.K.2: the new save shows at once
+    SetupFiles();
 }
 
 qboolean UIFAKKLoadGameClass::KeyEvent(int key, unsigned int time)

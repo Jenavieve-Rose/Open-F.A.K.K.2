@@ -681,8 +681,27 @@ static void SV_Savegame_f( void ) {
 		Com_Printf( "You must be in a game to save.\n" );
 		return;
 	}
-	Q_strncpyz( slot, Cmd_Argc() > 1 ? Cmd_Argv( 1 ) : "quick", sizeof( slot ) );
-	comment = Cmd_Argc() > 2 ? Cmd_ArgsFrom( 2 ) : svs.mapName;
+	if ( Cmd_Argc() > 1 ) {
+		Q_strncpyz( slot, Cmd_Argv( 1 ), sizeof( slot ) );
+	} else {
+		// Open-F.A.K.K.2: a plain savegame (the menu's Save Game, F2) is a new
+		// slot named as retail's are, <map><4 digits> (homes10001), not quick
+		int n;
+
+		for ( n = 0; n < 10000; n++ ) {
+			Com_sprintf( slot, sizeof( slot ), "%s%04d", svs.mapName, n );
+			if ( !ArchiveExists( slot, "ssv" ) ) {
+				break;
+			}
+		}
+	}
+	// retail's comment is the level's title ("Eden Homes")
+	comment = Cmd_Argc() > 2 ? Cmd_ArgsFrom( 2 ) : NULL;
+	if ( !comment ) {
+		const char *title = sv.configstrings[ CS_NAME ];
+
+		comment = title && title[ 0 ] ? title : svs.mapName;
+	}
 
 	ge->WriteLevel( ArchivePath( slot, "sav" ), qfalse );
 	SV_CheckGameError();

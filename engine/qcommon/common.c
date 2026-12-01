@@ -1747,7 +1747,8 @@ void Com_Init( char *commandLine ) {
 	console_spam_filter = Cvar_Get("spam", "1", 0); // why is this in Com_Printf in mohaas/mohaab??
 
 	com_altivec = Cvar_Get ("com_altivec", "1", CVAR_ARCHIVE);
-	com_maxfps = Cvar_Get( "com_maxfps", "85", CVAR_ARCHIVE );
+	// Open-F.A.K.K.2: 120, a ProMotion display's rate (85 was a CRT's)
+	com_maxfps = Cvar_Get( "com_maxfps", "120", CVAR_ARCHIVE );
 	deathmatch = Cvar_Get( "deathmatch", "0", 0 );
 	paused = Cvar_Get( "paused", "0", 64 );
 	autopaused = Cvar_Get( "autopaused", "1", CVAR_ARCHIVE );
@@ -2125,9 +2126,19 @@ void Com_Frame( void ) {
                 minMsec = 1000 / com_maxfpsMinimized->integer;
             else if (com_unfocused->integer && com_maxfpsUnfocused->integer > 0)
                 minMsec = 1000 / com_maxfpsUnfocused->integer;
-            else if (com_maxfps->integer > 0)
+            else if (com_maxfps->integer > 0) {
+                // Open-F.A.K.K.2: the part of a millisecond 1000 / fps leaves
+                // carries over, so the cap is the rate asked for (120 fps
+                // runs 8, 8 and 9 ms frames, not 125 fps of 8 ms ones)
+                static int remainder;
+
                 minMsec = 1000 / com_maxfps->integer;
-            else
+                remainder += 1000 % com_maxfps->integer;
+                if (remainder >= com_maxfps->integer) {
+                    remainder -= com_maxfps->integer;
+                    minMsec++;
+                }
+            } else
                 minMsec = 1;
 
             timeVal = com_frameTime - lastTime;
