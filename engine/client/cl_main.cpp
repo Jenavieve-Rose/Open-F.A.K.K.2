@@ -98,8 +98,8 @@ clientGameExport_t	*cge;
 
 static char cl_reconnectArgs[MAX_OSPATH];
 
-// the camera offset cgame reads (get_camera_offset); the client's camera
-// code (chunk 6.5) sets it
+// the camera offset cgame reads (get_camera_offset); CL_CameraLook
+// (cl_input.cpp) sets it
 qboolean camera_reset;
 qboolean camera_active;
 vec3_t camera_offset;

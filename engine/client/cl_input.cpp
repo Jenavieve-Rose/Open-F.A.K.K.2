@@ -259,7 +259,7 @@ void IN_UseDown(void) { IN_KeyDown(&in_buttons[BUTTON_USE_BITINDEX]); }
 void IN_UseUp(void) { IN_KeyUp(&in_buttons[BUTTON_USE_BITINDEX]); }
 
 // +cameralook: the mouse turns the third-person camera around Julie
-// (get_camera_offset) instead of her view; chunk 6.5 moves the camera
+// (get_camera_offset) instead of her view; CL_CameraLook moves the camera
 kbutton_t in_cameralook;
 void IN_CameraLookDown(void) { IN_KeyDown(&in_cameralook); }
 void IN_CameraLookUp(void) { IN_KeyUp(&in_cameralook); }
@@ -520,6 +520,45 @@ void CL_JoystickMove( usercmd_t *cmd ) {
 
 /*
 =================
+CL_CameraLook
+
+Open-F.A.K.K.2 (BUG-006): the engine half of FAKK2's camera look, which
+Ritual's cgame reads through get_camera_offset (cg_view.c). While "Camera
+Look" (+cameralook, TAB in retail's bindings) is held, or while the player's
+state lets the camera be offset (CF_CAMERA_ANGLES_ALLOWOFFSET: ledges, wall
+hugs, pipes, climbing, monkey bars, pushing, where the game holds Julie's
+view), this frame's turning from the keys, mouse and stick moves the camera
+round her instead of her view. The cgame keeps the offset while either holds
+and swings the camera back behind her when both end.
+=================
+*/
+#define CF_CAMERA_ANGLES_ALLOWOFFSET ( 1 << 3 ) // game/shared/bg_public.h
+extern qboolean camera_active;
+extern vec3_t camera_offset;
+
+static void CL_CameraLook( const vec3_t oldAngles ) {
+	camera_active = ( in_cameralook.active || ( cl.snap.ps.camera_flags & CF_CAMERA_ANGLES_ALLOWOFFSET ) ) ? qtrue : qfalse;
+	if ( !camera_active ) {
+		// the cgame tracks it as its rest point meanwhile; zero keeps the
+		// pitch limit below measured from where the look starts
+		VectorClear( camera_offset );
+		return;
+	}
+
+	camera_offset[YAW] = AngleMod( camera_offset[YAW] + cl.viewangles[YAW] - oldAngles[YAW] );
+	camera_offset[PITCH] += cl.viewangles[PITCH] - oldAngles[PITCH];
+	if ( camera_offset[PITCH] > 89.0f ) {
+		camera_offset[PITCH] = 89.0f;
+	} else if ( camera_offset[PITCH] < -89.0f ) {
+		camera_offset[PITCH] = -89.0f;
+	}
+
+	cl.viewangles[YAW] = oldAngles[YAW];
+	cl.viewangles[PITCH] = oldAngles[PITCH];
+}
+
+/*
+=================
 CL_MouseMove
 =================
 */
@@ -715,6 +754,8 @@ usercmd_t CL_CreateCmd( void ) {
 	} else if ( oldAngles[PITCH] - cl.viewangles[PITCH] > 90 ) {
 		cl.viewangles[PITCH] = oldAngles[PITCH] - 90;
 	}
+
+	CL_CameraLook( oldAngles );
 
 	// store out the final values
 	CL_FinishMove( &cmd );
