@@ -1665,9 +1665,16 @@ void Com_Init( char *commandLine ) {
 
 	Cbuf_Execute( 0 );
 
+	// Open-F.A.K.K.2: the retail menu.cfg sets Simple shadows; the port
+	// starts at the highest quality (Complex), which is also what the
+	// menus' Default restores. The player's config.cfg, read next, still wins.
+	Cvar_Get( "cg_shadows", "3", 0 );
+
 	Cbuf_AddText( "exec default.cfg\n" );
 
 	Cbuf_AddText( "exec menu.cfg\n" );
+
+	Cbuf_AddText( "seta cg_shadows 3\n" );
 
 	// Removed in OPM
 	//  Not relevant as there is no auto-configurator

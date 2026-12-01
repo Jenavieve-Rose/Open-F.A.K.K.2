@@ -185,7 +185,7 @@ void CG_RegisterCvars( void )
 	cg_traceinfo         = cgi.Cvar_Get ("cg_traceinfo" , "0", CVAR_ARCHIVE);
 	cg_debugFootsteps    = cgi.Cvar_Get( "cg_debugfootsteps",   "0", CVAR_CHEAT );
 
-	cg_shadows           = cgi.Cvar_Get( "cg_shadows", "1", 0 );
+	cg_shadows           = cgi.Cvar_Get( "cg_shadows", "3", 0 ); // Open-F.A.K.K.2: Complex shadows
 	developer			   = cgi.Cvar_Get( "developer", "0", 0 );
 
 	// see if we are also running the server on this machine

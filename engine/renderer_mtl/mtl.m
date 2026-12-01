@@ -1254,6 +1254,8 @@ static void mtl_begin_frame( void )
 		return;
 	}
 	dispatch_semaphore_wait( mtl.inFlight, DISPATCH_TIME_FOREVER );
+	// Open-F.A.K.K.2: vertical sync (r_swapInterval) follows the setting
+	mtl.layer.displaySyncEnabled = ri.Cvar_VariableIntegerValue( "r_swapInterval" ) ? YES : NO;
 	mtl.frameIndex = ( mtl.frameIndex + 1 ) % MTL_FRAMES_IN_FLIGHT;
 	mtl.streamOffset = 0;
 	mtl.streamOverflow = qfalse;

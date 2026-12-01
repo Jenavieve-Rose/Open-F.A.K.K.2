@@ -192,6 +192,9 @@ static uint32_t find_memory_type2( uint32_t memory_type_bits, VkMemoryPropertyFl
 }
 
 
+// Open-F.A.K.K.2: the r_swapInterval the swapchain was made for
+static int vk_swap_interval;
+
 static const char *pmode_to_str( VkPresentModeKHR mode )
 {
 	static char buf[32];
@@ -559,7 +562,9 @@ static void vk_create_swapchain( VkPhysicalDevice physical_device, VkDevice devi
 
 	ri.Free( present_modes );
 
-	if ( ( v = ri.Cvar_VariableIntegerValue( "r_swapInterval" ) ) != 0 ) {
+	v = ri.Cvar_VariableIntegerValue( "r_swapInterval" );
+	vk_swap_interval = v;
+	if ( v != 0 ) {
 		if ( v == 2 && mailbox_supported )
 			present_mode = VK_PRESENT_MODE_MAILBOX_KHR;
 		else if ( fifo_relaxed_supported )
@@ -7219,6 +7224,12 @@ void vk_begin_frame( void )
 			}
 		}
 		VK_CHECK( qvkResetFences( vk.device, 1, &vk.cmd->rendering_finished_fence ) );
+	}
+
+	// Open-F.A.K.K.2: a changed vertical sync setting (r_swapInterval) takes
+	// a new swapchain with the matching presentation mode
+	if ( !vk.cmd->swapchain_image_acquired && ri.Cvar_VariableIntegerValue( "r_swapInterval" ) != vk_swap_interval ) {
+		vk_restart_swapchain( __func__, VK_SUCCESS );
 	}
 
 	if ( !ri.Window_IsMinimized() && !vk.cmd->swapchain_image_acquired ) {

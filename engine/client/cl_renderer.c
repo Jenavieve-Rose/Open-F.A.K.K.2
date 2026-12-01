@@ -483,6 +483,9 @@ qboolean CLR_Start( rbKind_t kind )
 	r_height     = Cvar_Get( "r_height", "720", CVAR_ARCHIVE | CVAR_LATCH );
 	r_fullscreen = Cvar_Get( "r_fullscreen", "0", CVAR_ARCHIVE | CVAR_LATCH );
 	r_borderless = Cvar_Get( "r_borderless", "1", CVAR_ARCHIVE | CVAR_LATCH );
+	// vertical sync, on by default; both back ends follow a change at the
+	// next frame
+	Cvar_Get( "r_swapInterval", "1", CVAR_ARCHIVE );
 	Cvar_Get( "r_vulkanLibrary", "", CVAR_ARCHIVE | CVAR_LATCH );
 #ifdef NDEBUG
 	Cvar_Get( "r_validation", "0", CVAR_LATCH );

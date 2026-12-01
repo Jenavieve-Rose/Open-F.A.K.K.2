@@ -276,7 +276,7 @@ bool PatchOptions(std::string &text, const menuPatchOptions_t &o)
 
 // ui/advancedoptions.urc: settings of the OpenGL 1.1 renderer and Miles
 // go (none of them does anything here); the 3dfx/OpenGL driver row becomes
-// anisotropic filtering.
+// anisotropic filtering and the GL extensions check box vertical sync.
 bool PatchAdvancedOptions(std::string &text)
 {
     bool changed = false;
@@ -310,7 +310,17 @@ bool PatchAdvancedOptions(std::string &text)
         };
         changed |= ReplaceValueLabel(text, "r_texturemode", "Texture Filter", "r_texturemode", filters);
     }
-    for (const char *cvar : {"r_allowextensions", "s_loadas8bit", "r_ext_multitexture", "r_ext_compiled_vertex_array",
+    // the GL extensions check box becomes vertical sync
+    changed |= ReplaceBlock(
+        text, [&](const Block &b) { return Has(text, b, "linkcvar \"r_allowextensions\""); },
+        [&](const Block &b) {
+            return "resource\nCheckBox\n{\ntitle \"Vertical Sync\"\nname \"Default\"\nrect " + Rect(text, b)
+                 + "\nfgcolor 1.00 1.00 1.00 1.00\nbgcolor 0.00 0.00 0.00 0.00\nborderstyle \"NONE\"\n"
+                   "linkcvar \"r_swapInterval\"\nshader \"textures/menu/text_back\"\n"
+                   "checked_shader \"textures/menu/checkbox_checked\"\n"
+                   "unchecked_shader \"textures/menu/checkbox_unchecked\"\n\n}";
+        });
+    for (const char *cvar : {"s_loadas8bit", "r_ext_multitexture", "r_ext_compiled_vertex_array",
                              "r_useglfog"}) {
         changed |= DeleteBlocks(text, std::string("linkcvar \"") + cvar + "\"") > 0;
     }
