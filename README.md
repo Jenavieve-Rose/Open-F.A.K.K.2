@@ -719,7 +719,13 @@ pie showData
 
 CMake 3.25 or later and Ninja, from the pinned sources under `vendor/` (SDL 3, zlib, minimp3, Vulkan headers); nothing is fetched.
 
-**macOS** (Apple Silicon, Xcode 27). The Xcode project is generated into `build/macos`. The Vulkan back end needs the Homebrew `vulkan-headers`, `vulkan-loader` and `molten-vk` packages; OpenAL Soft (`openal-soft`) is loaded at run time when chosen.
+**Players on a Mac** (Apple Silicon, macOS 14 or later, Xcode and [Homebrew](https://brew.sh)). Open-F.A.K.K.2 is released as source only, so you build your own copy. One script checks the tools, builds Release, and installs a self-contained `Open-F.A.K.K.2.app` in `~/Applications`; `--install-deps` first installs any missing Homebrew packages. Run it again after updating the source: your saves and settings stay in `~/Library/Application Support/Open-F.A.K.K.2`.
+
+```bash
+scripts/build-app.sh --install-deps
+```
+
+**macOS developers** (Apple Silicon, Xcode 27). The Xcode project is generated into `build/macos`. The Vulkan back end needs the Homebrew `vulkan-headers`, `vulkan-loader` and `molten-vk` packages; OpenAL Soft (`openal-soft`) is loaded at run time when chosen.
 
 ```bash
 cmake --preset macos
