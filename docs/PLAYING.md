@@ -9,7 +9,7 @@ Open-F.A.K.K.2 runs Heavy Metal: F.A.K.K.2 natively on Apple Silicon Macs. It is
 | Mac | Apple Silicon (M1 or later), macOS 14 or later |
 | Xcode | From the App Store; the script needs its Metal shader compiler. If it says the compiler is missing, run `xcodebuild -downloadComponent MetalToolchain` |
 | Homebrew | From [brew.sh](https://brew.sh); the script installs the build tools and libraries it needs from there |
-| The game | Your own F.A.K.K.2 installation: the `fakk` folder with `pak0.pk3`. Version 1.4 (`pak0`, `pak1`, `pak4`, `pak5`) is what the port is tested with. A Windows install copied over, or one inside CrossOver or Wine, works |
+| The game | Your own F.A.K.K.2 installation: the `fakk` folder with `pak0.pk3`. Version 1.02 is what the port is tested with. A Windows install copied over, or one inside CrossOver or Wine, works |
 | Disk | About 2 GB for the build; the game's copy takes no extra space on the same APFS disk, about 800 MB otherwise |
 
 ## Build and install
@@ -35,7 +35,7 @@ Open the app. On its first start it looks for your F.A.K.K.2 installation in the
 It then checks the installation:
 
 - A missing `pak0.pk3`, or a pak that is not a real pk3 (zip) file, is refused; the message names the file. Copy it again from your disc or download.
-- An installation without the 1.4 patch files is used only if you agree; an older version may differ in places.
+- An installation without `pak1.pk3`, `pak4.pk3` or `pak5.pk3` is used only if you agree; it may differ in places.
 - When the copy cannot be made instantly (the installation is on another disk), it checks for free space first.
 
 It copies the files it needs (the paks, `default.cfg` and the language paks) into its own folder and plays from that copy from then on. Your installation is never changed. If your copy of the game has no `default.cfg`, the game writes its own on the first start: the standard controls, the highest picture settings, Metal and PHASE, and excessive violence on. Change any of them in the options menus.
