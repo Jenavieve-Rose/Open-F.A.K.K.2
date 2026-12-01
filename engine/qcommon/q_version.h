@@ -29,8 +29,8 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 //
 // Keep in step with project(VERSION) in CMakeLists.txt (scripts/audit.sh checks).
 
-#define PRODUCT_VERSION_MAJOR 0
-#define PRODUCT_VERSION_MINOR 9
+#define PRODUCT_VERSION_MAJOR 1
+#define PRODUCT_VERSION_MINOR 0
 #define PRODUCT_VERSION_PATCH 0
 
 //

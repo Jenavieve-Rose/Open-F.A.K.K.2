@@ -95,7 +95,7 @@ The game's own Options menus hold the usual settings. A few more are console set
 - It is a native 64-bit Apple Silicon program with Metal graphics and PHASE sound; graphics quality starts at the highest setting, with vertical sync on.
 - The frame rate is capped at 120 by default (`com_maxfps`).
 - macOS gives it Game Mode in full screen.
-- The menus show the port's version (for example "0.9.0") where retail showed "1.4".
+- The menus show the port's version (for example "1.0.0") where retail showed "1.4".
 - Places where Ritual's code relied on undefined behaviour of the 2000-era compiler and CPU now do one defined thing. Each change is listed in [DEVIATIONS.md](DEVIATIONS.md); a player should not notice them, apart from a few debug and error messages that print correctly now.
 
 ## Known problems

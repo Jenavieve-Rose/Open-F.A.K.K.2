@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <img alt="version" src="https://img.shields.io/badge/version-0.9.0-c0392b">
+  <img alt="version" src="https://img.shields.io/badge/version-1.0.0-c0392b">
   <img alt="phase" src="https://img.shields.io/badge/phase-8%20of%209%20closed-e67e22">
   <img alt="macOS" src="https://img.shields.io/badge/macOS-Apple%20Silicon-black">
   <img alt="renderers" src="https://img.shields.io/badge/renderers-Metal%20%7C%20Vulkan-2980b9">
@@ -57,8 +57,8 @@
 
 | | |
 | --- | --- |
-| **Version** | 0.9.0 (`engine/qcommon/q_version.h`, `CMakeLists.txt`) |
-| **Status** | Phases 0 to 8 closed. Every level of the campaign reaches its exit, saves restore on every map, six languages play, and a two-hour session runs without a crash (its memory still creeps by about 70 MB, an open bug). Open: the manual playthrough and scene review (the maintainer's), the Windows and Linux runs. Phase 9 (the macOS release) is next |
+| **Version** | 1.0.0 (`engine/qcommon/q_version.h`, `CMakeLists.txt`) |
+| **Status** | Version 1.0.0, released 1 December 2026 as source only: build it on your own Mac with `scripts/build-app.sh` ([docs/PLAYING.md](docs/PLAYING.md)). Every level of the campaign reaches its exit, saves restore on every map, six languages play, and a two-hour session runs without a crash. Open after 1.0: in-game settings screens for display, controller, audio device and language; Windows and Linux packages; two parked bugs (silent sliding doors under PHASE, memory creep over long sessions) |
 | **Lead platform** | macOS on Apple Silicon (built and tested on an M4 Pro, macOS 27, Xcode 27) |
 | **Other targets** | Windows and Linux, x86_64 and arm64 (build targets; packages and play-testing come after 1.0) |
 | **Renderers** | Metal (macOS default) and Vulkan (MoltenVK on macOS; the only back end elsewhere) |
@@ -456,7 +456,7 @@ So the port keeps Ritual's game code, which holds the gameplay, the AI, the scri
 4. **Native on modern hardware.** Metal and PHASE on the Mac, Vulkan and OpenAL Soft elsewhere, SDL 3 for windows and input, built for arm64 and x86_64.
 5. **Nothing hidden.** Donor sources sit untouched under `vendor/` with pinned hashes, every forked file is listed in [docs/UPSTREAM.md](docs/UPSTREAM.md), and each phase closes with a written audit record.
 
-| | Retail F.A.K.K.2 (2000) | Open-F.A.K.K.2 0.9.0 |
+| | Retail F.A.K.K.2 (2000) | Open-F.A.K.K.2 1.0.0 |
 | --- | --- | --- |
 | CPU | 32-bit x86 | 64-bit arm64 (and x86_64) |
 | Operating system | Windows 95, 98, NT | macOS on Apple Silicon; Windows and Linux build |
@@ -597,7 +597,7 @@ Every copy is pinned by SHA-256 tree hash in [docs/UPSTREAM.md](docs/UPSTREAM.md
 
 ## Roadmap and progress
 
-The port is planned in ten phases. Each phase has its own test suite (T*n*), a code audit checklist (A*n*) and the ten standard audit items (S1 to S10: warnings, static analysis, sanitizers, 64-bit safety, fuzzing, licences and more). A phase closes only when its gate passes, and its record is kept in `docs/audit-phaseN.md`.
+The port was planned in ten phases, 0 to 9; phase 9 closed with version 1.0.0. Each phase has its own test suite (T*n*), a code audit checklist (A*n*) and the ten standard audit items (S1 to S10: warnings, static analysis, sanitizers, 64-bit safety, fuzzing, licences and more). A phase closes only when its gate passes, and its record is kept in `docs/audit-phaseN.md`.
 
 ```mermaid
 gantt
@@ -617,7 +617,7 @@ gantt
     7 Sound - OpenAL Soft and PHASE                    :done, p7, 2026-11-26, 5d
     section Release
     8 Campaign parity                                  :done, p8, 2026-11-30, 2d
-    9 macOS release                                    :active, p9, 2026-12-02, 7d
+    9 macOS release (1.0.0)                            :done, p9, 2026-12-01, 1d
 ```
 
 | Phase | Gate | What it delivered |
@@ -631,14 +631,14 @@ gantt
 | 6 | 25 Nov 2026 | The client, SDL 3 input, the menus and HUD; the game is playable |
 | 7 | 30 Nov 2026 | Sound: the mixer core, OpenAL Soft and PHASE back ends, music streaming, lip-sync, reverb and wall occlusion |
 | 8 | 1 Dec 2026 | Campaign parity: the 38-step campaign walked through each level's own exit, 60 save points, six languages, the community 1.4 content, a two-hour soak without a crash, and the speed budget on every map |
-| 9 | next | macOS release; Windows and Linux re-run |
+| 9 | 1 Dec 2026 | Version 1.0.0, source only: a self-contained Mac app from one build script, first-start checks of the game data, a session log and symbolicated crash reports, the build number and commit in the version, the player guide |
 
 ```mermaid
 xychart-beta
     title "Commits per phase"
-    x-axis ["P0", "P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8"]
+    x-axis ["P0", "P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8", "P9"]
     y-axis "Commits" 0 --> 35
-    bar [4, 18, 15, 32, 13, 15, 12, 2, 15]
+    bar [4, 18, 15, 32, 13, 15, 12, 2, 15, 11]
 ```
 
 <sub>Phase 7's work landed as two large commits. Phase 8 counts the play-testing fixes made after that gate (vertical sync, quick save keys, model shadows, PHASE doors and more) and the campaign suite.</sub>
