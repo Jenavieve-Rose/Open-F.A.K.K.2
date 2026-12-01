@@ -80,7 +80,10 @@ typedef struct {
 	double           pausedFor;
 	atomic_int       done;
 	atomic_int       playSerial; /* which start `done` belongs to */
-	atomic_int       queuedFrames;
+	/* a stream's queued frames (low 32 bits) and which stream they belong to
+	   (high 32 bits): a buffer of a stopped stream can report itself rendered
+	   after the next stream has started, and must not count against it */
+	_Atomic uint64_t streamQueue;
 	/* what was last sent, read back by S_BackendReadBack (T7.11) */
 	float            sentOrigin[ 3 ];
 	float            sentGain;
@@ -633,7 +636,8 @@ static void StopVoice( phaseVoice_t *v )
 	v->sentState = SND_VOICE_FREE;
 	atomic_fetch_add( &v->playSerial, 1 ); /* a late completion of the stopped event is ignored */
 	atomic_store( &v->done, 0 );
-	atomic_store( &v->queuedFrames, 0 );
+	/* a new stream serial, no frames */
+	atomic_store( &v->streamQueue, ( ( atomic_load( &v->streamQueue ) >> 32 ) + 1 ) << 32 );
 }
 
 static void PH_Close( void )
@@ -865,6 +869,11 @@ static int StartEvent( int index, phaseVoice_t *pv, NSString *asset, int spatial
 	return 1;
 }
 
+static int QueuedFrames( phaseVoice_t *pv )
+{
+	return (int)(int32_t)(uint32_t)atomic_load( &pv->streamQueue );
+}
+
 static void Play( phaseVoice_t *pv )
 {
 	phaseVoice_t *target = pv;
@@ -986,7 +995,7 @@ static void PH_Update( const sndVoice_t *table, int count, const sndListener_t *
 				Play( pv );
 			}
 			if ( pv->stream ) {
-				const int queued = atomic_load( &pv->queuedFrames );
+				const int queued = QueuedFrames( pv );
 				if ( queued <= 0 && !pv->streamEnd ) {
 					if ( !pv->dry ) {
 						atomic_fetch_add( &underruns, 1 );
@@ -1010,7 +1019,7 @@ static int PH_VoiceDone( int voice )
 		return 0;
 	}
 	if ( pv->stream ) {
-		return pv->streamEnd && atomic_load( &pv->queuedFrames ) <= 0;
+		return pv->streamEnd && QueuedFrames( pv ) <= 0;
 	}
 	return atomic_load( &pv->done );
 }
@@ -1092,15 +1101,20 @@ static void PH_StreamQueue( int voice, const short *samples, int frames, int cha
 				out[ f ] = samples[ f * channels + c ] / 32768.0f;
 			}
 		}
-		atomic_fetch_add( &pv->queuedFrames, frames );
-		pv->streamEnd     = 0;
-		atomic_int *count = &pv->queuedFrames;
-		const int   n     = frames;
+		/* frames go in the low half; the queue never nears 2^31 frames */
+		const uint64_t serial = atomic_fetch_add( &pv->streamQueue, (uint64_t)frames ) >> 32;
+		pv->streamEnd         = 0;
+		_Atomic uint64_t *queue = &pv->streamQueue;
+		const uint32_t    n     = (uint32_t)frames;
 		[ node scheduleBuffer:buffer
 		    completionCallbackType:PHASEPushStreamCompletionDataRendered
 		         completionHandler:^( PHASEPushStreamCompletionCallbackCondition condition ) {
 			         /* PHASE's thread: an atomic, nothing else */
-			         atomic_fetch_sub( count, n );
+			         uint64_t old = atomic_load( queue );
+			         while ( ( old >> 32 ) == serial &&
+			                 !atomic_compare_exchange_weak( queue, &old, ( old & 0xffffffff00000000ull ) |
+			                                                                 (uint32_t)( (uint32_t)old - n ) ) ) {
+			         }
 			         (void)condition;
 		         } ];
 	}
@@ -1108,7 +1122,7 @@ static void PH_StreamQueue( int voice, const short *samples, int frames, int cha
 
 static int PH_StreamQueued( int voice )
 {
-	const int q = atomic_load( &voices[ voice ].queuedFrames );
+	const int q = QueuedFrames( &voices[ voice ] );
 	return q > 0 ? q : 0;
 }
 

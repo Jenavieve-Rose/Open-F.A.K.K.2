@@ -941,10 +941,19 @@ FAKK_TEST(SoundTests, testPhaseStreamsEveryTrackWithoutUnderrun)
         MUSIC_UpdateMood(1, 0);
         int before = 0, sources = 0, buffers = 0, after = 0;
         S_BackendStats(&sources, &buffers, &before);
-        rig.runRealTime(1500);
-        XCTAssertEqual(std::string(MUSIC_CurrentFile()), entry.first, "%s starts", entry.first.c_str());
-        // its last two seconds, to the end
-        MUSIC_SeekNearEnd(2.0f);
+        // a track shorter than the start and the end together (wateraltar's
+        // rise is 0.77 s) plays straight through
+        fakk::Sound whole;
+        std::string error;
+        const bool  shortTrack = fakk::DecodeSound(reinterpret_cast<const uint8_t *>(bytes.data()), bytes.size(),
+                                                   whole, &error) &&
+                                 whole.seconds() < 3.5;
+        if (!shortTrack) {
+            rig.runRealTime(1500);
+            XCTAssertEqual(std::string(MUSIC_CurrentFile()), entry.first, "%s starts", entry.first.c_str());
+            // its last two seconds, to the end
+            MUSIC_SeekNearEnd(2.0f);
+        }
         bool ended = false;
         for (int t = 0; t < 4000 && !ended; t += kStepMs) {
             rig.runRealTime(kStepMs);
