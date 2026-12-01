@@ -651,15 +651,24 @@ static void SV_Map_f( void ) {
 }
 
 static void SV_GameMap_f( void ) {
+	qboolean spawned;
+
 	if ( Cmd_Argc() < 2 ) {
 		Com_Printf( "usage: gamemap <mapname>[$spawnpoint]\n" );
 		return;
 	}
 	if ( !com_sv_running->integer || !ge ) {
-		SV_SpawnLevel( Cmd_Argv( 1 ), SPAWN_NEWGAME, NULL );
-		return;
+		spawned = SV_SpawnLevel( Cmd_Argv( 1 ), SPAWN_NEWGAME, NULL );
+	} else {
+		spawned = SV_SpawnLevel( Cmd_Argv( 1 ), SPAWN_TRANSITION, NULL );
 	}
-	SV_SpawnLevel( Cmd_Argv( 1 ), SPAWN_TRANSITION, NULL );
+	// retail's SV_GameMap auto-saved every level a game moves to, unless
+	// dedicated: it queued "wait 1500; pause ; autosavegame ; pause" (the
+	// pauses froze the level while retail wrote it; the port's save is one
+	// synchronous call, and toggling pause would unpause a paused player)
+	if ( spawned && !com_dedicated->integer ) {
+		Cbuf_AddText( "wait 1500; autosavegame\n" );
+	}
 }
 
 static void SV_Restart_f( void ) {
@@ -718,6 +727,12 @@ static void SV_Savegame_f( void ) {
 	// Open-F.A.K.K.2: say so on screen (retail printed "Saving game..." to
 	// the console only, which the game does not show)
 	PF_centerprintf( SV_GentityNum( 0 ), "Game Saved" );
+}
+
+static void SV_Autosavegame_f( void ) {
+	// takes no arguments in retail: always a new slot
+	Cmd_TokenizeString( "savegame" );
+	SV_Savegame_f();
 }
 
 static void SV_Loadgame_f( void ) {
@@ -1134,6 +1149,9 @@ void SV_AddLevelCommands( void ) {
 	Cmd_AddCommand( "gamemap", SV_GameMap_f );
 	Cmd_AddCommand( "restart", SV_Restart_f );
 	Cmd_AddCommand( "savegame", SV_Savegame_f );
+	// retail's auto-save: a plain savegame, a new <map><4 digits> slot
+	// (level scripts in add-on paks stuffcmd it too)
+	Cmd_AddCommand( "autosavegame", SV_Autosavegame_f );
 	Cmd_AddCommand( "loadgame", SV_Loadgame_f );
 	Cmd_AddCommand( "replay_record", SV_ReplayRecord_f );
 	Cmd_AddCommand( "replay_stop", SV_ReplayStop_f );

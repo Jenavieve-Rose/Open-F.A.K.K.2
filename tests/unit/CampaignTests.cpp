@@ -251,7 +251,8 @@ FAKK_TEST(CampaignTests, testEveryLevelReachesItsExit)
 // position, health and inventory, and the script variable, must be what was
 // saved. Then the two other ways a game is saved: quick save (Cmd+S, F5's
 // "savegame quick", loaded by a bare "loadgame") and the auto-save the
-// level scripts make (stuffcmd "savegame": a new slot <map><4 digits>).
+// level scripts make (stuffcmd "savegame": a new slot <map><4 digits>),
+// and retail's autosavegame, which makes the next such slot.
 FAKK_TEST(CampaignTests, testSavesRestorePositionHealthInventoryAndScript)
 {
     FAKK_REQUIRE_RETAIL_DATA(dataDir);
@@ -289,7 +290,9 @@ FAKK_TEST(CampaignTests, testSavesRestorePositionHealthInventoryAndScript)
     XCTAssertEqual(points.size(), 60u);
     // quick save and auto-save, on homes1
     save += "map homes1\nrunframes 100\nscript $player health 77\nrunframes 2\necho SAVE quick\nstatehash\nsavegame quick\n"
-            "script $player health 66\nrunframes 2\necho SAVE auto\nstatehash\nscript stuffcmd savegame\nrunframes 2\n";
+            "script $player health 66\nrunframes 2\necho SAVE auto\nstatehash\nscript stuffcmd savegame\nrunframes 2\n"
+            // retail's autosavegame (queued after gamemap, stuffcmd by add-on paks' scripts)
+            "script stuffcmd autosavegame\nrunframes 2\n";
     const Run saved = RunServer(dataDir, home, save);
 
     std::string load;
@@ -338,6 +341,7 @@ FAKK_TEST(CampaignTests, testSavesRestorePositionHealthInventoryAndScript)
     check("quick", "quick save");
     XCTAssertTrue(saved.log.find("Saved homes10000 (homes1)") != std::string::npos, "the auto-save made no slot");
     check("auto", "auto-save");
+    XCTAssertTrue(saved.log.find("Saved homes10001 (homes1)") != std::string::npos, "autosavegame made no slot");
 }
 
 // A8.2: the commands the port added for testing run only with developer set
