@@ -429,8 +429,9 @@ void SV_Startup( void ) {
 
 	Cvar_Set( "sv_running", "1" );
 	
-	// Join the ipv6 multicast group now that a map is running so clients can scan for us on the local network.
-	NET_JoinMulticast6();
+	// FAKK2: no NET_JoinMulticast6 here. ioquake3 joins the ipv6 multicast
+	// group so LAN clients can find the server, but FAKK2 has no multiplayer,
+	// and on macOS joining it asks the player for local network access.
 }
 
 /*
