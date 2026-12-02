@@ -353,6 +353,7 @@ Source &SourceFor( int voice )
 		s.made = qalGetError() == AL_NO_ERROR;
 		if ( s.made ) {
 			qalSourcef( s.id, AL_MAX_DISTANCE, 1.0e9f );
+			qalSourcef( s.id, AL_MAX_GAIN, 4.0f ); // a boosted sound (BUG-008) goes above 1, as under PHASE
 		}
 	}
 	return s;

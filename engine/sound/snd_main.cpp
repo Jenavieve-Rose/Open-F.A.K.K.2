@@ -51,6 +51,7 @@ namespace {
 constexpr int   kMaxEntities      = MAX_GENTITIES;
 constexpr float kDefaultVolume    = 1.0f;
 constexpr float kDefaultMinDist   = 160.0f;
+constexpr float kLevelWideMinDist = 10000.0f; // the game's LEVEL_WIDE_MIN_DIST: script dialogue, the intro's narrator
 constexpr int   kStreamChunk      = 4096;   // frames decoded at a time
 constexpr int   kDeviceCheckMs    = 500;
 
@@ -144,13 +145,8 @@ bool ReadFile( const std::string &name, std::vector<uint8_t> &out )
 // defaultvolume, $define NAME value (used as $NAME$), then `sound <file>`
 // followed by its settings: mindist, volume, localsound, loopstart, loopend,
 // maxnumber, maxfactor. Unknown words are printed and skipped.
-void ReadSoundDefaults()
+void ParseSoundDefaults()
 {
-	defaultsRead = true;
-	soundDefaults.clear();
-	defaultVolume  = kDefaultVolume;
-	defaultMinDist = kDefaultMinDist;
-
 	std::vector<uint8_t> bytes;
 	if ( !ReadFile( "global/sound0.txt", bytes ) ) {
 		return;
@@ -220,6 +216,32 @@ void ReadSoundDefaults()
 		} else {
 			Com_DPrintf( "sound0.txt: unknown word '%s' (line %d)\n", tokens[ i ].text.c_str(), tokens[ i ].line );
 		}
+	}
+}
+
+// Sounds the port plays louder than their volume (BUG-008): Angus's lines in
+// landersroost's basement cinematic. His recordings sit about 4 dB under
+// Julie's (mean -15 dB against -11 dB, both peaking at 0), and play-testing
+// heard him too low beside her; 1.6 is +4 dB. They stay placed where he stands.
+struct Boost {
+	const char *name;
+	float       gain;
+};
+const Boost kBoosts[] = {
+	{ "sound/dialog/eden/angus/cover.mp3", 1.6f },    { "sound/dialog/eden/angus/blowrock.mp3", 1.6f },
+	{ "sound/dialog/eden/angus/fuses.mp3", 1.6f },    { "sound/dialog/eden/angus/volatile.mp3", 1.6f },
+	{ "sound/dialog/eden/angus/blast.mp3", 1.6f },    { "sound/dialog/eden/angus/nectar.mp3", 1.6f },
+};
+
+void ReadSoundDefaults()
+{
+	defaultsRead = true;
+	soundDefaults.clear();
+	defaultVolume  = kDefaultVolume;
+	defaultMinDist = kDefaultMinDist;
+	ParseSoundDefaults();
+	for ( const Boost &b : kBoosts ) {
+		soundDefaults[ Normalize( b.name ) ].boost = b.gain;
 	}
 }
 
@@ -1144,6 +1166,7 @@ static int StartSoundAt( const vec3_t origin, int entnum, int channel, sfxHandle
 	if ( minDist < 0 ) {
 		minDist = sfx.defaults.minDist >= 0 ? sfx.defaults.minDist : defaultMinDist;
 	}
+	volume *= sfx.defaults.boost;
 	if ( channel < 0 || channel >= FCHAN_COUNT ) {
 		channel = FCHAN_AUTO;
 	}
@@ -1413,7 +1436,11 @@ void S_Update( int msec, qboolean paused )
 		Spatialize( v );
 		v.out.gain  = v.volume * GroupGain( v.group );
 		v.out.state = worldPaused && !v.ui ? SND_VOICE_PAUSED : SND_VOICE_PLAYING;
-		if ( traced && !v.out.relative && v.out.world ) {
+		// a level-wide sound (script dialogue, the intro's narrator) is heard
+		// the same everywhere, as Miles played it: traced from the listener
+		// to its entity's feet, a cinematic's lines lost up to 60% to the
+		// floor and furniture (BUG-008)
+		if ( traced && !v.out.relative && v.out.world && v.out.minDist < kLevelWideMinDist ) {
 			v.out.gain *= Occlusion( v, msec, &traceBudget );
 		} else {
 			v.occlusion    = 1;

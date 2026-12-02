@@ -42,6 +42,7 @@ struct SoundDefaults {
 	int   loopEnd   = -1;
 	int   maxNumber = 0;  // 0: no limit
 	float maxFactor = 0;  // parsed; see docs/DEVIATIONS.md
+	float boost     = 1;  // the port's own gain on top of the volume (BUG-008)
 };
 
 struct Sfx {
