@@ -370,7 +370,7 @@ int RT_Surface(rtiki_t *m, const rtikiPose_t *p, long long poseKey, int s, float
                 }
             }
             for (int c = 0; c < 3; c++) {
-                xyz[v * 4 + c]    = pos[c] * scale + org[c];
+                xyz[v * 4 + c]    = ( pos[c] + org[c] ) * scale;
                 normal[v * 4 + c] = nrm[c];
             }
             xyz[v * 4 + 3] = normal[v * 4 + 3] = 0;
@@ -416,7 +416,7 @@ int RT_Surface(rtiki_t *m, const rtikiPose_t *p, long long poseKey, int s, float
         float nrm[3];
         fakk::TanDecodeNormal(surf.normals[size_t(normalF) * size_t(surf.numVerts) + size_t(v)], nrm);
         for (int c = 0; c < 3; c++) {
-            xyz[v * 4 + c]    = pos[size_t(v) * 3 + size_t(c)] * scale + org[c];
+            xyz[v * 4 + c]    = ( pos[size_t(v) * 3 + size_t(c)] + org[c] ) * scale;
             normal[v * 4 + c] = nrm[c];
         }
         xyz[v * 4 + 3] = normal[v * 4 + 3] = 0;
