@@ -461,6 +461,8 @@ void Level::setTime
    frametime      = ( ( float )frameTime / 1000.0f );
    }
 
+static void LoadGlobalScripts( void );
+
 /*
 ==============
 SpawnEntities
@@ -518,6 +520,10 @@ void Level::SpawnEntities
    entities = args.Parse( entities ); 
 	spawn_entnum = ENTITYNUM_WORLD;
    args.Spawn();
+
+   // FAKK2 port: the global aliases before the entities that read them
+   // (LoadGlobalScripts)
+   LoadGlobalScripts();
 
    // parse ents
 	inhibit = 0;
@@ -684,6 +690,36 @@ void Level::Archive
 
 /*
 ==============
+LoadGlobalScripts
+
+FAKK2 port: global0-9.scr, split out of Precache so SpawnEntities can run
+them before the map's entities spawn. A func_door takes its default move,
+stop and locked sounds from the global aliases (door_moving, door_stop,
+snd_locked) in its constructor, but the engine clears every alias when it
+loads a map and Precache only runs from Start, after the spawn, so every
+door without its own sounds was silent (BUG-001). Running them twice is
+harmless: an alias already in the list is kept as it is.
+==============
+*/
+static void LoadGlobalScripts
+   (
+   void
+   )
+
+   {
+   int i;
+
+   for( i = 0; i < 100; i++ )
+      {
+      if ( !G_LoadAndExecScript( va( "global/global%i.scr", i ), NULL, qtrue ) )
+         {
+         break;
+         }
+      }
+   }
+
+/*
+==============
 Precache
 
 Calls precache scripts
@@ -702,14 +738,7 @@ void Level::Precache
    //
    // load in global0-9.scr
    //
-   for( i = 0; i < 100; i++ )
-      {
-      filename = va( "global/global%i.scr", i );
-      if ( !G_LoadAndExecScript( filename.c_str(), NULL, qtrue ) )
-         {
-         break;
-         }
-      }
+   LoadGlobalScripts();
 
    //
    // load in precache0-9.scr

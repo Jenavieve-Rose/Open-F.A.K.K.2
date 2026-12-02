@@ -102,7 +102,6 @@ The game's Options menus hold the display settings (resolution, full screen or w
 
 ## Known problems
 
-- **Some sliding doors make no sound**, for example the Eden doors near the FAKK house. It happens with both sound back ends (PHASE and OpenAL Soft); there is no workaround yet.
 - **Memory use creeps up over long sessions** (about 70 MB over two hours of level changes). Quit and restart after a long session if the game slows down.
 
 ## Reporting a problem
