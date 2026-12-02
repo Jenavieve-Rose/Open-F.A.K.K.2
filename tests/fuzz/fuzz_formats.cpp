@@ -463,8 +463,11 @@ Bytes SeedCik()
         PutU32(out, 2);
         for (int a = 0; a < 32; ++a) {
             if (a < 2) {
-                // Animation command arguments count from the animation; init ones from the base.
-                PutU32(out, cmd == 0 ? at - anim : at);
+                // Argument offsets count from the command's own record, as LoadCik reads them
+                // (and as the retail .cik files store them). They used to count from the
+                // animation / the file base, so the cik target stopped at "seed 0 does not
+                // load" and fuzzed nothing (found by Open-Alice's Phase 0 audit).
+                PutU32(out, cmd == 0 ? at - commands : at - init);
                 at += static_cast<uint32_t>(args[cmd * 2 + a].size() + 1);
             } else {
                 PutU32(out, 0);

@@ -278,6 +278,15 @@ static void CM_SubdivideGridColumns( cGrid_t *grid, float subdivisions ) {
 			continue;
 		}
 
+		// a curve that needs more columns than the grid holds stays at
+		// this resolution, as the renderer's tr_curve.c already does,
+		// instead of writing past grid->points (extreme control points or
+		// a tiny subdivision size; found by Open-Alice's fuzz_engine cm)
+		if ( grid->width + 2 > MAX_GRID_SIZE ) {
+			i += 2;
+			continue;
+		}
+
 		//
 		// we need to subdivide the curve
 		//
@@ -1110,13 +1119,15 @@ static void CM_PatchCollideFromGrid( cGrid_t *grid, patchCollide_t *pf ) {
         pf->numPlanes = 0;
         pf->planes = NULL;
         Com_DPrintf(
-            "WARNING: CM_PatchCollideFromGrid: Degenerate patch - no planes (%i %i %i)-(%i %i %i)\n",
-            (int)pf->bounds[0][0],
-            (int)pf->bounds[0][1],
-            (int)pf->bounds[0][2],
-            (int)pf->bounds[1][0],
-            (int)pf->bounds[1][1],
-            (int)pf->bounds[1][2]);
+            // the bounds as floats: a cast to int is undefined for a
+            // corrupt patch's huge coordinates
+            "WARNING: CM_PatchCollideFromGrid: Degenerate patch - no planes (%.0f %.0f %.0f)-(%.0f %.0f %.0f)\n",
+            (double)pf->bounds[0][0],
+            (double)pf->bounds[0][1],
+            (double)pf->bounds[0][2],
+            (double)pf->bounds[1][0],
+            (double)pf->bounds[1][1],
+            (double)pf->bounds[1][2]);
 	}
 
 	if (numFacets >= 1) {
@@ -1126,13 +1137,15 @@ static void CM_PatchCollideFromGrid( cGrid_t *grid, patchCollide_t *pf ) {
         pf->numFacets = 0;
         pf->facets = NULL;
         Com_DPrintf(
-            "WARNING: CM_PatchCollideFromGrid: Degenerate patch - no facets (%i %i %i)-(%i %i %i)\n",
-            (int)pf->bounds[0][0],
-            (int)pf->bounds[0][1],
-            (int)pf->bounds[0][2],
-            (int)pf->bounds[1][0],
-            (int)pf->bounds[1][1],
-            (int)pf->bounds[1][2]);
+            // the bounds as floats: a cast to int is undefined for a
+            // corrupt patch's huge coordinates
+            "WARNING: CM_PatchCollideFromGrid: Degenerate patch - no facets (%.0f %.0f %.0f)-(%.0f %.0f %.0f)\n",
+            (double)pf->bounds[0][0],
+            (double)pf->bounds[0][1],
+            (double)pf->bounds[0][2],
+            (double)pf->bounds[1][0],
+            (double)pf->bounds[1][1],
+            (double)pf->bounds[1][2]);
 	}
 }
 

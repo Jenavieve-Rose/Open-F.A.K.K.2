@@ -67,7 +67,11 @@ qboolean UI_GameCommand( void ) {
 	return qfalse;
 }
 
+// with no client there is no server to forward a command to, so a command
+// nothing claimed is reported, as the retail dedicated server did, instead of
+// vanishing (so a bad config line is visible)
 void CL_ForwardCommandToServer( const char *string ) {
+	Com_Printf( "Unknown command \"%s\"\n", Cmd_Argv( 0 ) );
 }
 
 void CL_ConsolePrint( char *txt ) {
@@ -76,7 +80,21 @@ void CL_ConsolePrint( char *txt ) {
 void CL_JoystickEvent( int axis, int value, int time ) {
 }
 
+// configs bind keys and the headless engine has no keyboard: the client's key
+// commands are accepted and ignored here, so they are not reported as unknown
+static void CL_IgnoreKeyCommand_f( void ) {
+}
+
 void CL_InitKeyCommands( void ) {
+	static const char *const names[] = {
+		"bind", "unbind", "altbind", "unaltbind", "ctrlbind", "unctrlbind",
+		"unbindall", "bindlist", "altbindlist", "ctrlbindlist"
+	};
+	size_t i;
+
+	for ( i = 0; i < ARRAY_LEN( names ); i++ ) {
+		Cmd_AddCommand( names[ i ], CL_IgnoreKeyCommand_f );
+	}
 }
 
 void CL_CDDialog( void ) {

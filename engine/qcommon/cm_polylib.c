@@ -276,7 +276,9 @@ winding_t	*CopyWinding (winding_t *w)
 	winding_t	*c;
 
 	c = AllocWinding (w->numpoints);
-	size = (size_t)((winding_t *)0)->p[w->numpoints];
+	// offsetof, not a member access through a null pointer (undefined;
+	// UBSan reports it on every map with curves)
+	size = offsetof( winding_t, p ) + sizeof( vec3_t ) * ( size_t )w->numpoints;
 	Com_Memcpy (c, w, size);
 	return c;
 }

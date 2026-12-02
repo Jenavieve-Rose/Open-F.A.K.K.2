@@ -976,6 +976,35 @@ void Sys_Sleep( int msec )
 
 /*
 ==============
+Sys_CreateCrashLogPath
+
+Creates every folder of path, returning qfalse on failure. FS_CreatePath
+raises ERR_FATAL when it cannot create a folder, and Sys_ErrorDialog runs
+inside the fatal-error path, so calling it there re-entered Com_Error until
+the stack overflowed (found by Open-Alice's sandboxed run with an unwritable
+home).
+==============
+*/
+static qboolean Sys_CreateCrashLogPath( const char *path )
+{
+	char  folder[ MAX_OSPATH ];
+	char *p;
+
+	Q_strncpyz( folder, path, sizeof( folder ) );
+	for ( p = folder + 1; *p; p++ ) {
+		if ( *p == PATH_SEP ) {
+			*p = 0;
+			if ( !Sys_Mkdir( folder ) ) {
+				return qfalse;
+			}
+			*p = PATH_SEP;
+		}
+	}
+	return Sys_Mkdir( folder );
+}
+
+/*
+==============
 Sys_ErrorDialog
 
 Display an error message
@@ -1002,7 +1031,8 @@ void Sys_ErrorDialog( const char *error )
 #endif
 
 	// Make sure the write path for the crashlog exists...
-	if( FS_CreatePath( homedatapath ) )
+	// without raising another error (Sys_CreateCrashLogPath)
+	if( !Sys_CreateCrashLogPath( FS_BuildOSPath( homedatapath, gamedir, "" ) ) )
 	{
 		Com_Printf("ERROR: couldn't create path '%s' for crash log.\n", ospath);
 		return;
