@@ -627,6 +627,19 @@ bool RayBlocked( const vec3_t from, const vec3_t to, const std::vector<int> &mov
 	return false;
 }
 
+// Speech: a dialogue channel, or a recording under sound/dialog/ however it
+// was started (BUG-015).
+bool IsSpeech( const Voice &v )
+{
+	if ( v.group == GROUP_DIALOG ) {
+		return true;
+	}
+	if ( v.sfx <= 0 || size_t( v.sfx ) >= sfxList.size() ) {
+		return false;
+	}
+	return sfxList[ size_t( v.sfx ) ].name.compare( 0, 13, "sound/dialog/" ) == 0;
+}
+
 // The share of the rays to the voice that walls stop, 0 to 1.
 float BlockedShare( const Voice &v )
 {
@@ -1439,8 +1452,11 @@ void S_Update( int msec, qboolean paused )
 		// a level-wide sound (script dialogue, the intro's narrator) is heard
 		// the same everywhere, as Miles played it: traced from the listener
 		// to its entity's feet, a cinematic's lines lost up to 60% to the
-		// floor and furniture (BUG-008)
-		if ( traced && !v.out.relative && v.out.world && v.out.minDist < kLevelWideMinDist ) {
+		// floor and furniture (BUG-008). Speech of any kind is never traced
+		// either (BUG-015): townsfolk answering Julie, lines a script starts
+		// with `sound`, and shopkeepers behind counters met the same tables
+		// and floor edges as Angus did. Miles traced nothing.
+		if ( traced && !v.out.relative && v.out.world && v.out.minDist < kLevelWideMinDist && !IsSpeech( v ) ) {
 			v.out.gain *= Occlusion( v, msec, &traceBudget );
 		} else {
 			v.occlusion    = 1;
