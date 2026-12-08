@@ -8947,6 +8947,12 @@ void Player::AutoAim
             else
                DebugWeaponTags( L_ARM_TAG, weapon, "tag_weapon_left" );
 
+            // Open-F.A.K.K.2 (BUG-019): drawn over the surface it marks; it
+            // lies flat on the aim trace's collision surface, which the drawn
+            // surface (curved patches above all) can cover. Set here, not at
+            // spawn, so crosshairs restored from older saves get it too.
+            // See docs/DEVIATIONS.md.
+            crosshair->edict->s.renderfx |= RF_DEPTHHACK;
             crosshair->showModel();
             }
          else 
