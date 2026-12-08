@@ -768,6 +768,24 @@ void R_ComputeTexCoords( const int b, const textureBundle_t *bundle ) {
 			src = dst;
 			break;
 
+		case TMOD_SCROLL_ENTITY:
+			// FAKK2 tcMod scroll fromEntity: speeds from the cgame's
+			// shader_data, packed by the game's "shader translation"
+			{
+				float scroll[2];
+				scroll[0] = bundle->texMods[tm].scroll[0];
+				scroll[1] = bundle->texMods[tm].scroll[1];
+				if ( backEnd.currentEntity ) {
+					if ( bundle->texMods[tm].fromEntity & 1 )
+						scroll[0] = PKT_TO_TRANSLATION( (unsigned short)backEnd.currentEntity->e.shader_data[0] );
+					if ( bundle->texMods[tm].fromEntity & 2 )
+						scroll[1] = PKT_TO_TRANSLATION( (unsigned short)backEnd.currentEntity->e.shader_data[1] );
+				}
+				RB_CalcScrollTexCoords( scroll, (float *)src, (float *) dst );
+				src = dst;
+			}
+			break;
+
 		case TMOD_SCALE:
 			RB_CalcScaleTexCoords( bundle->texMods[tm].scale, (float *) src, (float *) dst );
 			src = dst;

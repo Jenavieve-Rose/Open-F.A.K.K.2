@@ -325,7 +325,12 @@ ParseWaveForm
 */
 static void ParseWaveForm( const char **text, waveForm_t *wave )
 {
+	static const int entityBits[4] = {
+		WAVE_ENTITY_BASE, WAVE_ENTITY_AMPLITUDE, WAVE_ENTITY_PHASE, WAVE_ENTITY_FREQUENCY
+	};
+	float *parms[4];
 	const char *token;
+	int i;
 
 	token = COM_ParseExt( text, qfalse );
 	if ( token[0] == 0 )
@@ -334,39 +339,33 @@ static void ParseWaveForm( const char **text, waveForm_t *wave )
 		return;
 	}
 	wave->func = NameToGenFunc( token );
+	wave->fromEntity = 0;
 
 	// BASE, AMP, PHASE, FREQ
-	token = COM_ParseExt( text, qfalse );
-	if ( token[0] == 0 )
+	parms[0] = &wave->base;
+	parms[1] = &wave->amplitude;
+	parms[2] = &wave->phase;
+	parms[3] = &wave->frequency;
+	for ( i = 0; i < 4; i++ )
 	{
-		ri.Printf( PRINT_WARNING, "WARNING: missing waveform parm in shader '%s'\n", shader.name );
-		return;
+		token = COM_ParseExt( text, qfalse );
+		if ( token[0] == 0 )
+		{
+			ri.Printf( PRINT_WARNING, "WARNING: missing waveform parm in shader '%s'\n", shader.name );
+			return;
+		}
+		// FAKK2: "fromEntity" takes the parameter from the entity (the
+		// game's "shader waveamp" and friends), e.g. training's glowing pads
+		if ( !Q_stricmp( token, "fromEntity" ) )
+		{
+			*parms[i] = 0;
+			wave->fromEntity |= entityBits[i];
+		}
+		else
+		{
+			*parms[i] = Q_atof( token );
+		}
 	}
-	wave->base = Q_atof( token );
-
-	token = COM_ParseExt( text, qfalse );
-	if ( token[0] == 0 )
-	{
-		ri.Printf( PRINT_WARNING, "WARNING: missing waveform parm in shader '%s'\n", shader.name );
-		return;
-	}
-	wave->amplitude = Q_atof( token );
-
-	token = COM_ParseExt( text, qfalse );
-	if ( token[0] == 0 )
-	{
-		ri.Printf( PRINT_WARNING, "WARNING: missing waveform parm in shader '%s'\n", shader.name );
-		return;
-	}
-	wave->phase = Q_atof( token );
-
-	token = COM_ParseExt( text, qfalse );
-	if ( token[0] == 0 )
-	{
-		ri.Printf( PRINT_WARNING, "WARNING: missing waveform parm in shader '%s'\n", shader.name );
-		return;
-	}
-	wave->frequency = Q_atof( token );
 }
 
 
@@ -460,15 +459,27 @@ static void ParseTexMod( const char *_text, textureBundle_t *bundle )
 			ri.Printf( PRINT_WARNING, "WARNING: missing scale scroll parms in shader '%s'\n", shader.name );
 			return;
 		}
-		tmi->scroll[0] = Q_atof( token );
+		// FAKK2: either speed may be "fromEntity" (the game's "shader translation")
+		tmi->fromEntity = 0;
+		if ( !Q_stricmp( token, "fromEntity" ) ) {
+			tmi->scroll[0] = 0;
+			tmi->fromEntity |= 1;
+		} else {
+			tmi->scroll[0] = Q_atof( token );
+		}
 		token = COM_ParseExt( text, qfalse );
 		if ( token[0] == 0 )
 		{
 			ri.Printf( PRINT_WARNING, "WARNING: missing scale scroll parms in shader '%s'\n", shader.name );
 			return;
 		}
-		tmi->scroll[1] = Q_atof( token );
-		tmi->type = TMOD_SCROLL;
+		if ( !Q_stricmp( token, "fromEntity" ) ) {
+			tmi->scroll[1] = 0;
+			tmi->fromEntity |= 2;
+		} else {
+			tmi->scroll[1] = Q_atof( token );
+		}
+		tmi->type = tmi->fromEntity ? TMOD_SCROLL_ENTITY : TMOD_SCROLL;
 	}
 	//
 	// stretch
@@ -2793,8 +2804,8 @@ static qboolean EqualTCgen( int bundle, const shaderStage_t *st1, const shaderSt
 			continue;
 		}
 
-		if ( tm1->type == TMOD_SCROLL ) {
-			if ( memcmp( tm1->scroll, tm2->scroll, sizeof( tm1->scroll ) ) != 0 ) {
+		if ( tm1->type == TMOD_SCROLL || tm1->type == TMOD_SCROLL_ENTITY ) {
+			if ( memcmp( tm1->scroll, tm2->scroll, sizeof( tm1->scroll ) ) != 0 || tm1->fromEntity != tm2->fromEntity ) {
 				return qfalse;
 			}
 			continue;

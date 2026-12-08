@@ -57,10 +57,31 @@ static float *TableForFunc( genFunc_t func )
 static float EvalWaveForm( const waveForm_t *wf ) 
 {
 	float	*table;
+	float	base, amplitude, phase, frequency;
 
 	table = TableForFunc( wf->func );
 
-	return WAVEVALUE( table, wf->base, wf->amplitude, wf->phase, wf->frequency );
+	base = wf->base;
+	amplitude = wf->amplitude;
+	phase = wf->phase;
+	frequency = wf->frequency;
+
+	// FAKK2: parameters written "fromEntity" come from the entity's
+	// surfaces[0..3], packed by the game's "shader wavebase/waveamp/
+	// wavephase/wavefreq" (the world entity sends zeros)
+	if ( wf->fromEntity && backEnd.currentEntity ) {
+		const byte *ep = backEnd.currentEntity->e.surfaces;
+		if ( wf->fromEntity & WAVE_ENTITY_BASE )
+			base = PKT_TO_BASE( ep[0] );
+		if ( wf->fromEntity & WAVE_ENTITY_AMPLITUDE )
+			amplitude = PKT_TO_AMPLITUDE( ep[1] );
+		if ( wf->fromEntity & WAVE_ENTITY_PHASE )
+			phase = PKT_TO_PHASE( ep[2] );
+		if ( wf->fromEntity & WAVE_ENTITY_FREQUENCY )
+			frequency = PKT_TO_FREQUENCY( ep[3] );
+	}
+
+	return WAVEVALUE( table, base, amplitude, phase, frequency );
 }
 
 static float EvalWaveFormClamped( const waveForm_t *wf )

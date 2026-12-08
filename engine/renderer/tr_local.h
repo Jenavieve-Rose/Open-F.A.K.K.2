@@ -285,7 +285,15 @@ typedef struct {
 	float frequency;
 
 	genFunc_t	func;
+	int			fromEntity;	// FAKK2: WAVE_ENTITY_* bits, parameters the entity sends
 } waveForm_t;
+
+// FAKK2 "fromEntity" in place of a wave parameter: the value comes from the
+// entity's surfaces[0..3] (game's shader wavebase/waveamp/wavephase/wavefreq)
+#define WAVE_ENTITY_BASE		1
+#define WAVE_ENTITY_AMPLITUDE	2
+#define WAVE_ENTITY_PHASE		4
+#define WAVE_ENTITY_FREQUENCY	8
 
 #define TR_MAX_TEXMODS 4
 
@@ -303,6 +311,7 @@ typedef enum {
 	TMOD_OFFSET_SCALE,
 	// FAKK2
 	TMOD_OFFSET_ENTITY,		// tcMod offset fromEntity: the entity's shader_data
+	TMOD_SCROLL_ENTITY,		// tcMod scroll fromEntity: speeds from the entity's shader_data
 	TMOD_PARALLAX,			// s += view x * rate, t += view y * rate (rate in scale[])
 	TMOD_MACRO				// world-space projection, one texel per 1/scale units
 } texMod_t;
@@ -350,6 +359,8 @@ typedef struct {
 		float			rotateSpeed;
 
 	};
+
+	int				fromEntity;			// FAKK2 TMOD_SCROLL_ENTITY: 1 = s, 2 = t from the entity
 
 } texModInfo_t;
 
