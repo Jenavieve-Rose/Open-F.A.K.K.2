@@ -306,6 +306,26 @@ int R_MarkFragments( int numPoints, const vec3_t *points, const vec3_t projectio
 		VectorNormalizeFast(normals[i]);
 		dists[i] = DotProduct(normals[i], points[i]);
 	}
+	// FAKK2 (BUG-011): Ritual's CG_ImpactMark builds a zero-orientation mark
+	// (every tagtraceimpactmark with no orientation, the Uzi's and gun's bullet
+	// holes among them) wound the other way round from Quake 3's, so on a wall
+	// the side planes face out and clip every fragment away. Take either
+	// winding: the polygon's centre must be in front of its side planes.
+	if ( numPoints >= 3 ) {
+		vec3_t	centre;
+
+		VectorClear( centre );
+		for ( i = 0 ; i < numPoints ; i++ ) {
+			VectorAdd( centre, points[i], centre );
+		}
+		VectorScale( centre, 1.0f / numPoints, centre );
+		if ( DotProduct( normals[0], centre ) < dists[0] ) {
+			for ( i = 0 ; i < numPoints ; i++ ) {
+				VectorInverse( normals[i] );
+				dists[i] = -dists[i];
+			}
+		}
+	}
 	// add near and far clipping planes for projection
 	VectorCopy(projectionDir, normals[numPoints]);
 	dists[numPoints] = DotProduct(normals[numPoints], points[0]) - 32;
