@@ -84,6 +84,13 @@ static void CL_DeltaEntity (msg_t *msg, clSnapshot_t *frame, int newnum, entityS
 	if ( state->number == (MAX_GENTITIES-1) ) {
 		return;		// entity was delta removed
 	}
+	// FAKK2 (BUG-012/013): netorigin is the position "actually sent over"
+	// (q_shared.h); an entity with no parent is drawn there. Entity::setOrigin
+	// keeps origin equal to it, but a rope (Rope::Update) moves only netorigin,
+	// so without this its swinging middle stayed at the spawn point.
+	if ( state->parent == ENTITYNUM_NONE ) {
+		VectorCopy( state->netorigin, state->origin );
+	}
 	cl.parseEntitiesNum++;
 	frame->numEntities++;
 }
