@@ -6,6 +6,8 @@
 #include "fakk/script.h"
 #include "util.h"
 
+#include <algorithm>
+#include <cctype>
 #include <cerrno>
 #include <cmath>
 #include <cstdlib>
@@ -539,6 +541,22 @@ private:
 };
 
 } // namespace
+
+bool TikiSurfaceMatches(const std::string &pattern, const std::string &surface)
+{
+    auto same = [](char a, char b) { return std::tolower(static_cast<unsigned char>(a)) == std::tolower(static_cast<unsigned char>(b)); };
+    auto equal = [&](const std::string &a, const std::string &b) {
+        return a.size() == b.size() && std::equal(a.begin(), a.end(), b.begin(), same);
+    };
+    if (equal(pattern, "all")) {
+        return true;
+    }
+    const size_t star = pattern.find('*');
+    if (star != std::string::npos && star > 0) {
+        return surface.size() >= star && std::equal(pattern.begin(), pattern.begin() + std::ptrdiff_t(star), surface.begin(), same);
+    }
+    return equal(pattern, surface);
+}
 
 bool ParseTiki(const std::string &name, const TikiFileReader &reader, TikiModel &out, std::string *error)
 {

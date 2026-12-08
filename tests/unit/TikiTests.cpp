@@ -280,6 +280,21 @@ FAKK_TEST(TikiTests, testMalformedCikIsRefused)
     XCTAssertFalse(fakk::LoadCik(junk.data(), junk.size(), model, &error));
 }
 
+// BUG-014: a surface line's name may end in '*' for every surface it starts
+// (vmama_base.tik's "leg*" gives the Vymish Mama's legs their texture).
+FAKK_TEST(TikiTests, testSurfaceWildcards)
+{
+    XCTAssertTrue(fakk::TikiSurfaceMatches("all", "leg1"));
+    XCTAssertTrue(fakk::TikiSurfaceMatches("ALL", "body"));
+    XCTAssertTrue(fakk::TikiSurfaceMatches("material1", "Material1"));
+    XCTAssertFalse(fakk::TikiSurfaceMatches("material1", "material10"));
+    XCTAssertTrue(fakk::TikiSurfaceMatches("leg*", "leg"));
+    XCTAssertTrue(fakk::TikiSurfaceMatches("leg*", "LEG_left2"));
+    XCTAssertFalse(fakk::TikiSurfaceMatches("leg*", "cap_legs"));
+    XCTAssertFalse(fakk::TikiSurfaceMatches("leg*", "le"));
+    XCTAssertFalse(fakk::TikiSurfaceMatches("*", "anything")); // a leading '*' is a plain name, as retail
+}
+
 
 // T2.12 runs with the game code: tests/game/DataCrossCheckTests.cpp (server
 // commands, fgame events) and tests/cgame/CGameEventTests.cpp (client commands).

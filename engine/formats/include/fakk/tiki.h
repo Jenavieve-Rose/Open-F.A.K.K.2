@@ -125,6 +125,12 @@ using TikiFileReader = std::function<bool(const std::string &path, std::string &
 // out.unknown and do not.
 bool ParseTiki(const std::string &name, const TikiFileReader &reader, TikiModel &out, std::string *error);
 
+// Whether a .tik "surface" line's name applies to a model surface: "all",
+// the surface's own name (any case), or a name with a '*' after its first
+// character, which takes every surface starting with the text before it
+// (vmama_base.tik's "leg*", as retail's TIKI loader read it).
+bool TikiSurfaceMatches(const std::string &pattern, const std::string &surface);
+
 // ---------------------------------------------------------------------------
 // .cik
 

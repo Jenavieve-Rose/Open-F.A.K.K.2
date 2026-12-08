@@ -29,22 +29,6 @@ struct PoseEntry {
 
 std::unordered_map<long long, PoseEntry> g_poses;
 
-bool SameName(const std::string &a, const std::string &b)
-{
-    if (a.size() != b.size()) {
-        return false;
-    }
-    for (size_t i = 0; i < a.size(); i++) {
-        char x = a[i], y = b[i];
-        x = (x >= 'A' && x <= 'Z') ? char(x - 'A' + 'a') : x;
-        y = (y >= 'A' && y <= 'Z') ? char(y - 'A' + 'a') : y;
-        if (x != y) {
-            return false;
-        }
-    }
-    return true;
-}
-
 int Clamp(int v, int lo, int hi)
 {
     return v < lo ? lo : (v > hi ? hi : v);
@@ -198,14 +182,15 @@ rtiki_t *RT_Load(const char *name, rtikiReadFile_t readFile, rtikiLog_t log)
         return nullptr;
     }
     // Shaders per surface and skin, from the .tik "surface" lines: a line
-    // names one surface or "all"; a later line with shaders replaces them.
+    // names one surface, "all" or a prefix ending in '*'; a later line with
+    // shaders replaces them.
     m->shaders.assign(m->t.surfaces.size(), {});
     for (const fakk::TikiSurface &s : m->t.def.surfaces) {
         if (s.shaders.empty()) {
             continue;
         }
         for (size_t i = 0; i < m->t.surfaces.size(); i++) {
-            if (SameName(s.name, "all") || SameName(s.name, m->t.surfaces[i])) {
+            if (fakk::TikiSurfaceMatches(s.name, m->t.surfaces[i])) {
                 m->shaders[i] = s.shaders;
             }
         }

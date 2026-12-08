@@ -207,12 +207,13 @@ void LoadTikiModel(const std::string &asked, const TikiFileReader &reader, Loade
     }
 
     // Surface flags and skin counts from the .tik "surface" lines: a line
-    // names one surface, or "all"; later lines change earlier ones.
+    // names one surface, "all" or a prefix ending in '*' (TikiSurfaceMatches);
+    // later lines change earlier ones.
     m.surfaceFlags.assign(m.surfaces.size(), 0);
     m.surfaceSkins.assign(m.surfaces.size(), 0);
     for (const TikiSurface &s : m.def.surfaces) {
         for (size_t i = 0; i < m.surfaces.size(); i++) {
-            if (CompareNoCase(s.name, "all") != 0 && CompareNoCase(s.name, m.surfaces[i]) != 0) {
+            if (!TikiSurfaceMatches(s.name, m.surfaces[i])) {
                 continue;
             }
             m.surfaceFlags[i] = (m.surfaceFlags[i] | s.setFlags) & ~s.clearFlags;
