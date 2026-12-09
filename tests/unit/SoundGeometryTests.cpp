@@ -79,7 +79,7 @@ FAKK_TEST(SoundGeometryTests, testClusteringKeepsAWallAndDropsTrim)
     for (float d : {0.0f, 2.0f, 0.0f}) {
         fakk::BspDrawVert v;
         v.xyz[0] = 50 + d;
-        v.xyz[1] = d == 0 && map.drawVerts.size() == 4 ? 0 : 3;
+        v.xyz[1] = d == 0 && map.drawVerts.size() == 4 ? 0.0f : 3.0f;
         v.xyz[2] = 7;
         map.drawVerts.push_back(v);
     }

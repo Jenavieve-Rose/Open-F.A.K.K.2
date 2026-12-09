@@ -83,9 +83,13 @@ fakk2_engine_warnings(fakksdlcl)
 # library: uilib's widget classes register themselves (CLASS_DECLARATION)
 # and nothing else names them, so a linker would leave them out of a library.
 add_executable(openfakk2 engine/sys/openfakk2_main.c $<TARGET_OBJECTS:fakkuicl>)
-# The engine libraries are C++: link with the C++ driver under every generator
-# (Xcode links a target whose own sources are C with clang, without libc++).
+# The engine libraries are C++, but openfakk2's own source is C. Link with the
+# C++ driver; Xcode ignores LINKER_LANGUAGE and links a C target with clang, so
+# it is also given libc++ by name.
 set_target_properties(openfakk2 PROPERTIES LINKER_LANGUAGE CXX)
+if(CMAKE_GENERATOR STREQUAL "Xcode")
+    target_link_libraries(openfakk2 PRIVATE c++)
+endif()
 if(APPLE OR MSVC)
     target_link_libraries(openfakk2 PRIVATE fakksdlcl fakkenginecl)
 else()

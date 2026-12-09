@@ -88,10 +88,10 @@ struct Rig {
     }
 
     // Real time, for back ends that play only to a device (PHASE).
-    void runRealTime(int ms, bool paused = false)
+    void runRealTime(int ms, bool isPaused = false)
     {
         for (int t = 0; t < ms; t += kStepMs) {
-            S_Update(kStepMs, paused ? qtrue : qfalse);
+            S_Update(kStepMs, isPaused ? qtrue : qfalse);
             std::this_thread::sleep_for(std::chrono::milliseconds(kStepMs));
         }
     }
@@ -105,10 +105,10 @@ struct Rig {
     }
 
     // Runs ms of sound in 20 ms frames; the rendered frames are appended.
-    void run(int ms, std::vector<float> *out = nullptr, bool paused = false)
+    void run(int ms, std::vector<float> *out = nullptr, bool isPaused = false)
     {
         for (int t = 0; t < ms; t += kStepMs) {
-            S_Update(kStepMs, paused ? qtrue : qfalse);
+            S_Update(kStepMs, isPaused ? qtrue : qfalse);
         }
         take(out);
     }
@@ -279,12 +279,12 @@ struct RefMixer {
                                     [&](const RefVoice &v) { return !v.loop && v.entnum == entnum && v.channel == channel; }),
                      voices.end());
     }
-    void step(bool paused)
+    void step(bool isPaused)
     {
         const size_t at = out.size();
         out.resize(at + kStep, 0.0f);
         for (RefVoice &v : voices) {
-            if (paused && !v.ui) {
+            if (isPaused && !v.ui) {
                 continue;
             }
             const float *p = v.origin;
@@ -334,7 +334,7 @@ struct Scene {
 
     bool step(int ms, RefMixer *ref)
     {
-        const bool paused = ms >= 8000 && ms < 8500;
+        const bool isPaused = ms >= 8000 && ms < 8500;
         if (ms == 0) { // a sound at the listener
             S_StartSound(nullptr, 0, CHAN_AUTO_, sBlast, 0.8f, 100);
             if (ref) ref->start(blast, nullptr, 0, CHAN_AUTO_, 0.8, 100, true);
@@ -386,7 +386,7 @@ struct Scene {
             ref->voices.erase(std::remove_if(ref->voices.begin(), ref->voices.end(), [](const RefVoice &v) { return v.loop; }),
                               ref->voices.end());
         }
-        return paused;
+        return isPaused;
     }
 };
 
@@ -403,9 +403,9 @@ FAKK_TEST(SoundTests, testScriptedSceneMatchesTheReferenceMix)
     ref.monoGain = mono;
     std::vector<float> out;
     for (int ms = 0; ms < 10000; ms += kStepMs) {
-        const bool paused = scene.step(ms, &ref);
-        S_Update(kStepMs, paused ? qtrue : qfalse);
-        ref.step(paused);
+        const bool isPaused = scene.step(ms, &ref);
+        S_Update(kStepMs, isPaused ? qtrue : qfalse);
+        ref.step(isPaused);
     }
     rig.take(&out);
     Cvar_Set("s_volume", "1");
@@ -896,11 +896,11 @@ FAKK_TEST(SoundTests, testPhaseHoldsTheMixerStateEveryFrame)
     XCTAssertTrue(scene.ok());
     int compared = 0, frames = 0;
     for (int ms = 0; ms < 10000; ms += kStepMs) {
-        const bool paused = scene.step(ms, nullptr);
+        const bool isPaused = scene.step(ms, nullptr);
         if (ms == 7000) {
             Cvar_Set("s_volume", "0.1");
         }
-        S_Update(kStepMs, paused ? qtrue : qfalse);
+        S_Update(kStepMs, isPaused ? qtrue : qfalse);
         std::this_thread::sleep_for(std::chrono::milliseconds(kStepMs));
         frames++;
         for (int v = 0; v < S_VoiceCount(); v++) {
