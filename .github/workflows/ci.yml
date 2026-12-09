@@ -29,7 +29,14 @@ jobs:
           xcodebuild -version
 
       - name: Install tools
-        run: brew install ninja vulkan-headers vulkan-loader molten-vk
+        run: brew install ninja vulkan-headers vulkan-loader molten-vk glslang spirv-tools spirv-cross
+
+      # Xcode 26 ships the Metal compiler as a separate component; the
+      # renderer builds fakk2.metallib with it (cmake/msl.cmake).
+      - name: Metal toolchain
+        run: |
+          xcrun -sdk macosx metal --version || xcodebuild -downloadComponent MetalToolchain
+          xcrun -sdk macosx metal --version
 
       - name: Configure and build (Debug, Release)
         run: |
@@ -71,6 +78,17 @@ jobs:
         with:
           arch: ${{ matrix.arch }}
 
+      # glslangValidator and spirv-val compile and check the renderer's GLSL
+      # (cmake/Renderer.cmake). LunarG's "warm" build is Windows on Arm.
+      - name: Vulkan SDK (glslang, SPIRV-Tools)
+        run: |
+          platform=${{ matrix.arch == 'arm64' && 'warm' || 'windows' }}
+          curl -fsSL -o vulkan_sdk.exe "https://sdk.lunarg.com/sdk/download/latest/$platform/vulkan_sdk.exe"
+          ./vulkan_sdk.exe --root 'C:\VulkanSDK' --accept-licenses --default-answer --confirm-command install
+          rm vulkan_sdk.exe
+          echo 'C:\VulkanSDK\Bin' >> "$GITHUB_PATH"
+          /c/VulkanSDK/Bin/glslangValidator.exe --version
+
       - name: Configure
         run: cmake --preset ${{ matrix.preset }}
 
@@ -99,7 +117,7 @@ jobs:
       - name: Install tools and SDL's system dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y ninja-build clang xvfb \
+          sudo apt-get install -y ninja-build clang xvfb glslang-tools spirv-tools \
             libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev libxi-dev libxss-dev libxtst-dev \
             libxkbcommon-dev libwayland-dev wayland-protocols libdecor-0-dev libegl-dev \
             libasound2-dev libpulse-dev libpipewire-0.3-dev libudev-dev libdbus-1-dev
