@@ -315,7 +315,7 @@ void BuildAttributes( const sndOpenParams_t *p )
 	if ( p->rate > 0 ) {
 		attributes.insert( attributes.end(), {ALC_FREQUENCY, p->rate} );
 	}
-	attributes.insert( attributes.end(), {ALC_MONO_SOURCES, std::max( 32, p->maxVoices + 8 ), ALC_STEREO_SOURCES, 8} );
+	attributes.insert( attributes.end(), {ALC_MONO_SOURCES, (std::max)( 32, p->maxVoices + 8 ), ALC_STEREO_SOURCES, 8} );
 	// ALC_SOFT_HRTF is a device extension, so it cannot be asked about before
 	// a device is open; OpenAL Soft (the only library this loads) has it
 	attributes.insert( attributes.end(),
@@ -552,7 +552,7 @@ int BufferCreate( const short *samples, int frames, int channels, int rate, int 
 	qalBufferData( id, channels == 2 ? AL_FORMAT_STEREO16 : AL_FORMAT_MONO16, samples,
 	               ALsizei( size_t( frames ) * size_t( channels ) * sizeof( short ) ), rate );
 	if ( loopStart >= 0 || loopEnd >= 0 ) {
-		const ALint points[ 2 ] = {std::max( 0, loopStart ), loopEnd > 0 ? loopEnd : frames};
+		const ALint points[ 2 ] = {(std::max)( 0, loopStart ), loopEnd > 0 ? loopEnd : frames};
 		if ( points[ 0 ] < points[ 1 ] ) {
 			qalBufferiv( id, AL_LOOP_POINTS_SOFT, points );
 		}
@@ -664,7 +664,7 @@ void Update( const sndVoice_t *voices, int count, const sndListener_t *l, const 
 			qalSourcef( s.id, AL_ROLLOFF_FACTOR, 1 );
 			qalSourcef( s.id, AL_REFERENCE_DISTANCE, v.minDist > 0 ? v.minDist : 1 );
 		}
-		qalSourcef( s.id, AL_GAIN, std::max( 0.0f, v.gain ) );
+		qalSourcef( s.id, AL_GAIN, (std::max)( 0.0f, v.gain ) );
 		qalSourcef( s.id, AL_PITCH, v.pitch > 0 ? v.pitch : 1 );
 		if ( efx ) {
 			const ALuint slot   = v.world && env->reverbLevel > 0 ? effectSlot : AL_EFFECTSLOT_NULL;
@@ -765,7 +765,7 @@ int StreamQueued( int voice )
 	RecycleProcessed( s );
 	ALint offset = 0;
 	qalGetSourcei( s.id, AL_SAMPLE_OFFSET, &offset );
-	return std::max( 0, s.queuedFrames - offset );
+	return (std::max)( 0, s.queuedFrames - offset );
 }
 
 void StreamReset( int voice )

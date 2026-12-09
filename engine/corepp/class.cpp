@@ -589,7 +589,7 @@ void ClassEvents(const char *classname, qboolean print_to_disk)
     ClassDef           *c;
     ResponseDef<Class> *r;
     int                 ev;
-    int                 i, j;
+    int                 i;
     qboolean           *set;
     int                 num, orderNum;
     Event             **events;

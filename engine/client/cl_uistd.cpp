@@ -1079,13 +1079,11 @@ void UIFakkLabel::DrawStatRotator(float frac)
 void UIFakkLabel::DrawStatCompass(float frac)
 {
     vec4_t col;
-    float  fTargAng;
     float  fSinVal, fCosVal;
     vec2_t vCenter;
     vec2_t vVerts[3];
     vec2_t vTexCoords[3];
     vec2_t vCompassDir;
-    vec2_t vSideDir;
 
     col[0] = col[1] = col[2] = col[3] = 1.0;
 
@@ -1098,7 +1096,7 @@ void UIFakkLabel::DrawStatCompass(float frac)
     static float fYawOffset = 0, fYawSpeed = 0;
     static float fNeedleOffset = 0, fNeedleSpeed = 0;
     int          iTimeCount, iTimeDelta;
-    float        fYawDelta, fYawDeltaDiff;
+    float        fYawDelta;
     vec3_t       vViewAngles;
 
     VectorCopy(cl.snap.ps.viewangles, vViewAngles); // FAKK2's cgame has no CG_EyeAngles
@@ -1294,7 +1292,6 @@ void UIFakkLabel::DrawStatSpinner(float frac)
     if (m_statbar_or == L_STATBAR_HEADING_SPINNER) {
         if (cge) {
             vec3_t vViewAngles;
-            float  fAngAlpha;
             VectorCopy(cl.snap.ps.viewangles, vViewAngles); // FAKK2's cgame has no CG_EyeAngles
 
             frac = (AngleSubtract(vViewAngles[1], frac * 360.f + 180.f) + 180.f) / 360.f;

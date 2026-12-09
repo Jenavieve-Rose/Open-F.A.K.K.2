@@ -891,7 +891,7 @@ static ID_INLINE void QuatCalcW(quat_t q)
 	if(term < 0.0)
 		q[3] = 0.0;
 	else
-		q[3] = -sqrt(term);
+		q[3] = -sqrtf(term);
 #else
 	q[3] = sqrt(fabs(1.0f - (q[0] * q[0] + q[1] * q[1] + q[2] * q[2])));
 #endif

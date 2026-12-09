@@ -313,7 +313,6 @@ void UILabel::Draw(void)
 
     if (*string) {
         float nr, ng, nb;
-        float alpha;
 
         nr = m_foreground_color.r;
         ng = m_foreground_color.g;

@@ -1340,13 +1340,13 @@ void S_SetGlobalAmbientVolumeLevel( float volume )
 	ambientLevel = std::clamp( volume, 0.0f, 1.0f );
 }
 
-void S_Update( int msec, qboolean paused )
+void S_Update( int msec, qboolean isPaused )
 {
 	if ( !started || !opened ) {
 		return;
 	}
 	clockMs += msec > 0 ? msec : 0;
-	worldPaused = paused != qfalse;
+	worldPaused = isPaused != qfalse;
 	FollowDevice();
 	if ( !opened ) {
 		return;
