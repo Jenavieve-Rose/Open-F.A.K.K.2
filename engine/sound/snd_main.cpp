@@ -436,6 +436,57 @@ double DistanceGain( const Voice &v )
 	return dist <= ref ? 1.0 : ref / dist;
 }
 
+// sound0.txt's maxfactor (BUG-016): however many copies of one sound play at
+// once, together they are heard no louder than the loudest of them times the
+// factor. The retail list gives it to sounds that come in crowds: the flames
+// of a creature on fire (factor 1; three to a large creature, each at 0.8),
+// waterfalls, a swarm's buzzing, a horde's breathing. Without it every copy
+// added its full volume, and a burning creature played over everything else.
+// Ritual's later engine (openmohaa's snd_openal_new.cpp) caps the summed
+// volume of a sound's loops the same way; F.A.K.K.2's list also sets the
+// factor on sounds that never loop, so here every copy counts.
+void LimitCopies()
+{
+	for ( int i = kSongVoices; i < voiceCount; i++ ) {
+		const Voice &first = voices[ i ];
+		if ( first.kind != VoiceKind::Sound && first.kind != VoiceKind::Loop ) {
+			continue;
+		}
+		if ( first.sfx <= 0 || size_t( first.sfx ) >= sfxList.size() ) {
+			continue;
+		}
+		const float factor = sfxList[ size_t( first.sfx ) ].defaults.maxFactor;
+		if ( factor < 1 ) {
+			continue;
+		}
+		double total = 0, loudest = 0;
+		bool   seen  = false; // an earlier voice has dealt with this sound
+		for ( int j = kSongVoices; j < voiceCount; j++ ) {
+			const Voice &v = voices[ j ];
+			if ( v.sfx != first.sfx || ( v.kind != VoiceKind::Sound && v.kind != VoiceKind::Loop ) ) {
+				continue;
+			}
+			if ( j < i ) {
+				seen = true;
+				break;
+			}
+			const double heard = double( v.out.gain ) * DistanceGain( v );
+			total             += heard;
+			loudest            = std::max( loudest, heard );
+		}
+		if ( seen || total <= loudest * factor || total <= 0 ) {
+			continue;
+		}
+		const float scale = float( loudest * factor / total );
+		for ( int j = i; j < voiceCount; j++ ) {
+			Voice &v = voices[ j ];
+			if ( v.sfx == first.sfx && ( v.kind == VoiceKind::Sound || v.kind == VoiceKind::Loop ) ) {
+				v.out.gain *= scale;
+			}
+		}
+	}
+}
+
 // Sets a voice's back-end state from the core's.
 void Spatialize( Voice &v )
 {
@@ -1008,7 +1059,9 @@ void S_Init( void )
 	Com_Printf( "------- Sound Initialization -------\n" );
 	s_initsound        = Cvar_Get( "s_initsound", "1", 0 );
 	s_volume           = Cvar_Get( "s_volume", "1.0", CVAR_ARCHIVE );
-	s_musicvolume      = Cvar_Get( "s_musicvolume", "0.60", CVAR_ARCHIVE );
+	// retail's default is 0.60; play-testing found the music low beside the
+	// effects (BUG-016)
+	s_musicvolume      = Cvar_Get( "s_musicvolume", "0.75", CVAR_ARCHIVE );
 	s_dialogvolume     = Cvar_Get( "s_dialogvolume", "1.0", CVAR_ARCHIVE );
 	s_ambientvolume    = Cvar_Get( "s_ambientvolume", "1.0", CVAR_ARCHIVE );
 	RegisterLatchedCvars();
@@ -1464,6 +1517,7 @@ void S_Update( int msec, qboolean isPaused )
 		}
 	}
 	occlusionNext = kSongVoices + ( occlusionNext - kSongVoices + kOcclusionPerFrame ) % std::max( 1, voiceCount - kSongVoices );
+	LimitCopies();
 	for ( int i = 0; i < kSongVoices; i++ ) {
 		Voice &v = voices[ i ];
 		if ( v.kind == VoiceKind::None ) {
