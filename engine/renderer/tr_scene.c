@@ -146,7 +146,9 @@ void RE_AddPolyToScene( qhandle_t hShader, int numVerts, const polyVert_t *verts
 
 		poly = &backEndData->polys[r_numpolys];
 		poly->surfaceType = SF_POLY;
-		poly->hShader = hShader;
+		// Open-F.A.K.K.2 (BUG-020): scene polygons are drawn with
+		// polygonOffset; the game's marks lie in the surfaces they mark
+		poly->hShader = R_DecalShader( R_GetShaderByHandle( hShader ) )->index;
 		poly->numVerts = numVerts;
 		poly->renderfx = renderfx;
 		poly->verts = &backEndData->polyVerts[r_numpolyverts];

@@ -489,6 +489,7 @@ typedef struct shader_s {
 
 	cullType_t	cullType;				// CT_FRONT_SIDED, CT_BACK_SIDED, or CT_TWO_SIDED
 	qboolean	polygonOffset;			// set for decals and other items that must be offset 
+	struct shader_s	*decalTwin;		// Open-F.A.K.K.2 (BUG-020): this shader with polygonOffset, for scene polygons (R_DecalShader)
 	
 	unsigned	noMipMaps:1;			// for console fonts, 2D elements, etc.
 	unsigned	noPicMip:1;				// for images that must always be full resolution
@@ -1618,6 +1619,7 @@ shader_t	*R_FindShader( const char *name, int lightmapIndex, qboolean mipRawImag
 shader_t	*R_GetShaderByHandle( qhandle_t hShader );
 shader_t	*R_GetShaderByState( int index, long *cycleTime );
 shader_t	*R_FindShaderByName( const char *name );
+shader_t	*R_DecalShader( shader_t *sh );
 void		R_InitShaders( void );
 void		R_ShaderList_f( void );
 void		RE_RemapShader(const char *oldShader, const char *newShader, const char *timeOffset);

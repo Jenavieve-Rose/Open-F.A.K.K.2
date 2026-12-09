@@ -4016,6 +4016,72 @@ shader_t *R_FindShader( const char *name, int lightmapIndex, qboolean mipRawImag
 }
 
 
+/*
+===============
+R_DecalShader
+
+Open-F.A.K.K.2 (BUG-020): the shader a scene polygon is drawn with.
+
+The game lays its marks (blood splats, bullet holes, target rings) on the
+world as polygons clipped to the surfaces they hit, so they lie exactly in
+those surfaces. Quake 3's mark shaders all say polygonOffset for that;
+most of F.A.K.K.2's (bloodsplat, greensplat, bluesplat, bullethole) do
+not, and without it each piece of a mark wins or loses the depth test
+against the surface under it from one frame to the next as the camera
+moves. A shader that lacks polygonOffset gets a twin that has it: the
+same script parsed again, in the same place in the draw order. The
+shader itself is left alone for the sprites and models that share it.
+===============
+*/
+shader_t *R_DecalShader( shader_t *sh ) {
+	const char	*shaderText;
+	char		name[MAX_QPATH];
+	const float	sort = sh->sort;
+	image_t		*image;
+	shader_t	*twin;
+
+	if ( sh->polygonOffset || sh->defaultShader || sh->isSky ) {
+		return sh;
+	}
+	if ( sh->decalTwin ) {
+		return sh->decalTwin;
+	}
+
+	// until the twin is made, and if it can't be, the shader stands in
+	sh->decalTwin = sh;
+	Q_strncpyz( name, sh->name, sizeof( name ) );
+
+	InitShader( name, sh->lightmapSearchIndex );
+	shaderText = FindShaderInShaderText( name );
+	if ( shaderText ) {
+		if ( !ParseShader( &shaderText ) ) {
+			return sh;
+		}
+	} else {
+		// made from a lone image
+		image = sh->stages[0] ? sh->stages[0]->bundle[0].image[0] : NULL;
+		if ( !image ) {
+			return sh;
+		}
+		R_CreateDefaultShading( image );
+	}
+
+	shader.polygonOffset = qtrue;
+	shader.sort = sort;
+	// its own name, so that looking the shader up by name never finds the twin
+	Q_strncpyz( shader.name, "*decal*", sizeof( shader.name ) );
+	Q_strcat( shader.name, sizeof( shader.name ), name );
+
+	twin = FinishShader();
+	if ( twin == tr.defaultShader || twin->defaultShader ) {
+		return sh;
+	}
+	twin->decalTwin = twin;
+	sh->decalTwin = twin;
+	return twin;
+}
+
+
 qhandle_t RE_RegisterShaderFromImage(const char *name, int lightmapIndex, image_t *image, qboolean mipRawImage) {
 	unsigned long hash;
 	shader_t	*sh;
