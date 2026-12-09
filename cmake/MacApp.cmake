@@ -73,6 +73,8 @@ find_package(XCTest REQUIRED)
 # Unit tests: the portable C++ suites under XCTest (tests/unit/XCTestAdapter.mm).
 file(GLOB FAKK2_XCTEST_SOURCES CONFIGURE_DEPENDS tests/unit/*.cpp tests/unit/*.mm tests/unit/*.h)
 list(FILTER FAKK2_XCTEST_SOURCES EXCLUDE REGEX "runner_main\\.cpp$")
+# the option-menu patch is plain C++ (AnimationTests), as in fakktests
+list(APPEND FAKK2_XCTEST_SOURCES engine/client/cl_uimenupatch.cpp)
 add_library(OpenFAKK2Tests MODULE ${FAKK2_XCTEST_SOURCES})
 set_target_properties(OpenFAKK2Tests PROPERTIES
     BUNDLE TRUE
