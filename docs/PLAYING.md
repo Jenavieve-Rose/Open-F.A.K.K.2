@@ -102,8 +102,6 @@ The game's Options menus hold the display settings (resolution, full screen or w
 
 ## Known problems
 
-- **Memory use creeps up over long sessions** (about 70 MB over two hours of level changes). Quit and restart after a long session if the game slows down.
-- **Some ambient sounds are too loud.** A few environment loops, such as the storm wind at the start of the map `cliff1`, play louder than the music, because they don't fade over distance.
 - **Leaves on some plants and trees flicker.** Not yet reproduced; a report of where it happens helps.
 
 ## Reporting a problem
