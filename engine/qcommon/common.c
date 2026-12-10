@@ -1662,7 +1662,7 @@ void Com_Init( char *commandLine ) {
 	developer = Cvar_Get( "developer", "0", CVAR_ARCHIVE );
 	// Open-F.A.K.K.2: the developer messages (what loads: textures, shaders,
 	// models, sounds) in the console and log without developer's other effects
-	com_verbose = Cvar_Get( "com_verbose", "1", CVAR_ARCHIVE );
+	com_verbose = Cvar_Get( "com_verbose", "0", CVAR_ARCHIVE );
 
 	// done early so bind command exists
 	CL_InitKeyCommands();

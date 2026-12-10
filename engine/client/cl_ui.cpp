@@ -561,7 +561,12 @@ void UI_PrintConsole(const char *msg)
             s_intermediateconsole = new str;
         }
 
-        *s_intermediateconsole = msg;
+        // Open-F.A.K.K.2: keep everything printed before the console exists
+        // (the renderer's and sound's start-up summaries among it), not just
+        // the last line; capped so a runaway start can't grow it forever.
+        if (s_intermediateconsole->length() < 256 * 1024) {
+            *s_intermediateconsole += pszString;
+        }
     }
 }
 

@@ -30,6 +30,8 @@ Vk_World	vk_world;	// this data is cleared during ref re-init
 
 static int vkSamples = VK_SAMPLE_COUNT_1_BIT;
 static int vkMaxSamples = VK_SAMPLE_COUNT_1_BIT;
+// the present mode the last swapchain was made with, for the [Vulkan] summary
+static VkPresentModeKHR vkPresentModeUsed = VK_PRESENT_MODE_FIFO_KHR;
 
 static VkInstance vk_instance = VK_NULL_HANDLE;
 static VkSurfaceKHR vk_surface = VK_NULL_HANDLE;
@@ -598,6 +600,7 @@ static void vk_create_swapchain( VkPhysicalDevice physical_device, VkDevice devi
 		image_count = MIN( MIN( image_count, surface_caps.maxImageCount ), MAX_SWAPCHAIN_IMAGES );
 	}
 
+	vkPresentModeUsed = present_mode;
 	if ( verbose ) {
 		ri.Printf( PRINT_ALL, "...selected presentation mode: %s, image count: %i\n", pmode_to_str( present_mode ), image_count );
 	}
@@ -4254,6 +4257,19 @@ void vk_initialize( void )
 	}
 
 	rbs.active = qtrue;
+
+	// Open-F.A.K.K.2: what the Vulkan back end started with, always printed
+	// (console and log), whatever com_verbose says.
+	ri.Printf( PRINT_ALL, "----- [Vulkan] initialized -----\n" );
+	ri.Printf( PRINT_ALL, "[Vulkan] device: %s (%s)\n", glConfig.renderer_string, glConfig.vendor_string );
+	ri.Printf( PRINT_ALL, "[Vulkan] %s\n", glConfig.version_string );
+	ri.Printf( PRINT_ALL, "[Vulkan] swapchain: %ux%u %s, %s, %u images\n", vk.swapchainExtent.width,
+		vk.swapchainExtent.height, vk_format_string( vk.present_format.format ), pmode_to_str( vkPresentModeUsed ),
+		vk.swapchain_image_count );
+	ri.Printf( PRINT_ALL, "[Vulkan] depth: %s, MSAA: %ix\n", vk_format_string( vk.depth_format ), vkSamples );
+	ri.Printf( PRINT_ALL, "[Vulkan] validation layer: %s\n",
+		ri.Cvar_VariableIntegerValue( "r_validation" ) ? "requested" : "off" );
+	ri.Printf( PRINT_ALL, "--------------------------------\n" );
 }
 
 

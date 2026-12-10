@@ -1120,6 +1120,20 @@ static void mtl_initialize( void )
 
 	mtl_create_post_pipelines();
 	mtl.frameIndex = 0;
+
+	// Open-F.A.K.K.2: what the Metal back end started with, always printed
+	// (console and log), whatever com_verbose says.
+	ri.Printf( PRINT_ALL, "----- [Metal] initialized -----\n" );
+	ri.Printf( PRINT_ALL, "[Metal] device: %s (%s memory, %llu MB working set)\n", mtl.device.name.UTF8String,
+		mtl.device.hasUnifiedMemory ? "unified" : "discrete",
+		(unsigned long long)( mtl.device.recommendedMaxWorkingSetSize / ( 1024 * 1024 ) ) );
+	ri.Printf( PRINT_ALL, "[Metal] drawable: %dx%d BGRA8, up to %d drawables\n", width, height,
+		(int)mtl.layer.maximumDrawableCount );
+	ri.Printf( PRINT_ALL, "[Metal] targets: %dx%d RGBA8 + Depth32Float_Stencil8, MSAA: %dx\n", mtl.width, mtl.height,
+		(int)mtl.samples );
+	ri.Printf( PRINT_ALL, "[Metal] API validation: %s\n",
+		ri.Cvar_VariableIntegerValue( "r_validation" ) ? "requested" : "off" );
+	ri.Printf( PRINT_ALL, "-------------------------------\n" );
 }
 
 static void mtl_init_descriptors( void )

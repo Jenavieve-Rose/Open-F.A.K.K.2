@@ -612,8 +612,17 @@ static int PH_Open( const sndOpenParams_t *p )
 		reverbType   = -1;
 		streamEvents = [ NSMutableDictionary dictionary ];
 		memset( voices, 0, sizeof( voices ) );
-		Com_Printf( "PHASE: started (%s%s)\n", p->hrtf > 0 ? "binaural" : p->hrtf == 0 ? "channel based" : "automatic",
-		            geometryOn ? ", with the level's walls" : "" );
+		/* Open-F.A.K.K.2: what PHASE started with, always printed (console
+		   and log), whatever com_verbose says. */
+		Com_Printf( "----- [PHASE] initialized -----\n" );
+		Com_Printf( "[PHASE] output: the system output (PHASE follows macOS)\n" );
+		Com_Printf( "[PHASE] spatialization: %s\n",
+		            p->hrtf > 0 ? "binaural (always)" : p->hrtf == 0 ? "channel based (always)" : "automatic" );
+		Com_Printf( "[PHASE] head tracking: %s\n", p->headTracking ? "requested" : "off" );
+		Com_Printf( "[PHASE] pipeline: direct path, late reverb%s\n",
+		            geometryOn ? ", early reflections, level walls as occluders" : "" );
+		Com_Printf( "[PHASE] buffers: up to %d\n", MAX_PHASE_BUFFERS );
+		Com_Printf( "-------------------------------\n" );
 		return 1;
 	}
 }

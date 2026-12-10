@@ -444,10 +444,21 @@ int Open( const sndOpenParams_t *p )
 	buffersAlive = 0;
 	underruns    = 0;
 	if ( !loopback ) {
-		ALCint hrtf = 0;
+		// Open-F.A.K.K.2: what OpenAL Soft started with, always printed
+		// (console and log), whatever com_verbose says.
+		ALCint hrtf = 0, frequency = 0, mono = 0, stereo = 0;
 		qalcGetIntegerv( device, ALC_HRTF_SOFT, 1, &hrtf );
-		Com_Printf( "OpenAL Soft %s, HRTF %s, EFX %s\n", qalGetString( AL_VERSION ), hrtf ? "on" : "off",
-		            efx ? "on" : "off" );
+		qalcGetIntegerv( device, ALC_FREQUENCY, 1, &frequency );
+		qalcGetIntegerv( device, ALC_MONO_SOURCES, 1, &mono );
+		qalcGetIntegerv( device, ALC_STEREO_SOURCES, 1, &stereo );
+		const char *version  = qalGetString( AL_VERSION );
+		const char *renderer = qalGetString( AL_RENDERER );
+		Com_Printf( "----- [OpenAL Soft] initialized -----\n" );
+		Com_Printf( "[OpenAL Soft] version: %s (%s)\n", version ? version : "?", renderer ? renderer : "?" );
+		Com_Printf( "[OpenAL Soft] device: %s%s\n", deviceName.c_str(), followDefault ? " (system default)" : "" );
+		Com_Printf( "[OpenAL Soft] output: %d Hz, %d mono / %d stereo sources\n", frequency, mono, stereo );
+		Com_Printf( "[OpenAL Soft] HRTF: %s, EFX reverb: %s\n", hrtf ? "on" : "off", efx ? "on" : "off" );
+		Com_Printf( "-------------------------------------\n" );
 	}
 	return 1;
 }
