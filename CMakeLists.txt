@@ -21,7 +21,7 @@
 #   Open-F.A.K.K.2, OpenFAKK2Tests, OpenFAKK2UITests   macOS only: the app shell and XCTest bundles
 cmake_minimum_required(VERSION 3.24)
 
-project(OpenFAKK2 VERSION 1.0.5 LANGUAGES C CXX)
+project(OpenFAKK2 VERSION 1.0.6 LANGUAGES C CXX)
 if(APPLE)
     enable_language(OBJC OBJCXX)
 endif()

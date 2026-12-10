@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <img alt="version" src="https://img.shields.io/badge/version-1.0.5-c0392b">
+  <img alt="version" src="https://img.shields.io/badge/version-1.0.6-c0392b">
   <img alt="phase" src="https://img.shields.io/badge/phases-all%2010%20closed-e67e22">
   <img alt="macOS" src="https://img.shields.io/badge/macOS-Apple%20Silicon-black">
   <img alt="renderers" src="https://img.shields.io/badge/renderers-Metal%20%7C%20Vulkan-2980b9">
@@ -57,8 +57,8 @@
 
 | | |
 | --- | --- |
-| **Version** | 1.0.5 (`engine/qcommon/q_version.h`, `CMakeLists.txt`) |
-| **Status** | Version 1.0.5, released 9 December 2026 as source only (1.0.1 added the auto-save on every level change that 1.0.0 lacked; 1.0.2 fixes the Kreeper Pen turn wheel, camera control on ledges, wall hugs and pipes, gives saved games their pictures, brings Angus's voice up in Lander's Roost, restores the Eden skies and gives doors their sounds; 1.0.3 fixes a crash a damaged map's curved surfaces could cause and a crash on a fatal error when the home folder can't be written; 1.0.4 puts bullet holes on walls, makes ropes swing at full length, textures the Vymish Mama's legs, keeps every character's speech clear through walls, lights the training hall's glowing pads and shows the aiming reticle; 1.0.5 stops blood splats and bullet holes flickering, keeps a burning creature's flames from drowning out every other sound and raises the music a little): build it on your own Mac with `scripts/build-app.sh` ([docs/PLAYING.md](docs/PLAYING.md)). Every level of the campaign reaches its exit, saves restore on every map, six languages play, and a two-hour session runs without a crash. Display, controller and sound settings are in the game's Options menus. All ten phases of the plan are closed. One known problem: leaves on some plants and trees may flicker (not yet reproduced) |
+| **Version** | 1.0.6 (`engine/qcommon/q_version.h`, `CMakeLists.txt`) |
+| **Status** | Version 1.0.6, released 9 December 2026 as source only (1.0.1 added the auto-save on every level change that 1.0.0 lacked; 1.0.2 fixes the Kreeper Pen turn wheel, camera control on ledges, wall hugs and pipes, gives saved games their pictures, brings Angus's voice up in Lander's Roost, restores the Eden skies and gives doors their sounds; 1.0.3 fixes a crash a damaged map's curved surfaces could cause and a crash on a fatal error when the home folder can't be written; 1.0.4 puts bullet holes on walls, makes ropes swing at full length, textures the Vymish Mama's legs, keeps every character's speech clear through walls, lights the training hall's glowing pads and shows the aiming reticle; 1.0.5 stops blood splats and bullet holes flickering, keeps a burning creature's flames from drowning out every other sound and raises the music a little; 1.0.6 lets Windows and Linux find the game through FAKK2_DATA_DIR, quiets the start-up log and shows what the renderer and sound started with in the console): build it on your own Mac with `scripts/build-app.sh` ([docs/PLAYING.md](docs/PLAYING.md)). Every level of the campaign reaches its exit, saves restore on every map, six languages play, and a two-hour session runs without a crash. Display, controller and sound settings are in the game's Options menus. All ten phases of the plan are closed. One known problem: leaves on some plants and trees may flicker (not yet reproduced) |
 | **Lead platform** | macOS on Apple Silicon (built and tested on an M4 Pro, macOS 27, Xcode 27) |
 | **Other targets** | Windows and Linux, x86_64 and arm64 (build targets only: not packaged or play-tested) |
 | **Renderers** | Metal (macOS default) and Vulkan (MoltenVK on macOS; the only back end elsewhere) |
