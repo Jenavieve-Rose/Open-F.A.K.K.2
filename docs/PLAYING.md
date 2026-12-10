@@ -2,6 +2,8 @@
 
 Open-F.A.K.K.2 runs Heavy Metal: F.A.K.K.2 natively on Apple Silicon Macs. It is released as **source only**: you build your own copy on your own Mac with one script, and play it with the game data from your own copy of F.A.K.K.2. No game data and no ready-made app are distributed (see [Licence](#licence)).
 
+On Windows or Linux, see [PLAYING-WINDOWS-LINUX.md](PLAYING-WINDOWS-LINUX.md).
+
 ## What you need
 
 | | |

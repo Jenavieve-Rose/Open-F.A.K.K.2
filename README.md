@@ -60,7 +60,7 @@
 | **Version** | 1.0.6 (`engine/qcommon/q_version.h`, `CMakeLists.txt`) |
 | **Status** | Version 1.0.6, released 9 December 2026 as source only (1.0.1 added the auto-save on every level change that 1.0.0 lacked; 1.0.2 fixes the Kreeper Pen turn wheel, camera control on ledges, wall hugs and pipes, gives saved games their pictures, brings Angus's voice up in Lander's Roost, restores the Eden skies and gives doors their sounds; 1.0.3 fixes a crash a damaged map's curved surfaces could cause and a crash on a fatal error when the home folder can't be written; 1.0.4 puts bullet holes on walls, makes ropes swing at full length, textures the Vymish Mama's legs, keeps every character's speech clear through walls, lights the training hall's glowing pads and shows the aiming reticle; 1.0.5 stops blood splats and bullet holes flickering, keeps a burning creature's flames from drowning out every other sound and raises the music a little; 1.0.6 lets Windows and Linux find the game through FAKK2_DATA_DIR, quiets the start-up log and shows what the renderer and sound started with in the console): build it on your own Mac with `scripts/build-app.sh` ([docs/PLAYING.md](docs/PLAYING.md)). Every level of the campaign reaches its exit, saves restore on every map, six languages play, and a two-hour session runs without a crash. Display, controller and sound settings are in the game's Options menus. All ten phases of the plan are closed. One known problem: leaves on some plants and trees may flicker (not yet reproduced) |
 | **Lead platform** | macOS on Apple Silicon (built and tested on an M4 Pro, macOS 27, Xcode 27) |
-| **Other targets** | Windows and Linux, x86_64 and arm64 (build targets only: not packaged or play-tested) |
+| **Other targets** | Windows and Linux, x86_64 and arm64, built with CMake: [docs/PLAYING-WINDOWS-LINUX.md](docs/PLAYING-WINDOWS-LINUX.md). Windows x86_64 has run with retail data; neither is packaged or played through |
 | **Renderers** | Metal (macOS default) and Vulkan (MoltenVK on macOS; the only back end elsewhere) |
 | **Audio** | Apple PHASE (macOS default, with wall occlusion and reflections) and OpenAL Soft |
 | **Game code** | Ritual's own `fgame` and `cgame`, version 1.02, ported to 64-bit |
@@ -104,7 +104,9 @@ cmake --preset macos-ninja-release
 cmake --build --preset macos-ninja-release
 ```
 
-**Windows** (x86_64 or arm64, Visual Studio 2022 with the C++ tools; run from its developer prompt for the matching architecture):
+**Windows and Linux:** [docs/PLAYING-WINDOWS-LINUX.md](docs/PLAYING-WINDOWS-LINUX.md) has the full steps: what to install, building, sound, pointing the game at your data, and where it keeps its files. In short:
+
+**Windows** (x86_64 or arm64, Visual Studio 2022 or later with the C++ tools, and the Vulkan SDK; run from its developer prompt for the matching architecture):
 
 ```bash
 cmake --preset windows-x64
@@ -114,7 +116,7 @@ cmake --preset windows-x64
 cmake --build --preset windows-x64-debug
 ```
 
-**Linux** (x86_64 or arm64, clang, and SDL's X11/Wayland/audio development packages; `.github/workflows/ci.yml` lists them):
+**Linux** (x86_64 or arm64, clang, glslang and SPIRV-Tools, and SDL's X11/Wayland/audio development packages; the guide and `.github/workflows/ci.yml` list them):
 
 ```bash
 cmake --preset linux-x64
@@ -130,7 +132,7 @@ Use `windows-arm64` or `linux-arm64` on arm64 machines, and `-release` for Relea
 
 ## Play
 
-**Players:** [docs/PLAYING.md](docs/PLAYING.md) covers building and installing, the first start, where saves and logs live, keys, known problems and how to report one. The rest of this section is for developers.
+**Players:** [docs/PLAYING.md](docs/PLAYING.md) (Mac) and [docs/PLAYING-WINDOWS-LINUX.md](docs/PLAYING-WINDOWS-LINUX.md) cover building and installing, the first start, where saves and logs live, keys, known problems and how to report one. The rest of this section is for developers.
 
 On its first start on macOS the game finds your retail install (or asks you to choose it) and copies every pak under its `fakk` folder, in their folders, into `~/Library/Application Support/Open-F.A.K.K.2/Game`; later starts add paks the install gains. The install's `default.cfg` is not used: the game writes its own (standard controls, highest picture settings, Metal and PHASE on macOS, excessive violence on). It plays from that copy afterwards; your install is not changed, and on an APFS disk the copy takes no extra space. Delete the `Game` folder to set it up again. `FAKK2_DATA_DIR` instead reads a `fakk` folder in place, as the tests do. The port writes only under `~/Library/Application Support/Open-F.A.K.K.2` (or `fs_homepath`).
 
