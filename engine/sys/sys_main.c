@@ -739,6 +739,33 @@ int Sys_Main( int argc, char **argv )
 	if ( Sys_RetailBasePath() ) {
 		Sys_SetDefaultInstallPath( Sys_RetailBasePath() );
 	} else
+#else
+	// FAKK2_DATA_DIR names a retail "fakk" folder (the tests, developers),
+	// read in place as on macOS (sys_osx_gamedata.m); its parent is the base.
+	static char envFakkPath[ MAX_OSPATH ];
+	const char *envFakk = getenv( "FAKK2_DATA_DIR" );
+	char        envPak0[ MAX_OSPATH ];
+	FILE       *envPak0File = NULL;
+	if ( envFakk && *envFakk ) {
+		Com_sprintf( envPak0, sizeof( envPak0 ), "%s/pak0.pk3", envFakk );
+		envPak0File = fopen( envPak0, "rb" );
+	}
+	if ( envPak0File ) {
+		fclose( envPak0File );
+		// the parent folder; either separator (Sys_Dirname on Windows splits
+		// only on backslashes, and the tests pass forward slashes)
+		char *slash = NULL, *c;
+		Q_strncpyz( envFakkPath, envFakk, sizeof( envFakkPath ) );
+		for ( c = envFakkPath; *c; c++ ) {
+			if ( ( *c == '/' || *c == '\\' ) && c[ 1 ] ) {
+				slash = c;
+			}
+		}
+		if ( slash ) {
+			*slash = '\0';
+		}
+		Sys_SetDefaultInstallPath( envFakkPath );
+	} else
 #endif
 	Sys_SetDefaultInstallPath( DEFAULT_BASEDIR );
 
